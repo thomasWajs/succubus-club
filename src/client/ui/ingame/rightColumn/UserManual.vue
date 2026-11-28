@@ -95,6 +95,14 @@
                     <span class="result">Burn blood / life</span>
                 </div>
                 <div class="control-item">
+                    <span class="action"><kbd>Alt</kbd> + <kbd>+</kbd></span>
+                    <span class="result">Gain pool</span>
+                </div>
+                <div class="control-item">
+                    <span class="action"><kbd>Alt</kbd> + <kbd>-</kbd></span>
+                    <span class="result">Burn pool</span>
+                </div>
+                <div class="control-item">
                     <span class="action"><kbd>A</kbd></span>
                     <span class="result">Move to Ash Heap</span>
                 </div>

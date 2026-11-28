@@ -332,7 +332,13 @@ export function setupKeyboardHandlers(scene: Phaser.Scene) {
     for (const command of Object.values(commands)) {
         for (const keyCode of command.keyCodes) {
             const key = scene.input.keyboard.addKey(keyCode, true)
-            key.on('down', () => {
+            key.on('down', (_key: Phaser.Input.Keyboard.Key, event: KeyboardEvent) => {
+                // Alt-modified commands share their keys with the plain ones
+                // (AltGr, the right Alt on many layouts, is reported as AltGraph by some browsers)
+                const altHeld = event.altKey || event.getModifierState('AltGraph')
+                if (altHeld !== (command.alt ?? false)) {
+                    return
+                }
                 if (!command.isDisabled()) {
                     command.onKeyDown()
                 }

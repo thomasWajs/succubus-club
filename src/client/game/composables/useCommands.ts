@@ -25,6 +25,7 @@ export type Command = {
     repr: string // The string to represent this key in the UI
     defaultRepr: string // The default repr
     keyCodes: number[] // Array of Phaser.Input.Keyboard.KeyCodes
+    alt?: boolean // Only triggers while Alt is held (and never triggers with Alt otherwise)
     isDisabled: () => boolean
     trigger: VoidFunction
     cardAction: (card: Card) => void
@@ -296,6 +297,45 @@ function createCommands(): Commands {
                     card,
                     amount: -1,
                 })
+            },
+        }),
+
+        // Same keys as blood, with Alt held. Alt (not Shift) because on AZERTY keyboards
+        // the plus sign already requires Shift.
+        GainPool: createCommand({
+            name: 'GainPool',
+            label: 'Gain Pool',
+            repr: 'Alt +',
+            alt: true,
+            keyCodes: [
+                KeyCodes.PLUS,
+                KeyCodes.NUMPAD_ADD,
+                KEYCODE_PLUS,
+                KEYCODE_EQUALS_PLUS_FIREFOX,
+            ],
+            isDisabled: () => !players.selfPlayer,
+            trigger: () => {
+                if (players.selfPlayer) {
+                    gameMutations.changePool.actSelf({ player: players.selfPlayer, amount: 1 })
+                }
+            },
+        }),
+        BurnPool: createCommand({
+            name: 'BurnPool',
+            label: 'Burn Pool',
+            repr: 'Alt -',
+            alt: true,
+            keyCodes: [
+                KeyCodes.NUMPAD_SUBTRACT,
+                KeyCodes.MINUS,
+                KEYCODE_MINUS_FIREFOX,
+                KeyCodes.SIX,
+            ],
+            isDisabled: () => !players.selfPlayer,
+            trigger: () => {
+                if (players.selfPlayer) {
+                    gameMutations.changePool.actSelf({ player: players.selfPlayer, amount: -1 })
+                }
             },
         }),
 
