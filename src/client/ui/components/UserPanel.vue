@@ -324,9 +324,9 @@ import {
 } from '@/client/gateway/background.ts'
 import {
     setUiThemeChoice,
-    uiThemeChoice,
-    UiThemeChoice,
     UI_THEME_CHOICES,
+    UiThemeChoice,
+    uiThemeChoice,
 } from '@/client/gateway/uiTheme.ts'
 
 const core = useCoreStore()
@@ -590,7 +590,9 @@ const experimentalPreferences: Preference[] = [
 
 const commands = useCommands()
 const assignableKeyBindings = computed(() => {
-    return Object.values(commands).filter(command => command.label)
+    return Object.values(commands).filter(
+        command => command.label && command.keyCodes && command.keyCodes.length > 0,
+    )
 })
 
 // Track conflicting key bindings
