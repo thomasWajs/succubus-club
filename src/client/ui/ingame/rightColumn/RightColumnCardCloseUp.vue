@@ -78,7 +78,7 @@
                     :key="ruling.text"
                     class="ruling-text"
                 >
-                    <span v-html="rulingHtml(ruling.text)" />
+                    <RulingText :text="ruling.text" />
                     <br />
                     <a
                         v-for="(refUrl, refName) of ruling.refs"
@@ -123,13 +123,11 @@
 import { computed, ref, watch } from 'vue'
 import { useBusStore, useGameBusStore } from '@/client/store/bus.ts'
 import GameMenu from '@/client/ui/ingame/rightColumn/GameMenu.vue'
+import RulingText from '@/client/ui/ingame/rightColumn/RulingText.vue'
 import Icon from '@/client/ui/components/Icon.vue'
 import { useCoreStore } from '@/client/store/core.ts'
 import { useCardTexture } from '@/client/game/composables/useCardTexture.ts'
 import { closeUpCardWidth, layout } from '@/client/game/display.ts'
-import { DisciplineCode, DisciplineLevel } from '@/shared/const/model.ts'
-import { disciplineIconImg } from '@/shared/disciplineIcons.ts'
-import { simpleEscapeHtml } from '@/shared/utils.ts'
 import {
     setUiThemeChoice,
     UI_THEME_CHOICES,
@@ -140,20 +138,6 @@ import { IconName } from '@/client/resources/icons.ts'
 
 const core = useCoreStore()
 const gameBus = useGameBusStore()
-
-// Rulings use the card-text discipline codes ( [pot] inferior, [POT] superior ).
-// Render those as icons ; escape the rest, since rulings come from external data.
-function rulingHtml(text: string): string {
-    return simpleEscapeHtml(text).replace(/\[([A-Za-z]{3})\]/g, (whole, code: string) => {
-        const discipline = DisciplineCode[code.toLowerCase()]
-        if (!discipline) {
-            return whole
-        }
-        const level =
-            code === code.toUpperCase() ? DisciplineLevel.SUPERIOR : DisciplineLevel.INFERIOR
-        return disciplineIconImg(discipline, level)
-    })
-}
 
 // The tab persists across hovered cards, like the former rulings switch
 const cardTab = ref<'card' | 'rulings'>('card')
@@ -335,6 +319,7 @@ watch(
 
     .ruling-reference {
         margin-right: 0.75rem;
+        line-height: 2em;
         display: inline-block;
     }
 
