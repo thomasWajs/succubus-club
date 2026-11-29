@@ -359,7 +359,7 @@ function onPoolTextCreate(poolText: GameObjects.Text) {
 
 function onPoolDiamondPointerDown() {
     if (players.isPlayer && !gameBus.declaringTargetOrigin) {
-        gameBus.changePool = { show: true, player }
+        gameBus.changePool = { show: true, player, worldPosition: getWorldPosition() }
     }
 }
 

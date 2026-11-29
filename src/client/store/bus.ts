@@ -191,6 +191,8 @@ export const useGameBusStore = defineStore('gameBus', {
         changePool: {
             show: false,
             player: null as Player | null,
+            // World position of the clicked pool diamond, the menu is anchored under it
+            worldPosition: null as Point2D | null,
         },
         secretInterfaceShown: false,
         wieldCardStack: {

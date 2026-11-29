@@ -48,7 +48,7 @@
 
 <script setup lang="ts">
 import Phaser, { GameObjects } from 'phaser'
-import { Polygon, Text } from 'phavuer'
+import { Polygon, refObj, Text } from 'phavuer'
 import { Colors } from '@/client/colors.ts'
 import { COUNTER_OUTLINE_THICKNESS, COUNTER_TEXT_STYLE } from '@/shared/const/game.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
@@ -65,6 +65,7 @@ const { x, y, player } = defineProps<{
 
 const players = usePlayersStore()
 const gameBus = useGameBusStore()
+const poolDiamond = refObj<GameObjects.Polygon>()
 
 const diamondVertices = [
     [-19, 0],
@@ -89,7 +90,8 @@ function onPoolTextCreate(poolText: GameObjects.Text) {
 
 function onPoolDiamondPointerDown() {
     if (players.isPlayer && !gameBus.declaringTargetOrigin) {
-        gameBus.changePool = { show: true, player }
+        const worldPosition = poolDiamond.value?.getWorldTransformMatrix().transformPoint(0, 0)
+        gameBus.changePool = { show: true, player, worldPosition: worldPosition ?? null }
     }
 }
 </script>

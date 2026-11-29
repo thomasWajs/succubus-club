@@ -308,13 +308,7 @@ export function getFreeTableUICamera() {
  * on-drag logic isn't automatic though : it manually converts pointer
  * position to world coordinates via getWorldPoint() / dropCoordinates(), which
  * must be told to use getFreeTableUICamera() there, since both live in the
- * pinned Container ( not worldContainer ) in Free Table. The one remaining
- * gap is ChangePoolMenu.vue, which computes its DOM position from a hardcoded
- * standard-mode world anchor via a fixed `display.scale` multiply, ignoring
- * camera scroll entirely : that's addressed in Task 6.1, once Free Table has
- * an actual world anchor ( the clicked PoolWidget ) to convert, and can go
- * through the existing `getScreenPoint()` ( utils.ts ), which already
- * inverts scroll/zoom/rotation correctly.
+ * pinned Container ( not worldContainer ) in Free Table.
  */
 
 function setupCameraControls(scene: Phaser.Scene) {
