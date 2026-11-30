@@ -180,6 +180,7 @@
                 <div
                     v-show="!multiplayer.currentGameRoom"
                     class="create-room-section"
+                    :class="{ recreating: isRecreatingRoom }"
                 >
                     <!-- Toggle: the form stays hidden until the player asks to create a room -->
                     <div
@@ -195,6 +196,14 @@
                     </div>
 
                     <template v-else>
+                        <div
+                            v-if="isRecreatingRoom"
+                            class="recreate-hint"
+                        >
+                            <Icon name="info" /> The room "{{ roomName }}" no longer exists : its
+                            name is filled in below. Pick the settings, then click Create Room.
+                        </div>
+
                         <!-- First Row: Room Name | Password  | Allow Spectators -->
                         <div class="create-room-row-1">
                             <input
@@ -205,6 +214,7 @@
                                 @keydown.enter="onCreateGameRoom"
                             />
                             <input
+                                ref="roomPasswordInput"
                                 v-model="roomPassword"
                                 type="text"
                                 class="input-field room-password-input"
@@ -319,7 +329,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useMultiplayerStore } from '@/client/store/multiplayer.ts'
-import { connectIntoGame, joinGameRoom } from '@/client/multiplayer/room.ts'
+import { checkRoomPassword, connectIntoGame, joinGameRoom } from '@/client/multiplayer/room.ts'
 import TopBar from '@/client/ui/components/TopBar.vue'
 import { useCoreStore } from '@/client/store/core.ts'
 import { CommunicationMode, GameRoom, RoomRole, ScsStatus } from '@/shared/types/multiplayer.ts'
@@ -328,7 +338,6 @@ import UserAvatar from '@/client/ui/components/UserAvatar.vue'
 import * as logging from '@/client/logging.ts'
 import { useBusStore } from '@/client/store/bus.ts'
 import { createGameRoom } from '@/client/multiplayer/lobby.ts'
-import { computeKey } from '@/client/multiplayer/encryption.ts'
 import LobbyChat from '@/client/ui/components/LobbyChat.vue'
 import { CHAT_LANGUAGES } from '@/shared/const/languages.ts'
 import { getTranslations } from '@/shared/availability/shareLabel.mjs'
@@ -489,6 +498,20 @@ const allowSpectators = ref(true)
 const isFreeTable = ref(false)
 const communicationMode = ref<CommunicationMode>(CommunicationMode.Ably)
 
+// Sent here by the join screen of a room that no longer exists : offer to create it again,
+// with the form highlighted and the caret on the next field.
+const isRecreatingRoom = ref(false)
+const roomPasswordInput = ref<HTMLInputElement | null>(null)
+
+const nameToCreate = router.currentRoute.value.query.create
+if (typeof nameToCreate === 'string' && nameToCreate.trim()) {
+    showCreateRoomForm.value = true
+    isRecreatingRoom.value = true
+    roomName.value = nameToCreate.trim()
+    router.replace({ name: ROUTES.Lobby }).catch(logging.captureException)
+    onMounted(() => roomPasswordInput.value?.focus())
+}
+
 // The casual / competitive toggle is a string switch backed by the isCasual boolean.
 const roomMode = computed({
     get: () => (isCasual.value ? 'casual' : 'competitive'),
@@ -511,6 +534,7 @@ function onCreateGameRoom() {
         return
     }
 
+    isRecreatingRoom.value = false
     enterGameRoomWhenReady()
     createGameRoom(
         cleanedRoomName,
@@ -527,8 +551,8 @@ function onCreateGameRoom() {
 async function onJoinGameRoom(gameRoom: GameRoom) {
     if (gameRoom.hasPassword) {
         const password = roomPasswords.value[gameRoom.id] || ''
-        const key = await computeKey(password)
-        if (key.hash != gameRoom.passwordHash) {
+        const key = await checkRoomPassword(gameRoom, password)
+        if (!key) {
             roomPasswordErrors.value[gameRoom.id] = true
             return
         }
@@ -938,6 +962,48 @@ if (import.meta.env.VITE_FAST_TRACK_MULTIPLAYER) {
     // Keep the form at its natural height ; the room list ( flex ) absorbs the
     // difference so the overall panel height stays constant.
     flex-shrink: 0;
+
+    // Recreating a room from a dead join link : draw the eye to the pre-filled form
+    &.recreating {
+        padding: 0.75rem;
+        border: 1px solid $royal-purple;
+        background: rgba($shadow-purple, 0.25);
+        animation: recreate-attention 1s ease-in-out 3;
+
+        .create-room-btn:not(:disabled) {
+            animation: recreate-button-pulse 1.5s ease-in-out infinite;
+        }
+    }
+}
+
+.recreate-hint {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    color: $pearl-grey;
+    font-style: italic;
+}
+
+@keyframes recreate-attention {
+    0%,
+    100% {
+        border-color: $royal-purple;
+        background: rgba($shadow-purple, 0.25);
+    }
+    50% {
+        border-color: $neon-purple;
+        background: rgba($royal-purple, 0.35);
+    }
+}
+
+@keyframes recreate-button-pulse {
+    0%,
+    100% {
+        filter: brightness(100%);
+    }
+    50% {
+        filter: brightness(150%);
+    }
 }
 
 .create-room-row-1 {

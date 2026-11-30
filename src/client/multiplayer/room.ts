@@ -49,7 +49,8 @@ import {
     startGameResync,
 } from '@/client/multiplayer/sync.ts'
 import { broadcastRoomMeta, deleteGameRoom, GAME_ROOMS_KEY } from '@/client/multiplayer/lobby.ts'
-import { Key } from '@/client/multiplayer/encryption.ts'
+import { computeKey, Key, keyFromHash } from '@/client/multiplayer/encryption.ts'
+import { roomSlug } from '@/shared/multiplayer/roomSlug.ts'
 import { ChatMessage } from '@/shared/types/history.ts'
 import {
     ablyCommunication,
@@ -95,6 +96,47 @@ export function ensureGameRoom(): GameRoom {
 }
 
 /**
+ * Room password and join link
+ */
+
+// The key of a password room, or null when the password doesn't match
+export async function checkRoomPassword(gameRoom: GameRoom, password: string): Promise<Key | null> {
+    const key = await computeKey(password)
+    return key.hash == gameRoom.passwordHash ? key : null
+}
+
+// Shareable link to a room, resolved by the join screen ( see findGameRoom )
+export function buildJoinUrl(gameRoom: GameRoom): string {
+    const roomRef = roomSlug(gameRoom.name) || gameRoom.id
+    return `${window.location.origin}/join/${roomRef}`
+}
+
+// The key of the current room is kept for the tab ( sessionStorage survives a reload ), so
+// a page refresh rejoins a password room without asking for the password again.
+const ROOM_KEY_STORAGE = 'succubus-club-room-key'
+
+function rememberRoomKey(roomId: RoomId, key?: Key) {
+    if (key) {
+        sessionStorage.setItem(ROOM_KEY_STORAGE, `${roomId} ${key.hash}`)
+    } else {
+        forgetRoomKey()
+    }
+}
+
+function forgetRoomKey() {
+    sessionStorage.removeItem(ROOM_KEY_STORAGE)
+}
+
+// The key remembered for this room, if its password hasn't changed since
+export function recallRoomKey(gameRoom: GameRoom): Key | null {
+    const [roomId, hash] = (sessionStorage.getItem(ROOM_KEY_STORAGE) ?? '').split(' ')
+    if (roomId != gameRoom.id || !hash || hash != gameRoom.passwordHash) {
+        return null
+    }
+    return keyFromHash(hash)
+}
+
+/**
  * Joins / Leave
  */
 
@@ -123,6 +165,7 @@ export async function joinGameRoom(gameRoom: GameRoom, key?: Key) {
         multiplayer.selfIsReady = false
         multiplayer.currentGameRoomId = gameRoom.id
         multiplayer.snapshotCurrentGameRoom()
+        rememberRoomKey(gameRoom.id, key)
 
         // We'll always need an ably room, for presence and non-gameState messages
         await ablyCommunication.joinRoom(gameRoom.id, key)
@@ -224,6 +267,7 @@ export async function leaveGameRoom() {
     const multiplayer = useMultiplayerStore()
     // First call, to ensure there's no currentGameRoomFallback leftover
     multiplayer.currentGameRoomFallback = null
+    forgetRoomKey()
 
     const gameRoom = multiplayer.currentGameRoom
     if (!gameRoom) {

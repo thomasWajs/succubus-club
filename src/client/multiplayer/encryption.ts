@@ -33,3 +33,12 @@ export async function computeKey(password: string): Promise<Key> {
         .join('')
     return { buffer, hash }
 }
+
+// Rebuild a key from its hash, which is the hex of the raw key
+export function keyFromHash(hash: string): Key {
+    const bytes = new Uint8Array(hash.length / 2)
+    for (let i = 0; i < bytes.length; i++) {
+        bytes[i] = parseInt(hash.slice(i * 2, i * 2 + 2), 16)
+    }
+    return { buffer: bytes.buffer, hash }
+}

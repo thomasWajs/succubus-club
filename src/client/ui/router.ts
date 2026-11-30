@@ -1,7 +1,8 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, START_LOCATION } from 'vue-router'
 import MainMenu from '@/client/ui/screen/MainMenu.vue'
 import Lobby from '@/client/ui/screen/Lobby.vue'
 import GameRoom from '@/client/ui/screen/GameRoom.vue'
+import JoinRoom from '@/client/ui/screen/JoinRoom.vue'
 import Game from '@/client/ui/screen/Game.vue'
 import PlayerAvailability from '@/client/ui/screen/PlayerAvailability.vue'
 import { useCoreStore } from '@/client/store/core.ts'
@@ -11,7 +12,8 @@ import WhatIsThis from '@/client/ui/screen/about/WhatIsThis.vue'
 import Requirements from '@/client/ui/screen/about/Requirements.vue'
 import Contribute from '@/client/ui/screen/about/Contribute.vue'
 import Copyright from '@/client/ui/screen/about/Copyright.vue'
-import { leaveMultiplayer } from '@/client/multiplayer/lobby.ts'
+import { joinLobby, leaveMultiplayer } from '@/client/multiplayer/lobby.ts'
+import { isCrawler, isMobileDevice } from '@/client/game/display.ts'
 import { leaveGameRoom } from '@/client/multiplayer/room.ts'
 import { leaveGame } from '@/client/state/setup.ts'
 
@@ -24,6 +26,7 @@ export const ROUTES = {
     AboutCopyright: 'AboutCopyright',
     Lobby: 'Lobby',
     GameRoom: 'GameRoom',
+    JoinRoom: 'JoinRoom',
     Game: 'Game',
     PlayerAvailability: 'PlayerAvailability',
 } as const
@@ -87,6 +90,12 @@ const router = createRouter({
             component: GameRoom,
         },
         {
+            // Shareable join link. roomRef is a room name slug ( see roomSlug ) or a room id.
+            path: '/join/:roomRef',
+            name: ROUTES.JoinRoom,
+            component: JoinRoom,
+        },
+        {
             path: '/game',
             name: ROUTES.Game,
             component: Game,
@@ -129,15 +138,37 @@ router.beforeEach((to, from) => {
         return { name: ROUTES.MainMenu }
     }
 
-    // If trying to access the Lobby route and lobby is not joined
-    if (to.name === ROUTES.Lobby && (!multiplayer.hasJoinedLobby || leavingGame)) {
-        // Redirect to MainMenu
+    // The multiplayer screens are desktop only : the main menu tells mobile users why
+    const isMultiplayerRoute =
+        to.name === ROUTES.Lobby || to.name === ROUTES.GameRoom || to.name === ROUTES.JoinRoom
+    if (isMultiplayerRoute && isMobileDevice && !isCrawler()) {
         return { name: ROUTES.MainMenu }
     }
 
-    // The game room needs both a joined lobby and a current room. Without a room
-    // ( e.g. a direct URL or a page refresh ) fall back to the lobby or main menu.
+    if (to.name === ROUTES.Lobby) {
+        // Out of a game, we've just left multiplayer
+        if (leavingGame) {
+            return { name: ROUTES.MainMenu }
+        }
+        // Reachable directly by URL : join the lobby on the way
+        if (!multiplayer.hasJoinedLobby) {
+            joinLobby()
+        }
+    }
+
     if (to.name === ROUTES.GameRoom) {
+        // A fresh page load. A refresh rejoins in place ( see GameRoom.vue ), a pasted room
+        // URL goes through the join screen.
+        const roomId = String(to.params.roomId)
+        if (from === START_LOCATION && multiplayer.currentGameRoomId !== roomId) {
+            if (isPageReload()) {
+                return
+            }
+            return { name: ROUTES.JoinRoom, params: { roomRef: roomId } }
+        }
+
+        // In the app, the game room needs both a joined lobby and a current room. Without
+        // a room ( e.g. the back button after leaving it ) fall back to the lobby or main menu.
         if (!multiplayer.hasJoinedLobby || leavingGame) {
             return { name: ROUTES.MainMenu }
         }
@@ -149,5 +180,11 @@ router.beforeEach((to, from) => {
     // Allow navigation
     return
 })
+
+// Is this page load a refresh, rather than a typed or pasted URL ?
+function isPageReload(): boolean {
+    const [navigation] = performance.getEntriesByType('navigation')
+    return navigation instanceof PerformanceNavigationTiming && navigation.type === 'reload'
+}
 
 export default router

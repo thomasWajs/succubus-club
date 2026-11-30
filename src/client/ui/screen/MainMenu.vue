@@ -124,7 +124,6 @@
 
 <script setup lang="ts">
 import { useCoreStore } from '@/client/store/core.ts'
-import { joinLobby } from '@/client/multiplayer/lobby.ts'
 import {
     setupFreeTableGame,
     setupPuppeteerGame,
@@ -204,8 +203,8 @@ const isAnniversary = computed(() => {
  *  Menu
  */
 
-async function goToLobby() {
-    joinLobby()
+// The router joins the lobby on the way
+function goToLobby() {
     router.push({ name: ROUTES.Lobby })
 }
 

@@ -374,14 +374,15 @@ import {
 } from '@/client/gateway/availabilityShare.ts'
 import router, { ROUTES } from '@/client/ui/router.ts'
 import * as logging from '@/client/logging.ts'
+import { useCopyToClipboard } from '@/client/ui/composables/copyToClipboard.ts'
 
 const languagePreference = useLanguagePreferenceStore()
 const core = useCoreStore()
 const multiplayer = useMultiplayerStore()
 
 // This screen is reachable both from inside a joined lobby and standalone ( a shared
-// link ). Send the player back to the lobby when they are in one ; otherwise the lobby
-// route would just bounce to the main menu, so we point there directly and label it so.
+// link ). Send the player back to the lobby when they are in one ; otherwise back to the
+// main menu, rather than joining the lobby on their behalf.
 const backToLobby = computed(() => multiplayer.hasJoinedLobby)
 const backLabel = computed(() => (backToLobby.value ? '‹ Back to Lobby' : '‹ Back to Menu'))
 
@@ -409,8 +410,8 @@ let unsubscribe: (() => void) | null = null
 const shareDialog = ref<HTMLDialogElement | null>(null)
 const shareUrl = ref('')
 const shareMessage = ref('')
-const copied = ref(false)
-const discordCopied = ref(false)
+const { copied, copy: copyShareText } = useCopyToClipboard()
+const { copied: discordCopied, copy: copyDiscordText } = useCopyToClipboard()
 
 // A slot opened from a shared link, waiting for the availability data to load before we
 // can show its roster.
@@ -769,30 +770,14 @@ function selectShareUrl(event: FocusEvent) {
     ;(event.target as HTMLInputElement).select()
 }
 
-async function copyShareLink() {
-    try {
-        await navigator.clipboard.writeText(shareUrl.value)
-        copied.value = true
-        setTimeout(() => {
-            copied.value = false
-        }, 2000)
-    } catch (error) {
-        logging.captureException(error)
-    }
+function copyShareLink() {
+    copyShareText(shareUrl.value)
 }
 
 // Discord has no share-intent URL like WhatsApp's wa.me, so the shortcut copies the link :
 // pasted into any Discord channel it unfurls into the rich preview served by /share.
-async function copyForDiscord() {
-    try {
-        await navigator.clipboard.writeText(shareUrl.value)
-        discordCopied.value = true
-        setTimeout(() => {
-            discordCopied.value = false
-        }, 2000)
-    } catch (error) {
-        logging.captureException(error)
-    }
+function copyForDiscord() {
+    copyDiscordText(shareUrl.value)
 }
 </script>
 

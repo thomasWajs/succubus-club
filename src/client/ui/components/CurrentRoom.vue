@@ -86,6 +86,28 @@
                 </button>
             </div>
 
+            <div class="invite-link">
+                <span class="invite-label">Invite players with this link</span>
+                <input
+                    class="input-field invite-url"
+                    :value="joinUrl"
+                    readonly
+                    @focus="selectInviteUrl"
+                />
+                <button
+                    class="invite-copy-btn"
+                    @click="copyJoinUrl(joinUrl)"
+                >
+                    {{ joinUrlCopied ? 'Copied !' : 'Copy link' }}
+                </button>
+                <span
+                    v-if="multiplayer.currentGameRoom.hasPassword"
+                    class="invite-hint"
+                >
+                    <Icon name="locked" /> They will be asked for the password
+                </span>
+            </div>
+
             <div class="room-body">
                 <!-- Pick Seating Mode -->
                 <div
@@ -588,6 +610,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useMultiplayerStore } from '@/client/store/multiplayer.ts'
 import {
+    buildJoinUrl,
     connectIntoGame,
     launchGame,
     leaveSeat,
@@ -619,6 +642,7 @@ import {
     subscribeLobbyChat,
     warmUpChatAuth,
 } from '@/client/gateway/lobbyChat.ts'
+import { useCopyToClipboard } from '@/client/ui/composables/copyToClipboard.ts'
 
 const core = useCoreStore()
 const multiplayer = useMultiplayerStore()
@@ -629,6 +653,21 @@ const languagePreference = useLanguagePreferenceStore()
 // Navigate back to the lobby : the router guard leaves the game room for us.
 function onLeaveRoom() {
     router.push({ name: ROUTES.Lobby })
+}
+
+/**
+ *  Invite link
+ */
+
+const joinUrl = computed(() =>
+    multiplayer.currentGameRoom ? buildJoinUrl(multiplayer.currentGameRoom) : '',
+)
+const { copied: joinUrlCopied, copy: copyJoinUrl } = useCopyToClipboard()
+
+function selectInviteUrl(event: FocusEvent) {
+    if (event.target instanceof HTMLInputElement) {
+        event.target.select()
+    }
 }
 
 /**
@@ -1014,7 +1053,44 @@ async function startConnectIntoGame(gameRoom?: any) {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    margin-bottom: 0.75rem;
+}
+
+.invite-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
     margin-bottom: 1.5rem;
+    padding: 0.5rem 0.75rem;
+    background: rgba($shadow-purple, 0.25);
+    border: 1px solid $bone-grey;
+}
+
+.invite-label {
+    color: $pearl-grey;
+    font-family: $font-serif;
+    white-space: nowrap;
+}
+
+.invite-url {
+    flex: 0 1 420px;
+    padding: 0.4rem 0.6rem;
+    font-family: $font-mono;
+    font-size: 0.85rem;
+}
+
+.invite-copy-btn {
+    @include button-purple;
+    padding: 0.4rem 1rem;
+    min-width: 7rem;
+}
+
+.invite-hint {
+    @include flex-center;
+    gap: 0.4em;
+    color: $silver-grey;
+    font-size: 0.85rem;
+    font-style: italic;
 }
 
 .room-header-left {

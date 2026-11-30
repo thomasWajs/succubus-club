@@ -36,6 +36,7 @@ import {
 import { checkServerVersion } from '@/client/versionCheck.ts'
 import { generateRoomId } from '@/shared/state/ids.ts'
 import { DbSavedGame } from '@/client/gateway/db.ts'
+import { isSameRoomSlug } from '@/shared/multiplayer/roomSlug.ts'
 
 let LOBBY_CHANNEL_NAME = 'Lobby'
 export const GAME_ROOMS_KEY = 'gameRooms'
@@ -79,12 +80,33 @@ async function useLobby() {
     return await _lobby
 }
 
-export async function joinLobby() {
+let _joining: Promise<boolean> | null = null
+
+/**
+ * Join the lobby : presence, room list, SCS connection. Resolves to whether it succeeded.
+ * Concurrent callers ( the router guard, the join screen ) share the same attempt : the
+ * lobby counts as joined ( hasJoinedLobby ) long before it's actually connected.
+ */
+export function joinLobby(): Promise<boolean> {
+    if (!_joining) {
+        _joining = enterLobby()
+    }
+    return _joining
+}
+
+async function enterLobby(): Promise<boolean> {
     const bus = useBusStore()
     const multiplayer = useMultiplayerStore()
 
     if (multiplayer.hasJoinedLobby) {
-        return
+        return true
+    }
+
+    // Let a later call try again
+    function abort() {
+        _joining = null
+        delete multiplayer.users[multiplayer.selfUser.permId]
+        return false
     }
 
     // Not awaited : if the check fails or lags, the user must not be stuck on it.
@@ -99,7 +121,7 @@ export async function joinLobby() {
     try {
         const { rtdb, lobbyChannel } = await useLobby()
         if (lobbyChannel.state != 'attached') {
-            return
+            return abort()
         }
 
         // Presence / Users
@@ -125,14 +147,17 @@ export async function joinLobby() {
     } catch (e) {
         logging.captureException(e)
         bus.alertError('Error joining lobby. Please try again')
-        return
+        return abort()
     }
 
     await setupSelfUserWatcher()
     await setupSelfDeckWatcher()
+    return true
 }
 
 export async function leaveLobby() {
+    _joining = null
+
     if (!_lobby) {
         return
     }
@@ -290,16 +315,57 @@ function gameRoomRef(roomId: RoomId) {
 // "this room now has this content".
 async function onGameRoomUpserted(snapshot: DataSnapshot) {
     const { multiplayer } = await useLobby()
-    const value: unknown = snapshot.val()
+    const gameRoom = normalizeGameRoom(snapshot.val())
+    if (!gameRoom) {
+        return
+    }
+    multiplayer.gameRooms[snapshot.key as RoomId] = gameRoom
+}
+
+function normalizeGameRoom(value: unknown): GameRoom | null {
     // Ignore stray non-room entries ( e.g. a bare number written by an outdated client )
     if (typeof value !== 'object' || value === null) {
-        return
+        return null
     }
     const gameRoom = value as GameRoom
     // rtdb removes empty containers, which breaks typescript assumptions, which sucks
     gameRoom.roles ??= {}
     gameRoom.competingPlayers ??= []
-    multiplayer.gameRooms[snapshot.key as RoomId] = gameRoom
+    return gameRoom
+}
+
+/**
+ * Find the room of a join link : by id, else by name slug ( see roomSlug ). Reads the room
+ * list once rather than the live map, which fills up with no signal for when it's complete.
+ */
+export async function findGameRoom(roomRef: string): Promise<GameRoom | null> {
+    const { multiplayer, rtdb } = await useLobby()
+    const snapshot = await rtdbGet(rtdbRef(rtdb, GAME_ROOMS_KEY))
+
+    const gameRooms: GameRoom[] = []
+    snapshot.forEach(child => {
+        const gameRoom = normalizeGameRoom(child.val())
+        if (gameRoom) {
+            gameRooms.push(gameRoom)
+        }
+    })
+
+    // Names are kept unique by slug, but two rooms created at the same time may still
+    // collide : take the newest.
+    const found =
+        gameRooms.find(gameRoom => gameRoom.id === roomRef) ??
+        gameRooms
+            .filter(gameRoom => isSameRoomSlug(gameRoom.name, roomRef))
+            .sort((a, b) => b.createdAt - a.createdAt)[0]
+    if (!found) {
+        return null
+    }
+
+    // The live listeners may not have delivered it yet
+    if (!(found.id in multiplayer.gameRooms)) {
+        multiplayer.gameRooms[found.id] = found
+    }
+    return multiplayer.gameRooms[found.id]
 }
 
 async function onGameRoomRemoved(snapshot: DataSnapshot) {
@@ -318,9 +384,15 @@ export async function createGameRoom(
 ) {
     const { multiplayer } = await useLobby()
 
-    if (multiplayer.gameRoomNames.includes(roomName) || roomName == LOBBY_CHANNEL_NAME) {
+    // Similar names would share the same join link
+    if (
+        multiplayer.gameRoomNames.some(
+            name => name == roomName || isSameRoomSlug(name, roomName),
+        ) ||
+        roomName == LOBBY_CHANNEL_NAME
+    ) {
         const bus = useBusStore()
-        bus.alertError('A game room with this name already exists.')
+        bus.alertError('A game room with this name ( or a very similar one ) already exists.')
         return
     }
 
