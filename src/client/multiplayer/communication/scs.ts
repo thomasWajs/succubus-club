@@ -167,15 +167,23 @@ export const scsCommunication: ScsCommunication = {
     },
 
     async joinRoom(roomId: RoomId, key?: Key) {
+        currentRoomId = roomId
+        currentKey = key
+
+        // While the socket is not open, announce() joins the room once it opens. Sending now
+        // would buffer the message, flushed right after announce() : joining the room twice.
+        const scsClient = getScsClient()
+        if (!scsClient.isOpen()) {
+            return
+        }
+
         const multiplayer = useMultiplayerStore()
-        getScsClient().send({
+        scsClient.send({
             type: MultiplayerMessageType.JoinRoom,
             roomId,
             passwordHash: key?.hash ?? '',
             savedGameId: multiplayer.restoringSavedGame?.gameId,
         })
-        currentRoomId = roomId
-        currentKey = key
     },
 
     async leaveRoom() {

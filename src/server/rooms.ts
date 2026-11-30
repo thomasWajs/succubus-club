@@ -199,6 +199,10 @@ export function getEdulcoratedDeckList(deckList: DeckList) {
  * Handle player joining a room
  */
 export async function handleJoinRoom(connection: ConnectionInfo, message: JoinRoomMessage) {
+    // Already joined : a duplicate join is harmless
+    if (connection.roomId == message.roomId) {
+        return
+    }
     if (connection.roomId) {
         throw new Error(`Connection is already in another room ${connection.roomId}`)
     }

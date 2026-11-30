@@ -127,6 +127,11 @@ export class ScsClient {
         }
     }
 
+    // Same check websocket-ts uses to decide between sending and buffering a message
+    isOpen(): boolean {
+        return this.ws?.readyState === WebSocket.OPEN
+    }
+
     onOpen(openHandler: VoidFunction) {
         this.openHandler = openHandler
     }
