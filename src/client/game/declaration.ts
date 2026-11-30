@@ -77,6 +77,31 @@ function applyAutomaticCost(card: Card, byMinion: Minion | undefined) {
     }
 }
 
+/**
+ * "Auto-replace cards" preference ( experimental ).
+ *
+ * When the local user has enabled it, playing one of their own library cards from their hand
+ * also draws its replacement from the library. Cards with a "Do Not Replace" clause are
+ * left alone : the player replaces them by hand, when the clause allows it.
+ */
+function applyAutoReplace(card: Card, wasInHand: boolean) {
+    const players = usePlayersStore()
+    const { autoReplaceCardsEnabled } = useUIFeatures()
+
+    if (
+        !autoReplaceCardsEnabled.value ||
+        !wasInHand ||
+        !(card instanceof LibraryCard) ||
+        card.controller.oid != players.selfPlayerOid ||
+        card.hasDoNotReplaceClause ||
+        card.controller.library.isEmpty
+    ) {
+        return
+    }
+
+    gameMutations.drawLibrary.actSelf({ player: card.controller })
+}
+
 export function playCard({
     card,
     byMinion,
@@ -144,6 +169,8 @@ export function playCard({
         ;({ x, y } = findFreePlayPosition(toCardRegion, card, x0, y0))
     }
 
+    const wasInHand = card.region == player.hand
+
     gameMutations.moveCardToRegion.act(player, {
         card,
         fromCardRegion: card.region,
@@ -154,6 +181,7 @@ export function playCard({
     })
 
     applyAutomaticCost(card, byMinion)
+    applyAutoReplace(card, wasInHand)
 
     if (player.oid == players.selfPlayerOid) {
         gameBus.selectedCards = [card]

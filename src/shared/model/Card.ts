@@ -447,6 +447,14 @@ export class LibraryCard extends Card {
         return match ? Number(match[1]) : null
     }
 
+    // True when the first line of the card text has a "Do Not Replace ..." clause ( "until ...",
+    // "as long as ..." ) : the player draws the replacement by hand. The same words further down
+    // the text ( e.g. in an effect that refers to another card ) don't count.
+    get hasDoNotReplaceClause(): boolean {
+        const firstLine = this.text.split('\n')[0]
+        return /do not replace/i.test(firstLine)
+    }
+
     initMinionAttrs() {
         if (!this.resource) {
             return

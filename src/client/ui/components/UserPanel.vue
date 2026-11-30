@@ -584,6 +584,7 @@ const preferences: Preference[] = [
 
 const experimentalPreferences: Preference[] = [
     createCheckboxPreference('automaticCostPayment', 'Automatic cost paiement', false),
+    createCheckboxPreference('autoReplaceCards', 'Auto-replace cards', false),
 ]
 
 /** Keyboard shortcuts **/

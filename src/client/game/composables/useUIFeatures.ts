@@ -33,5 +33,6 @@ export function useUIFeatures() {
         automaticCostPaymentEnabled: computed(
             () => (preferences.value.automaticCostPayment ?? 0) === 1,
         ),
+        autoReplaceCardsEnabled: computed(() => (preferences.value.autoReplaceCards ?? 0) === 1),
     }
 }
