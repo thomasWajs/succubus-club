@@ -1,6 +1,6 @@
 import { Card, LibraryCard, Minion } from '@/shared/model/Card.ts'
 import { ComputedRef, reactive, Ref } from 'vue'
-import Phaser from 'phaser'
+import Phaser, { GameObjects } from 'phaser'
 import { CardMovement, gameMutations } from '@/shared/state/gameMutations.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import {
@@ -14,7 +14,14 @@ import {
     getWorldPoint,
 } from '@/client/game/utils.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
-import { CardAttrs, CardGroup, DragAttrs, RegionCategory } from '@/client/game/types.ts'
+import {
+    CardAttrs,
+    CardDragEvent,
+    CardGroup,
+    CardInGame,
+    DragAttrs,
+    RegionCategory,
+} from '@/client/game/types.ts'
 import { AlignmentGuide, GUIDE_HORIZONTAL, GUIDE_VERTICAL } from '@/shared/types/state.ts'
 import { ALIGNMENT_GUIDE_THRESHOLD, GRID_SIZE } from '@/shared/const/game.ts'
 import { AnyCardRegion } from '@/shared/types/model.ts'
@@ -30,6 +37,8 @@ export function useCardDragDrop(
     cardRef: Ref<Card>,
     cardAttrsRef: ComputedRef<CardAttrs>,
     bringToTop: VoidFunction,
+    // Group dragging only : the container of the card image, raised during the drag
+    getSourceContainer?: () => GameObjects.Container | undefined,
 ) {
     const gameState = useGameStateStore()
     const players = usePlayersStore()
@@ -537,6 +546,149 @@ export function useCardDragDrop(
     }
 
     /**
+     * Group dragging ( cards in play )
+     *
+     * The card under the pointer receives the drag events, and dispatches them to every
+     * selected card ( through their CardInGame, registered on the gameBus ).
+     */
+
+    function dispatchDragEvent(
+        eventName: 'onDragStart' | 'onDrag' | 'onDragEnd' | 'onDrop',
+        pointer: Pointer,
+        dragX?: number,
+        dragY?: number,
+    ) {
+        const card = cardRef.value
+        const event: CardDragEvent = {
+            originCard: card,
+            pointer,
+            dragX,
+            dragY,
+            originDragAttrs: dragAttrs,
+        }
+
+        // Put this card first.
+        // For drag, this will compute this card position first,
+        // so the other cards can position themselves depending on this card.
+        const self = gameBus.cardsInGame[card.oid]
+        const cardsInGame: CardInGame[] = [
+            ...(self ? [self] : []),
+            ...gameBus.selectedCardsInGame.filter(c => c.cardOid !== card.oid),
+            ...gameBus.indirectSelectedCardsInGame.filter(c => c.cardOid !== card.oid),
+        ]
+
+        // For non-drag events, sort the cards by x/y, depending on the direction of the drag,
+        // so a card at an old position won't be shifted by Card.setCoordinates()
+        if (eventName != 'onDrag') {
+            cardsInGame.sort((c1, c2) => {
+                const _dragX = dragAttrs.x - card.x
+                const _dragY = dragAttrs.y - card.y
+
+                const card1 = gameState.cards[c1.cardOid]
+                const card2 = gameState.cards[c2.cardOid]
+
+                // Compare X positions based on drag direction
+                // If dragging right (_dragX > 0), prioritize cards on the right (higher x)
+                // If dragging left (_dragX < 0), prioritize cards on the left (lower x)
+                const xDelta = (card2.x - card1.x) * (_dragX >= 0 ? 1 : -1)
+
+                // Compare Y positions based on drag direction
+                // If dragging down (_dragY > 0), prioritize cards at the bottom (higher y)
+                // If dragging up (_dragY < 0), prioritize cards at the top (lower y)
+                const yDelta = (card2.y - card1.y) * (_dragY >= 0 ? 1 : -1)
+
+                // Prioritize Y axis first, then X axis
+                return yDelta * 10000 + xDelta
+            })
+        }
+
+        for (const cardInGame of cardsInGame) {
+            cardInGame[eventName](event)
+            cardInGame.bringToTop()
+        }
+
+        // End by a bringToTop the direct recipient of the event,
+        // so he's the one entirely visible
+        bringToTop()
+    }
+
+    function dispatchDragStart(pointer: Pointer) {
+        dispatchDragEvent('onDragStart', pointer)
+    }
+
+    function dispatchDrag(pointer: Pointer, dragX: number, dragY: number) {
+        dispatchDragEvent('onDrag', pointer, dragX, dragY)
+    }
+
+    function dispatchDragEnd(pointer: Pointer) {
+        dispatchDragEvent('onDragEnd', pointer)
+    }
+
+    function dispatchDrop(pointer: Pointer) {
+        dispatchDragEvent('onDrop', pointer)
+    }
+
+    /**
+     * Raise the whole source play area above the others for the duration of the drag.
+     * The dragged card image stays parented to its source container, and bringToTop()
+     * only reorders within a container : it can't lift the card above the drop-highlight
+     * Fx of a target region that lives in another (higher) container. Temporarily moving
+     * the source container to the top of the scene display list fixes that, and we restore
+     * its exact original position on drag end so the natural stacking is preserved.
+     */
+
+    let raisedContainer: GameObjects.Container | null = null
+    let raisedContainerIndex = 0
+
+    function raiseSourceContainer() {
+        const container = getSourceContainer?.()
+        const list = container?.displayList
+        if (!container || !list) {
+            return
+        }
+        raisedContainer = container
+        raisedContainerIndex = list.getIndex(container)
+        list.bringToTop(container)
+    }
+
+    function restoreSourceContainer() {
+        const list = raisedContainer?.displayList
+        if (raisedContainer && list) {
+            // Clamp : moveTo() throws on an out-of-bounds index, and the list may have
+            // shrunk during the drag (e.g. an arrow or player area was removed).
+            const index = Math.min(raisedContainerIndex, list.length - 1)
+            list.moveTo(raisedContainer, index)
+        }
+        raisedContainer = null
+    }
+
+    // The handlers of the dispatched events ( see CardInGame )
+
+    function onGroupDragStart(event: CardDragEvent) {
+        onDragStart(event.originCard)
+        // Only the drag initiator raises the container ; group members share it,
+        // so a single raise (and a single restore) keeps the display list consistent.
+        if (cardRef.value === event.originCard) {
+            raiseSourceContainer()
+        }
+    }
+
+    function onGroupDrag(event: CardDragEvent) {
+        if (event.dragX && event.dragY) {
+            onDrag(event.pointer, event.dragX, event.dragY, event.originDragAttrs)
+        }
+    }
+
+    function onGroupDragEnd() {
+        onDragEnd()
+        restoreSourceContainer()
+    }
+
+    function onGroupDrop() {
+        onDrop()
+    }
+
+    /**
      * Drop on new position
      */
 
@@ -629,5 +781,19 @@ export function useCardDragDrop(
         }
     }
 
-    return { dragAttrs, onDragStart, onDrag, onDragEnd, onDrop }
+    return {
+        dragAttrs,
+        onDragStart,
+        onDrag,
+        onDragEnd,
+        onDrop,
+        dispatchDragStart,
+        dispatchDrag,
+        dispatchDragEnd,
+        dispatchDrop,
+        onGroupDragStart,
+        onGroupDrag,
+        onGroupDragEnd,
+        onGroupDrop,
+    }
 }
