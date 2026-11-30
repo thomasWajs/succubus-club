@@ -45,7 +45,7 @@ const gameState = useGameStateStore()
         height: 25px;
         vertical-align: middle;
         border-radius: 50%;
-        background: light-dark($light-teal, $ui-accent);
+        background: light-dark($light-teal, $plum);
     }
 
     .theEdgeImage {

@@ -30,7 +30,7 @@ const gameState = useGameStateStore()
     padding: 1rem 1.5rem;
     // Flat, square panel like the rest of the in-game UI ( no glow, no rounded corners )
     border: solid 2px var(--ui-highlight-border);
-    background: light-dark(rgba($pearl-grey, 0.85), $ui-surface);
+    background: light-dark(rgba($pearl-grey, 0.85), $dusk-grey-3);
     font-size: 26px;
     font-weight: bold;
     color: var(--ui-panel-text);

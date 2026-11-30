@@ -179,7 +179,7 @@ function changeVotes(vampire: Vampire, amount: number) {
 
     padding: 3px;
     border: solid 2px var(--ui-border);
-    background: light-dark(rgba($pearl-grey, 0.92), $ui-surface);
+    background: light-dark(rgba($pearl-grey, 0.92), $dusk-grey-3);
     color: var(--ui-panel-text);
 
     white-space: nowrap;
@@ -227,7 +227,7 @@ function changeVotes(vampire: Vampire, amount: number) {
     // Nothing to click on : keep the box discreet and tight
     &.is-read-only {
         padding: 2px 6px;
-        background: light-dark(rgba($pearl-grey, 0.75), $ui-surface);
+        background: light-dark(rgba($pearl-grey, 0.75), $dusk-grey-3);
     }
 
     // Read-only side indicators : the background carries the vote on its own,

@@ -1,4 +1,5 @@
 @use 'sass:color';
+@use 'sass:string';
 @use 'variables' as *;
 
 // In-game UI theme tokens ( see src/client/gateway/uiTheme.ts ).
@@ -10,14 +11,16 @@
 // `light-dark()` only switches colors. Rules that differ structurally between themes ( widths,
 // shadows, other properties ) still use the `dark-ui` mixin.
 //
-// Emitted once, from `main.scss`. The dark values are the `$ui-*` variables, which must stay in
-// sync with the DARK_* constants in src/shared/const/game.ts ( Phaser side ).
+// Emitted once, from `main.scss`. The dark values are the dusk greys and accent colors of
+// `_variables.scss`, which must stay in sync with the DARK_* constants in src/shared/const/game.ts
+// ( Phaser side ).
 //
 // Tokens are for roles shared by several components. A one-off pair in a component is written
-// inline : `color: light-dark($blood-red, $ui-danger-text)`.
+// inline : `color: light-dark($blood-red, $rose-red)`.
 
-@mixin token($name, $light, $dark) {
-    --ui-#{$name}: light-dark(#{$light}, #{$dark});
+// Each token is written out in full ( `--ui-border: ...` ), so searching for its name finds it
+@function themed($light, $dark) {
+    @return string.unquote('light-dark(#{$light}, #{$dark})');
 }
 
 :root {
@@ -28,92 +31,92 @@
     }
 
     // Borders of controls and floating panels
-    @include token('border', $shadow-grey, $ui-border);
-    @include token('subtle-border', $mist-grey, $ui-border);
-    @include token('divider', rgba($shadow-grey, 0.4), $ui-border);
+    --ui-border: #{themed($shadow-grey, $dusk-grey-7)};
+    --ui-subtle-border: #{themed($mist-grey, $dusk-grey-7)};
+    --ui-divider: #{themed(rgba($shadow-grey, 0.4), $dusk-grey-7)};
 
     // Panels laid over the tabletop ( top area : central panels, timer, controls bar )
-    @include token('panel-bg', $central-panel-surface, $ui-surface);
-    @include token('panel-text', $shadow-grey, $ui-text);
-    @include token('panel-text-muted', $shadow-grey, $ui-text-muted);
+    --ui-panel-bg: #{themed(rgba($pearl-grey, 0.7), $dusk-grey-3)};
+    --ui-panel-text: #{themed($shadow-grey, $dusk-grey-9)};
+    --ui-panel-text-muted: #{themed($shadow-grey, $dusk-grey-8)};
 
     // Sections of the right column, and the column itself
-    @include token('section-bg', $right-column-section-bg, $ui-section);
+    --ui-section-bg: #{themed($stone-grey, $dusk-grey-4)};
     // The column, its tab bars and their contents are one surface, framed by the border
-    @include token('column-bg', $right-column-section-bg, $ui-background);
-    @include token('column-border', $purple-grey, $ui-border);
+    --ui-column-bg: #{themed($stone-grey, $dusk-grey-2)};
+    --ui-column-border: #{themed($purple-grey, $dusk-grey-7)};
     // Tab labels and icon buttons of the column bars
-    @include token('bar-text', $shadow-grey, $ui-text);
-    @include token('bar-text-muted', $bone-grey, $ui-text-muted);
-    @include token('label-text', $bone-grey, $ui-text-muted);
+    --ui-bar-text: #{themed($shadow-grey, $dusk-grey-9)};
+    --ui-bar-text-muted: #{themed($bone-grey, $dusk-grey-8)};
+    --ui-label-text: #{themed($bone-grey, $dusk-grey-8)};
 
     // Raised plates : keys, chips, rows
-    @include token('raised-bg', $silver-grey, $ui-surface-raised);
+    --ui-raised-bg: #{themed($silver-grey, $dusk-grey-5)};
 
     // Texts over dark fills ( the light theme has dark panels too ) : floating panels, referendum
     // sides, menus. `contrast-text` is the pure white of the teal controls
-    @include token('text-on-dark', $ghost-white, $ui-text);
-    @include token('text-on-dark-muted', $silver-grey, $ui-text-muted);
-    @include token('contrast-text', white, $ui-text);
-    @include token('chrome-text-muted', $pearl-grey, $ui-text-muted);
+    --ui-text-on-dark: #{themed($ghost-white, $dusk-grey-9)};
+    --ui-text-on-dark-muted: #{themed($silver-grey, $dusk-grey-8)};
+    --ui-contrast-text: #{themed(white, $dusk-grey-9)};
+    --ui-chrome-text-muted: #{themed($pearl-grey, $dusk-grey-8)};
 
     // Card names ( logs, action infos )
-    @include token('crypt-card', $crypt-orange, $ui-crypt-card);
-    @include token('library-card', $library-green, $ui-library-card);
+    --ui-crypt-card: #{themed($crypt-orange, $sand-beige)};
+    --ui-library-card: #{themed($library-green, $sage-green)};
 
     // Meaning colours for texts : referendum sides, accent, time-critical
-    @include token('in-favour', $dark-forest, $ui-in-favour);
-    @include token('against', $wine-crimson, $ui-against);
-    @include token('accent-text', $royal-purple, $ui-accent-light);
-    @include token('danger-text', $blood-red, $ui-danger-text);
+    --ui-in-favour: #{themed($dark-forest, $mint-green)};
+    --ui-against: #{themed($wine-crimson, $salmon-pink)};
+    --ui-accent-text: #{themed($royal-purple, $violet)};
+    --ui-danger-text: #{themed($blood-red, $rose-red)};
 
     // Accent lines : focused inputs, hovered menu rows, active tabs
-    @include token('accent-line', $lighter-teal, $ui-accent-light);
+    --ui-accent-line: #{themed($lighter-teal, $violet)};
     // Borders of what just changed ( turn notification, Edge hint )
-    @include token('highlight-border', $light-teal, $ui-accent-border);
+    --ui-highlight-border: #{themed($light-teal, $heather)};
 
     // The current state ( turn, phase ) : muted, so it differs from the game buttons
-    @include token('current-bg', $teal-accent, $ui-accent);
-    @include token('current-marker', $teal-accent-light, $ui-accent-light);
+    --ui-current-bg: #{themed($muted-teal, $plum)};
+    --ui-current-marker: #{themed($pale-teal, $violet)};
 
     // Teal controls ( small buttons, chat send, edges of the game buttons )
-    @include token('control-bg', $dark-teal, $ui-surface-raised);
-    @include token('control-border', $silver-grey, $ui-border);
+    --ui-control-bg: #{themed($dark-teal, $dusk-grey-5)};
+    --ui-control-border: #{themed($silver-grey, $dusk-grey-7)};
 
     // Toggles on the dark purple chrome ( camera controls, chat commands )
-    @include token('toggle-bg', $midnight-purple, $ui-surface-raised);
-    @include token('toggle-border', $burgundy-red, $ui-border);
+    --ui-toggle-bg: #{themed($midnight-purple, $dusk-grey-5)};
+    --ui-toggle-border: #{themed($burgundy-red, $dusk-grey-7)};
 
     // Heads-up bubble
-    @include token('callout-bg', $shadow-purple, $ui-accent);
+    --ui-callout-bg: #{themed($shadow-purple, $plum)};
 
     // Game buttons ( `.game-button` ) : the light theme has a teal gradient, the dark one a flat fill
-    @include token('button-bg', color.adjust($dark-teal, $lightness: -3%), $ui-surface-raised);
-    @include token('button-muted-bg', $shadow-grey, $ui-surface-raised);
-    @include token('button-muted-text', $pearl-grey, $ui-text);
-    @include token('button-muted-border', $pale-grey, $ui-border);
-    @include token('button-danger-bg', $burgundy-red, $ui-danger);
-    @include token('button-danger-border', $shadow-grey, $ui-danger-border);
+    --ui-button-bg: #{themed(color.adjust($dark-teal, $lightness: -3%), $dusk-grey-5)};
+    --ui-button-muted-bg: #{themed($shadow-grey, $dusk-grey-5)};
+    --ui-button-muted-text: #{themed($pearl-grey, $dusk-grey-9)};
+    --ui-button-muted-border: #{themed($pale-grey, $dusk-grey-7)};
+    --ui-button-danger-bg: #{themed($burgundy-red, $oxblood-red)};
+    --ui-button-danger-border: #{themed($shadow-grey, $mahogany-red)};
 
     // Floating panels : action cloud, usage editor, tooltips, dialogs
-    @include token('floating-bg', $ash-grey, $ui-surface-raised);
-    @include token('floating-border', rgba($blood-red, 0.2), $ui-border);
-    @include token('floating-control-bg', $slate-grey, $ui-surface);
-    @include token('floating-control-border', rgba($ghost-white, 0.15), $ui-border);
-    @include token('floating-hover-bg', $shadow-teal, $ui-accent);
+    --ui-floating-bg: #{themed($ash-grey, $dusk-grey-5)};
+    --ui-floating-border: #{themed(rgba($blood-red, 0.2), $dusk-grey-7)};
+    --ui-floating-control-bg: #{themed($slate-grey, $dusk-grey-3)};
+    --ui-floating-control-border: #{themed(rgba($ghost-white, 0.15), $dusk-grey-7)};
+    --ui-floating-hover-bg: #{themed($shadow-teal, $plum)};
 
     // Context menus
-    @include token('menu-bg', $shadow-teal, $ui-surface-raised);
-    @include token('menu-outline', $shadow-grey, $ui-outline);
-    @include token('menu-hover-bg', color.adjust($shadow-teal, $lightness: 8%), $ui-surface-hover);
+    --ui-menu-bg: #{themed($shadow-teal, $dusk-grey-5)};
+    --ui-menu-outline: #{themed($shadow-grey, $dusk-grey-1)};
+    --ui-menu-hover-bg: #{themed(color.adjust($shadow-teal, $lightness: 8%), $dusk-grey-6)};
 
     // Tooltips ( on the floating panel colors )
-    @include token('tooltip-border', black, $ui-border);
+    --ui-tooltip-border: #{themed(black, $dusk-grey-7)};
 
     // Keyboard keys ( `kbd` )
-    @include token('kbd-border', $bone-grey, $ui-border);
+    --ui-kbd-border: #{themed($bone-grey, $dusk-grey-7)};
 
     // Text inputs ( `ui-input` mixin )
-    @include token('input-bg', $ghost-white, $ui-section);
-    @include token('input-border', $slate-grey, $ui-border);
+    --ui-input-bg: #{themed($ghost-white, $dusk-grey-4)};
+    --ui-input-border: #{themed($slate-grey, $dusk-grey-7)};
 }

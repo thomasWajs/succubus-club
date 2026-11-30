@@ -53,7 +53,7 @@ const BUILTIN_TILE_SIZES: Partial<Record<BuiltinBackground, number>> = {
  * the table stays black meanwhile ).
  */
 const BUILTIN_AVERAGE_COLORS: Record<BuiltinBackground, string> = {
-    charcoal: '#373739',
+    charcoal: '#38383a',
     grey: '#7b7b7b',
     beige: '#9a8470',
     black: '#181815',

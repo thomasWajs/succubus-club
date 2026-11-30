@@ -1,4 +1,7 @@
-// Color palette
+/************
+* Main palette
+*************/
+
 $shadow-grey: #1a1a1a;
 $ash-grey: #2a2a2a;
 $bone-grey: #3a3a3a;
@@ -29,6 +32,51 @@ $light-teal: #2a5c5c;
 $lighter-teal: #3a7d7d;
 
 $midnight-blue: #1a2d4a;
+
+/************
+* Light Theme
+*************/
+
+// Light theme : the right column fades from its darker top-left to its lighter bottom-right
+$fog-grey: #999;
+$cloud-grey: #c9c9c9;
+
+$muted-teal: #2f4b4b; // light theme : the current state ( turn, phase ), muted so it differs from the game buttons
+$pale-teal: #8cc2bd;
+
+/************
+* Dark Theme
+*************/
+
+// Colors of the dark in-game theme, used as the dark values of the `--ui-*` tokens in `_theme.scss`.
+// Keep in sync with the DARK_* constants in src/shared/const/game.ts
+// Dusk greys : neutrals with a faint purple tint, numbered from the darkest to the lightest. They are
+// darker than the charcoal tabletop so the chrome frames it. Purple only on accents.
+$dusk-grey-1: #121114; // dark rim around floating menus, so their edge reads on any background
+$dusk-grey-2: #1b1a1d; // opaque chrome ( right column )
+// Opaque : the central panels can overlap the play areas, whose texts would show through
+$dusk-grey-3: #1e1d20; // panels laid over the tabletop
+$dusk-grey-4: #232225; // sections inside the right column
+$dusk-grey-5: #2e2d31; // controls inside a panel
+$dusk-grey-6: #3a393e; // hovered menu rows
+$dusk-grey-7: #47454b; // borders
+$dusk-grey-8: #9c99a1; // muted texts
+$dusk-grey-9: #e6e4e8; // texts
+$charcoal-grey: #38383a; // average colour of the charcoal tabletop : covers it without a flash
+$plum: #382749; // muted purple : the current state ( active, hovered in menus ), not buttons
+$heather: #664e7e;
+$violet: #9b80d6; // violet, not dusty lavender ( that one leans pink on the dark chrome )
+$oxblood-red: #3a2729; // destructive buttons ( Cancel )
+$mahogany-red: #5a3a3c;
+// Card names ( logs, action infos ) : pale tints, kept apart from the seat colors
+$sand-beige: #d8c2a4;
+$sage-green: #b1c6bb;
+$mint-green: #8cc48f; // referendum sides
+$salmon-pink: #d98a8a;
+
+/************
+* Other Colors
+*************/
 
 // Colors for status
 $dark-forest: #2d4a2d;
@@ -61,47 +109,21 @@ $alert-warning-text: #d4b47a;
 $crypt-orange: #764a2b;
 $library-green: #254028;
 
-// Dimensions
+/************
+* Dimensions
+*************/
+
 $topbar-height: 60px;
 $about-navbar-height: 60px;
 $right-column-width: 338px;
-$right-column-section-bg: #bbb; // $pearl-grey;
-// Light theme : the right column fades from its darker top-left to its lighter bottom-right
-$right-column-gradient-top: #999;
-$right-column-gradient-bottom: #c9c9c9;
+$stone-grey: #bbb;
 
-// top area
-$central-panel-surface: rgba($pearl-grey, 0.7);
-$teal-accent: #2f4b4b; // light theme : the current state ( turn, phase ), muted so it differs from the game buttons
-$teal-accent-light: #8cc2bd;
+/************
+* Fonts ( `_fonts.scss` )
+*************/
 
-// Dark in-game theme ( dark values of the `--ui-*` tokens in `_theme.scss` ). Keep in sync with the DARK_* constants
-// in src/shared/const/game.ts
-// Neutral greys, darker than the charcoal tabletop so the chrome frames it. Purple only on accents.
-$ui-tabletop: #38383a; // average colour of the charcoal tabletop : covers it without a flash
-$ui-background: #1b1a1d; // opaque chrome ( right column )
-// Opaque : the central panels can overlap the play areas, whose texts would show through
-$ui-surface: #1e1d20; // panels laid over the tabletop
-$ui-section: #232225; // sections inside the right column
-$ui-surface-raised: #2e2d31; // controls inside a panel
-$ui-border: #47454b;
-$ui-text: #e6e4e8;
-$ui-text-muted: #9c99a1;
-$ui-accent: #382749; // muted purple : the current state ( active, hovered in menus ), not buttons
-$ui-accent-border: #664e7e;
-$ui-accent-light: #9b80d6; // violet, not dusty lavender ( that one leans pink on the dark chrome )
-$ui-surface-hover: #3a393e; // hovered menu rows
-$ui-outline: #121114; // dark rim around floating menus, so their edge reads on any background
-$ui-danger: #3a2729; // destructive buttons ( Cancel )
-$ui-danger-border: #5a3a3c;
-// Card names ( logs, action infos ) : pale tints, kept apart from the seat colors
-$ui-crypt-card: #d8c2a4;
-$ui-library-card: #b1c6bb;
-$ui-in-favour: #8cc48f; // referendum sides
-$ui-against: #d98a8a;
-$ui-danger-text: $rose-red; // time-critical / cancelled texts ( blood red is too dark on the dark UI )
+//The Phaser texts use their own font, see src/client/game/textFont.ts
 
-// Fonts ( `_fonts.scss` ). The Phaser texts use their own font, see src/client/game/textFont.ts
 $ui-font: 'Source Sans 3', 'Segoe UI', Tahoma, sans-serif;
 $ui-title-font: 'Cormorant SC', Georgia, serif; // a few titles only, never buttons nor numbers
 $font-serif: 'Times New Roman', serif; // Windows and macOS ; other systems get their default serif

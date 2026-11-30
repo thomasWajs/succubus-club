@@ -193,7 +193,7 @@ function pingCardsDuringCurrentPhase() {
 .cards-during-current-phase {
     display: flex;
     align-items: center;
-    background-color: light-dark($pale-grey, $ui-surface);
+    background-color: light-dark($pale-grey, $dusk-grey-3);
     border: solid 1px var(--ui-subtle-border);
     color: var(--ui-panel-text-muted);
     padding: 0 5px;

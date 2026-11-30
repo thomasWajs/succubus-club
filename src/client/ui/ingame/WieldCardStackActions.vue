@@ -158,7 +158,7 @@ const controlTargets = computed(() => {
     background-color: transparent;
     box-sizing: border-box;
     padding: 5px;
-    border-left: solid 2px light-dark(black, $ui-border);
+    border-left: solid 2px light-dark(black, $dusk-grey-7);
     color: var(--ui-panel-text);
 
     display: flex;
@@ -170,7 +170,7 @@ const controlTargets = computed(() => {
     justify-content: space-between;
     font-size: 18px;
     font-weight: bold;
-    color: light-dark($ash-grey, $ui-text);
+    color: light-dark($ash-grey, $dusk-grey-9);
 }
 
 .search-input {

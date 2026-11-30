@@ -169,7 +169,7 @@ export const DARK_REGION_STACK_SIZE_LIGHTEN = 0
 // saturated teal disc and opaque emblem of the controlled state
 export const THE_EDGE_DISC_CONTRAST = 13
 export const THE_EDGE_IDLE_EMBLEM_ALPHA = 0.15
-export const THE_EDGE_CONTROLLED_DISC_COLOR = 'rgb(42,92,92)'
+export const THE_EDGE_CONTROLLED_DISC_COLOR = 'rgb(42,92,92)' // $light-teal
 
 // Region names are a discreet hint : the player color, opaque ( crisp edges ), blended this far
 // ( 0 - 1 ) toward the mid-grey play area fill to lower its contrast
@@ -204,19 +204,19 @@ export const ORDERED_PLAYER_COLORS = [
  * with `_variables.scss`.
  */
 
-export const DARK_ACCENT_COLOR = 'rgb(56,39,73)' // $ui-accent
-export const DARK_ACCENT_BORDER_COLOR = 'rgb(102,78,126)' // $ui-accent-border
-export const DARK_ACCENT_LIGHT_COLOR = 'rgb(158,129,187)' // $ui-accent-light
+export const DARK_ACCENT_COLOR = 'rgb(56,39,73)' // $plum
+export const DARK_ACCENT_BORDER_COLOR = 'rgb(102,78,126)' // $heather
+export const DARK_ACCENT_LIGHT_COLOR = 'rgb(155,128,214)' // $violet
 export const DARK_CARD_OUTLINE_COLOR_SELECTED = 'rgb(204,176,232)'
 // The hover / area select highlight : a muted gold rather than the light theme's bright yellow
 export const DARK_HIGHLIGHT_COLOR = 'rgb(206,180,118)'
 export const DARK_CARD_OUTLINE_COLOR_INDIRECT_HOVER = 'rgb(176,166,140)'
-export const DARK_SURFACE_COLOR = 'rgb(30,29,32)' // $ui-surface
-export const DARK_SURFACE_RAISED_COLOR = 'rgb(46,45,49)' // $ui-surface-raised
+export const DARK_SURFACE_COLOR = 'rgb(30,29,32)' // $dusk-grey-3
+export const DARK_SURFACE_RAISED_COLOR = 'rgb(46,45,49)' // $dusk-grey-5
 // The breathing centre of the active player's bar : a muted purple ( the light accent is too pale,
 // it reads as white )
 export const DARK_ACTIVE_PLAYER_GLOW_COLOR = 'rgb(110,80,150)'
-export const DARK_BORDER_COLOR = 'rgb(71,69,75)' // $ui-border
+export const DARK_BORDER_COLOR = 'rgb(71,69,75)' // $dusk-grey-7
 // Darker than the play area background : a groove rather than a frame
 export const DARK_PLAY_AREA_EDGE_COLOR = 'rgb(38,37,41)'
 export const DARK_REGION_NAME_COLOR = 'rgb(143,141,147)'
@@ -280,8 +280,8 @@ export const PURPLE_COUNTER_FILL_COLOR = 'rgb(115,50,145)'
  */
 
 export const BUTTON_BORDER_WIDTH = 1
-export const BUTTON_BORDER_COLOR = 'rgb(26,26,26)'
-export const BUTTON_BACKGROUND_COLOR = 'rgb(21,47,47)'
+export const BUTTON_BORDER_COLOR = 'rgb(26,26,26)' // $shadow-grey
+export const BUTTON_BACKGROUND_COLOR = 'rgb(21,47,47)' // $shadow-teal
 export const BUTTON_TEXT_STYLE = {
     color: 'white',
     fontSize: '14px',
@@ -294,7 +294,7 @@ export const BURN_ICON_COLOR = 'rgb(240,140,60)'
 // Disconnected player icon, in the player bar. Light : a deep red, readable on the greyed seat
 // color ; dark : the rose red of the HTML theme
 export const DISCONNECTED_ICON_COLOR = 'rgb(125,15,30)'
-export const DARK_DISCONNECTED_ICON_COLOR = 'rgb(212,103,122)'
+export const DARK_DISCONNECTED_ICON_COLOR = 'rgb(212,103,122)' // $rose-red
 
 export const OVERLAY_BUTTON_SIZE = COUNTER_RADIUS * COUNTER_HOVER_OFFSET_MULTIPLIER
 // Gap between an overlay button sitting in a card corner and the card edges
@@ -310,7 +310,7 @@ export const MARKER_HEIGHT = 18
 export const MARKER_WIDTH_PER_CHAR = 6
 export const MARKER_PADDING = 8
 
-export const MARKERS_FILL_COLOR = 'rgba(118,74,43,0.9)'
+export const MARKERS_FILL_COLOR = 'rgba(118,74,43,0.9)' // $crypt-orange
 export const MARKERS_TEXT_STYLE = {
     color: 'black',
     fontSize: '10px',
@@ -346,11 +346,11 @@ export const ARROW_COLOR = 'rgb(135,45,60)'
 
 // Move To Ready ( button above a full uncontrolled vampire, and its landing preview ). Light : the
 // game button green, for the button and the hints ( ripple, arrow, preview outline ). Dark : the
-// UI purples. The button takes the fill of the current phase box ( $ui-accent ), the hints take
-// $ui-accent-light : the darker one hardly shows as a thin line on the tabletop.
+// UI purples. The button takes the fill of the current phase box ( $plum ), the hints take
+// $violet : the darker one hardly shows as a thin line on the tabletop.
 export const MOVE_TO_READY_COLOR = BUTTON_BACKGROUND_COLOR
 export const DARK_MOVE_TO_READY_BUTTON_COLOR = DARK_ACCENT_COLOR
-export const DARK_MOVE_TO_READY_HINT_COLOR = 'rgb(155,128,214)' // $ui-accent-light
+export const DARK_MOVE_TO_READY_HINT_COLOR = DARK_ACCENT_LIGHT_COLOR
 
 /**
  * Alignment guides

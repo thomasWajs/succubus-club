@@ -101,7 +101,7 @@ const authorTitle = computed(() =>
     .rule {
         flex-grow: 1;
         height: 0;
-        border-top: solid 1px light-dark(rgba($shadow-grey, 0.45), $ui-border);
+        border-top: solid 1px light-dark(rgba($shadow-grey, 0.45), $dusk-grey-7);
     }
 
     .label {
@@ -128,7 +128,7 @@ const authorTitle = computed(() =>
         }
 
         .rule {
-            border-top-color: light-dark(rgba($shadow-grey, 0.6), $ui-accent-light);
+            border-top-color: light-dark(rgba($shadow-grey, 0.6), $violet);
             opacity: 0.6;
         }
     }
@@ -179,7 +179,7 @@ const authorTitle = computed(() =>
     }
 
     &.highlighted {
-        background: light-dark(rgba($light-teal, 0.45), rgba($ui-accent, 0.6));
+        background: light-dark(rgba($light-teal, 0.45), rgba($plum, 0.6));
     }
 }
 </style>

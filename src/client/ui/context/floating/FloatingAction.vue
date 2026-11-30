@@ -84,8 +84,8 @@ const emit = defineEmits(['click'])
 
     // Blood hint on the light theme, the muted purple accent on the dark one
     &:hover:not(.disabled) {
-        border-color: light-dark(rgba($blood-red, 0.35), $ui-accent-border);
-        background: light-dark($burgundy-red, $ui-accent);
+        border-color: light-dark(rgba($blood-red, 0.35), $heather);
+        background: light-dark($burgundy-red, $plum);
     }
 }
 </style>

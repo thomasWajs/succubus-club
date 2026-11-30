@@ -185,13 +185,13 @@ function openPreferences() {
 }
 
 .info-item {
-    background-color: light-dark(rgba($lighter-teal, 0.5), $ui-surface-raised);
+    background-color: light-dark(rgba($lighter-teal, 0.5), $dusk-grey-5);
 }
 
 .info-item::before {
     content: '✓';
     margin-right: 0.25rem;
-    color: light-dark($shadow-grey, $ui-accent-light);
+    color: light-dark($shadow-grey, $violet);
 }
 
 // Light theme : the link blue barely reads on the teal item, so dark text, underlined to read as a link

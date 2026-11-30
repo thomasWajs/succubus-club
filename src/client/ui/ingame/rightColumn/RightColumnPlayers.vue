@@ -118,13 +118,13 @@ const players = usePlayersStore()
         gap: 4px;
 
         &.acting {
-            background: light-dark(rgba($vibrant-emerald, 0.3), rgba($ui-accent, 0.6));
+            background: light-dark(rgba($vibrant-emerald, 0.3), rgba($plum, 0.6));
         }
         &.disconnected {
             background: rgba($crimson-red, 0.6);
         }
         &.ousted {
-            background: light-dark($mist-grey, $ui-surface-raised);
+            background: light-dark($mist-grey, $dusk-grey-5);
             color: var(--ui-panel-text-muted);
         }
 

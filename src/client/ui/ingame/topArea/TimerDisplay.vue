@@ -38,7 +38,7 @@ function togglePause() {
 .timer-display {
     font-size: 16px;
     font-weight: bold;
-    color: light-dark(black, $ui-text);
+    color: light-dark(black, $dusk-grey-9);
     padding: 0.25rem 0.5rem;
     background: var(--ui-panel-bg);
     border: solid 1px var(--ui-border);
@@ -46,7 +46,7 @@ function togglePause() {
     text-align: center;
 
     &.expired {
-        color: light-dark(red, $ui-danger-text);
+        color: light-dark(red, $rose-red);
     }
 }
 

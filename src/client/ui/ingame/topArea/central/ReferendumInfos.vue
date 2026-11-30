@@ -472,8 +472,8 @@ $referendum-tab-offset: ($game-mutations-width - $right-controls-width) * 0.5;
 
         // The side that carried an uninterrupted last call
         &.is-winner {
-            border-color: light-dark($shadow-grey, $ui-accent-light);
-            background: light-dark(rgba($ghost-white, 0.9), $ui-surface-raised);
+            border-color: light-dark($shadow-grey, $violet);
+            background: light-dark(rgba($ghost-white, 0.9), $dusk-grey-5);
         }
     }
 
@@ -488,7 +488,7 @@ $referendum-tab-offset: ($game-mutations-width - $right-controls-width) * 0.5;
         justify-content: center;
         gap: 0.5rem;
         padding: 2px 4px;
-        border: solid 1px light-dark($royal-purple, $ui-border);
+        border: solid 1px light-dark($royal-purple, $dusk-grey-7);
     }
 
     .subreferendum-title {

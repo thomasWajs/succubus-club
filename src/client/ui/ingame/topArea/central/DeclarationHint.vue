@@ -56,7 +56,7 @@ const hasHint = computed(() => {
 .central-panel.declaration-hint {
     padding: 1rem 2rem;
     font-size: 20px;
-    color: light-dark($midnight-blue, $ui-text);
+    color: light-dark($midnight-blue, $dusk-grey-9);
     text-decoration: underline;
     text-align: center;
 }

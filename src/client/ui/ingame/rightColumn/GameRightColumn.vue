@@ -64,11 +64,7 @@ function onHeightResize(delta: number) {
     // Light theme : one gradient across the whole column, under its bars and tab contents.
     // The dark theme keeps one flat surface
     background-color: var(--ui-column-bg);
-    background-image: linear-gradient(
-        150deg,
-        $right-column-gradient-top,
-        $right-column-gradient-bottom
-    );
+    background-image: linear-gradient(150deg, $fog-grey, $cloud-grey);
     @include dark-ui {
         background-image: none;
     }

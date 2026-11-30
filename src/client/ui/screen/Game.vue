@@ -112,7 +112,7 @@ watch(
     position: absolute;
     inset: 0;
     // Close to the tabletop of each theme ( grey, charcoal ), so the cover doesn't flash
-    background: light-dark($pale-grey, $ui-tabletop);
+    background: light-dark($pale-grey, $charcoal-grey);
     opacity: 1;
     z-index: 1500;
     pointer-events: none;

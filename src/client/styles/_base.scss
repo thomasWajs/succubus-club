@@ -316,7 +316,7 @@ select {
         // Darker than the menu on the dark theme ( itself on the raised surface ) so the buttons
         // stand out
         border: 1px solid var(--ui-control-border);
-        background: light-dark($dark-teal, $ui-surface);
+        background: light-dark($dark-teal, $dusk-grey-3);
         color: var(--ui-contrast-text);
         cursor: pointer;
 
@@ -324,7 +324,7 @@ select {
         // and its accent bar on the left
         &:hover:not(:disabled) {
             filter: brightness(1.25);
-            background: light-dark($dark-teal, $ui-surface);
+            background: light-dark($dark-teal, $dusk-grey-3);
         }
     }
 }

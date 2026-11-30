@@ -564,7 +564,7 @@ function dismissManualHeadsUp() {
             right: 0;
             padding: 3px 8px;
             border: none;
-            border-bottom: solid 1px light-dark(rgba($shadow-grey, 0.45), $ui-border);
+            border-bottom: solid 1px light-dark(rgba($shadow-grey, 0.45), $dusk-grey-7);
             background-color: var(--ui-column-bg);
             color: var(--ui-panel-text-muted);
             font-size: 12px;
@@ -644,7 +644,7 @@ function dismissManualHeadsUp() {
 
         &.active {
             color: var(--ui-bar-text);
-            background-color: light-dark(rgba($vibrant-emerald, 0.3), $ui-accent);
+            background-color: light-dark(rgba($vibrant-emerald, 0.3), $plum);
         }
 
         &.off {

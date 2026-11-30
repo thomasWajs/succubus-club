@@ -61,6 +61,7 @@ or with an authoritative central server ("Succubus Club Server" ==> SCS mode).
 ## 7. CSS / SCSS
 - **Syntax**: Use Sass/SCSS syntax.
 - **Reuse**: Always try to re-use existing styling by harnessing `src/client/styles/_mixins.scss`, `src/client/styles/_variables.scss`, and `src/client/styles/_base.scss`. Extract common styles into those files where needed.
+- **Colors**: SCSS color variables in `_variables.scss` describe the color itself (`$shadow-grey`, `$violet`, `$dusk-grey-3`), never its use. The use is the role of a `--ui-*` token in `_theme.scss`, declared as `--ui-name: #{themed($light-color, $dark-color)}`. A new themed role is a new token there, and a new color is a new palette variable named after its look (not `$ui-something`). A color mirrored on the Phaser side (`src/shared/const/game.ts`) carries a `// $name` comment pointing to its SCSS variable.
 - **Responsiveness**: DO NOT write responsive CSS. This app is desktop-only.
 - **Layout**: Use CSS Grid or Flexbox. Avoid floats.
 - **Organization**: Group styles by feature/component in the `src/client/styles` directory or within Vue SFCs.

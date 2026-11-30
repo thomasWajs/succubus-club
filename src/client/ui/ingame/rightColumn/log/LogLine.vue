@@ -333,7 +333,7 @@ function onLogLineClick(event: MouseEvent) {
     }
 
     &.highlighted {
-        background: light-dark(rgba($light-teal, 0.45), rgba($ui-accent, 0.6));
+        background: light-dark(rgba($light-teal, 0.45), rgba($plum, 0.6));
     }
 
     // Chat stands out from the game actions
@@ -466,7 +466,7 @@ function onLogLineClick(event: MouseEvent) {
     }
 
     :deep(.hidden) {
-        color: light-dark($royal-purple, $ui-text-muted);
+        color: light-dark($royal-purple, $dusk-grey-8);
         font-style: italic;
     }
 }
@@ -476,7 +476,7 @@ function onLogLineClick(event: MouseEvent) {
         background-color: transparent;
     }
     10% {
-        background-color: light-dark($light-teal, $ui-accent);
+        background-color: light-dark($light-teal, $plum);
     }
     100% {
         background-color: transparent;

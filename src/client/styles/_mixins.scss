@@ -36,7 +36,7 @@
     // The light theme keeps the browser placeholder color
     @include dark-ui {
         &::placeholder {
-            color: $ui-text-muted;
+            color: $dusk-grey-8;
         }
     }
 }

@@ -110,7 +110,7 @@ const commands = useCommands()
         // Light : filled with the seat color ( inline background ). Dark : the name colored ( inline
         // color ), in a raised cell. Wide for longer names, still within the block width.
         .active-player {
-            background: light-dark(transparent, $ui-surface-raised);
+            background: light-dark(transparent, $dusk-grey-5);
             display: block;
             text-align: center;
             line-height: 35px;
@@ -155,7 +155,7 @@ const commands = useCommands()
             width: 32px;
             height: 35px;
             border: solid 1px var(--ui-border);
-            background: light-dark($silver-grey, $ui-surface);
+            background: light-dark($silver-grey, $dusk-grey-3);
             color: var(--ui-label-text);
             box-sizing: border-box;
 
@@ -164,8 +164,8 @@ const commands = useCommands()
             }
 
             &:not(.active):hover {
-                color: light-dark(black, $ui-text);
-                background: light-dark($pearl-grey, $ui-surface-raised);
+                color: light-dark(black, $dusk-grey-9);
+                background: light-dark($pearl-grey, $dusk-grey-5);
             }
 
             &.active {

@@ -67,7 +67,7 @@ defineExpose({
 }
 
 .modal-content h2 {
-    color: light-dark($pearl-grey, $ui-text);
+    color: light-dark($pearl-grey, $dusk-grey-9);
     margin-bottom: 1rem;
     font-size: 1.5rem;
 }

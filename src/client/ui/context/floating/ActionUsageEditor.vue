@@ -410,9 +410,9 @@ function updateX(event: Event) {
         }
 
         &.selected {
-            background: light-dark($dark-teal, $ui-accent);
+            background: light-dark($dark-teal, $plum);
             color: var(--ui-text-on-dark);
-            border-color: light-dark(rgba($ghost-white, 0.35), $ui-accent-light);
+            border-color: light-dark(rgba($ghost-white, 0.35), $violet);
         }
 
         &.static {
@@ -425,7 +425,7 @@ function updateX(event: Event) {
     .usage-divider {
         height: 1px;
         margin: 3px 0;
-        background: light-dark(rgba($ghost-white, 0.4), $ui-border);
+        background: light-dark(rgba($ghost-white, 0.4), $dusk-grey-7);
     }
 
     .usage-target-button {
@@ -457,14 +457,14 @@ function updateX(event: Event) {
             font-size: 12px;
             cursor: pointer;
 
-            background: light-dark($slate-grey, $ui-section);
+            background: light-dark($slate-grey, $dusk-grey-4);
             color: var(--ui-text-on-dark);
             border: 1px solid var(--ui-floating-control-border);
 
             @include dark-ui {
                 &:focus {
                     outline: none;
-                    border-color: $ui-accent-light;
+                    border-color: $violet;
                 }
             }
         }
@@ -478,12 +478,12 @@ function updateX(event: Event) {
         text-align: center;
         cursor: pointer;
 
-        background: light-dark(rgba($blood-red, 0.2), $ui-danger);
+        background: light-dark(rgba($blood-red, 0.2), $oxblood-red);
         color: var(--ui-text-on-dark);
-        border: 1px solid light-dark(rgba($blood-red, 0.35), $ui-danger-border);
+        border: 1px solid light-dark(rgba($blood-red, 0.35), $mahogany-red);
 
         &:hover {
-            background: light-dark(rgba($blood-red, 0.4), $ui-danger-border);
+            background: light-dark(rgba($blood-red, 0.4), $mahogany-red);
             color: var(--ui-text-on-dark);
         }
     }

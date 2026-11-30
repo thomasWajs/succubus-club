@@ -101,7 +101,7 @@ defineExpose({
 }
 
 .modal-content h2 {
-    color: light-dark($pearl-grey, $ui-text);
+    color: light-dark($pearl-grey, $dusk-grey-9);
     margin-bottom: 1rem;
     font-size: 1.5rem;
 }
@@ -112,7 +112,7 @@ defineExpose({
 }
 
 .modal-content strong {
-    color: light-dark($pearl-grey, $ui-text);
+    color: light-dark($pearl-grey, $dusk-grey-9);
     font-weight: bold;
 }
 
@@ -137,14 +137,14 @@ defineExpose({
     appearance: none;
     width: 18px;
     height: 18px;
-    border: 2px solid light-dark($pearl-grey, $ui-text-muted);
+    border: 2px solid light-dark($pearl-grey, $dusk-grey-8);
     background: transparent;
     cursor: pointer;
     position: relative;
 
     &:checked {
-        background: light-dark($royal-purple, $ui-accent);
-        border-color: light-dark($royal-purple, $ui-accent-light);
+        background: light-dark($royal-purple, $plum);
+        border-color: light-dark($royal-purple, $violet);
     }
 
     &:checked::after {
