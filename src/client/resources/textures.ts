@@ -56,7 +56,14 @@ async function preloadTexture(url: string, store: (img: HTMLImageElement) => voi
 }
 
 // Icons drawn on the canvas, keyed by `iconTextureKey`
-export const CANVAS_ICONS: IconName[] = ['active', 'burn', 'decrease', 'disconnected', 'increase']
+export const CANVAS_ICONS: IconName[] = [
+    'active',
+    'burn',
+    'chevron-up',
+    'decrease',
+    'disconnected',
+    'increase',
+]
 export const CANVAS_ICON_SIZE = 64
 export const preloadedIconTextures: Partial<Record<IconName, HTMLCanvasElement>> = {}
 

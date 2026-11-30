@@ -27,18 +27,19 @@
         :text="text"
         :style="mergedTextStyle"
         :origin="0.5"
-        :x="x"
-        :y="y"
+        :x="textPosition.x"
+        :y="textPosition.y"
         :rotation="rotation"
         :depth="depth"
+        @create="onTextCreate"
     />
 
     <Image
         v-if="icon"
         ref="buttonIcon"
         :texture="iconTextureKey(icon)"
-        :x="x"
-        :y="y"
+        :x="iconPosition.x"
+        :y="iconPosition.y"
         :scale="iconScale"
         :rotation="rotation"
         :tint="iconColor?.color ?? Colors.WHITE.color"
@@ -49,7 +50,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import Phaser, { GameObjects } from 'phaser'
 import { Image, Rectangle, refObj, Text } from 'phavuer'
 import { Colors } from '@/client/colors.ts'
@@ -61,9 +62,14 @@ import Color = Phaser.Display.Color
 import Pointer = Phaser.Input.Pointer
 
 const {
+    x,
+    y,
     width,
     height,
     scale = 1,
+    rotation = 0,
+    text,
+    icon,
     name,
     textStyle,
     backgroundColor,
@@ -97,9 +103,34 @@ const isHovered = ref(false)
 const mergedTextStyle = { ...BUTTON_TEXT_STYLE, ...textStyle }
 
 // Scaled with the button, unlike the text
-const iconScale = computed(
-    () => (Math.min(width, height) * scale * BUTTON_ICON_RATIO) / CANVAS_ICON_SIZE,
-)
+const iconSize = computed(() => Math.min(width, height) * scale * BUTTON_ICON_RATIO)
+const iconScale = computed(() => iconSize.value / CANVAS_ICON_SIZE)
+
+// Measured once the text is drawn ( next tick : its font is set when added to the scene )
+const textWidth = ref(0)
+function onTextCreate(textObject: GameObjects.Text) {
+    nextTick(() => (textWidth.value = textObject.width))
+}
+
+// With both an icon and a text, the icon comes first and the pair is centered.
+// The icon keeps its own padding as the gap between the two.
+const pairOffsets = computed(() => {
+    if (!icon || !text) {
+        return { icon: 0, text: 0 }
+    }
+    const pairWidth = iconSize.value + textWidth.value
+    return {
+        icon: (iconSize.value - pairWidth) / 2,
+        text: (pairWidth - textWidth.value) / 2,
+    }
+})
+
+// Offset along the button's own horizontal axis, which turns with it
+function alongButton(offset: number) {
+    return { x: x + offset * Math.cos(rotation), y: y + offset * Math.sin(rotation) }
+}
+const iconPosition = computed(() => alongButton(pairOffsets.value.icon))
+const textPosition = computed(() => alongButton(pairOffsets.value.text))
 
 function onRectangleCreate(rectangle: GameObjects.Rectangle) {
     rectangle.setInteractive({ cursor: 'pointer' })

@@ -18,7 +18,7 @@ import { PhaserDataKey, RegionCategory } from '@/client/game/types.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { Card } from '@/shared/model/Card.ts'
 import { cameraTick, getTabletopScene } from '@/client/game/camera.ts'
-import { AnyCardRegion } from '@/shared/types/model.ts'
+import { AnyCardRegion, Point2D } from '@/shared/types/model.ts'
 import { Snap } from '@/shared/utils.ts'
 import { Player } from '@/shared/model/Player.ts'
 import Pointer = Phaser.Input.Pointer
@@ -407,6 +407,77 @@ export function findFreePlayPosition(
     }
 
     return best ? { x: best.x, y: best.y } : { x: startX, y: startY }
+}
+
+// The rectangle a card occupies on the play area, in local coordinates. Unlike
+// getCardRectangle(), a locked card counts sideways.
+function getCardFootprint(card: Card) {
+    const scale = getCardScale(RegionCategory.Table, card.region)
+    const { halfWidth, halfHeight } = cardHalfExtents(card, scale)
+    return new Rectangle(card.x, card.y, halfWidth * 2, halfHeight * 2)
+}
+
+// Space kept around a card brought into the ready region : a spot touching or
+// slightly overlapping a card already there counts as taken.
+const READY_SPOT_GAP = GRID_SIZE
+// Space between the first row ( master cards and other permanents ) and the second one
+const READY_ROW_GAP = 2 * GRID_SIZE
+// Space between the left edge of the region and the first card of a row
+const READY_LEFT_MARGIN = 2 * GRID_SIZE
+
+/**
+ * Where to put `card` when bringing it into the `ready` region ( e.g. a vampire
+ * influenced up to its capacity ).
+ *
+ * The ready region holds 3 rows of cards. The first one is usually taken by master
+ * cards and other non-minion permanents, so the second row comes first, then the third
+ * one ( against the bottom edge ), then the first one, each filled from left to right.
+ * When no row has room, falls back to the spot overlapping the least the cards already
+ * in the region.
+ */
+export function findReadySpot(card: Card, ready: AnyCardRegion): Point2D {
+    const scale = getCardScale(RegionCategory.Table, ready)
+    const { halfWidth, halfHeight } = cardHalfExtents(card, scale)
+    const width = halfWidth * 2
+    const height = halfHeight * 2
+
+    const floorToGrid = (value: number) => Math.floor(value / GRID_SIZE) * GRID_SIZE
+    const top = PLAYER_BAR_HEIGHT
+    const bottom = ready.owner?.separators.horizontalY ?? HORIZONTAL_SEPARATOR_DEFAULT_Y
+    const maxX = Math.max(0, PLAY_AREA_WIDTH - width)
+    const maxY = Math.max(top, floorToGrid(bottom - height))
+    const clampY = (y: number) => Math.min(Math.max(y, top), maxY)
+
+    const otherCards = ready.cards.filter(c => c.oid != card.oid).map(getCardFootprint)
+
+    // A short ready region squeezes the rows together : drop the duplicates
+    const rowHeight = Snap.ceil(CARD_HEIGHT * scale, GRID_SIZE)
+    const rows = new Set([top + rowHeight + READY_ROW_GAP, maxY, top].map(clampY))
+
+    for (const y of rows) {
+        for (let x = Math.min(READY_LEFT_MARGIN, maxX); x <= maxX; x += GRID_SIZE) {
+            const spot = dilateRectangle(new Rectangle(x, y, width, height), READY_SPOT_GAP)
+            if (!otherCards.some(other => Rectangle.Overlaps(spot, other))) {
+                return { x, y }
+            }
+        }
+    }
+
+    // Crowded region : the least overlapping spot, the first one found on ties
+    let best = { x: 0, y: top, overlap: Infinity }
+    for (let y = top; y <= maxY; y += GRID_SIZE) {
+        for (let x = 0; x <= maxX; x += GRID_SIZE) {
+            const spot = new Rectangle(x, y, width, height)
+            let overlap = 0
+            for (const other of otherCards) {
+                overlap += Rectangle.Area(Rectangle.Intersection(spot, other))
+            }
+            if (overlap < best.overlap) {
+                best = { x, y, overlap }
+            }
+        }
+    }
+    return { x: best.x, y: best.y }
 }
 
 export function getPlayerColor(player: Player) {

@@ -37,6 +37,9 @@ import {
     GREEN_COUNTER_FILL_COLOR,
     HIGHLIGHT_YELLOW,
     MARKERS_FILL_COLOR,
+    DARK_MOVE_TO_READY_BUTTON_COLOR,
+    DARK_MOVE_TO_READY_HINT_COLOR,
+    MOVE_TO_READY_COLOR,
     ORANGE_COUNTER_FILL_COLOR,
     PURPLE_COUNTER_FILL_COLOR,
     REGION_ALPHA,
@@ -194,6 +197,8 @@ const themedSelectionArea = themed(SELECTION_AREA_COLOR, DARK_HIGHLIGHT_COLOR)
 const themedDisconnectedIcon = themed(DISCONNECTED_ICON_COLOR, DARK_DISCONNECTED_ICON_COLOR)
 const themedSeparator = themed(SEPARATOR_COLOR, DARK_ACCENT_LIGHT_COLOR)
 const themedTheEdgeControlledDisc = themed(THE_EDGE_CONTROLLED_DISC_COLOR, DARK_ACCENT_COLOR)
+const themedMoveToReadyButton = themed(MOVE_TO_READY_COLOR, DARK_MOVE_TO_READY_BUTTON_COLOR)
+const themedMoveToReadyHint = themed(MOVE_TO_READY_COLOR, DARK_MOVE_TO_READY_HINT_COLOR)
 const themedWieldBackground = themed(WIELD_BACKGROUND_COLOR, DARK_SURFACE_COLOR)
 const themedWieldBorder = themed(WIELD_BORDER_COLOR, DARK_BORDER_COLOR)
 const themedWieldScrollbar = themed(WIELD_SCROLLBAR_COLOR, DARK_ACCENT_LIGHT_COLOR)
@@ -230,6 +235,12 @@ export const Colors = {
     },
     get DISCONNECTED_ICON() {
         return themedDisconnectedIcon()
+    },
+    get MOVE_TO_READY_BUTTON() {
+        return themedMoveToReadyButton()
+    },
+    get MOVE_TO_READY_HINT() {
+        return themedMoveToReadyHint()
     },
     get SELECTION_AREA() {
         return themedSelectionArea()

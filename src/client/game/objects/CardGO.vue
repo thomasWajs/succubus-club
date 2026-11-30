@@ -236,6 +236,40 @@
         />
     </template>
 
+    <!-- Move To Ready : above the card, shown as long as the vampire is influenced up to its capacity -->
+    <template v-if="showMoveToReady">
+        <FxButtonRipple
+            v-if="moveToReadyRipple"
+            :key="key + 'moveToReadyRipple' + moveToReadyRipple"
+            :x="overlays.moveToReady.x"
+            :y="overlays.moveToReady.y"
+            :width="INFLUENCE_ROW_WIDTH"
+            :height="INFLUENCE_BUTTON_HEIGHT"
+            :scale="scale"
+            :rotation="ownerFacingRotation"
+            :color="Colors.MOVE_TO_READY_HINT.color"
+            @complete="moveToReadyRipple = 0"
+        />
+        <ButtonGO
+            ref="moveToReadyButton"
+            :key="key + 'moveToReadyButton'"
+            name="moveToReadyButton"
+            :x="overlays.moveToReady.x"
+            :y="overlays.moveToReady.y"
+            :width="INFLUENCE_ROW_WIDTH"
+            :height="INFLUENCE_BUTTON_HEIGHT"
+            :scale="scale"
+            :rotation="ownerFacingRotation"
+            icon="chevron-up"
+            text="Ready"
+            :textStyle="INFLUENCE_BUTTON_TEXT_STYLE"
+            :backgroundColor="Colors.MOVE_TO_READY_BUTTON"
+            @pointerover="onMoveToReadyOver"
+            @pointerout="onMoveToReadyOut"
+            @click="overlayClick($event, moveToReady)"
+        />
+    </template>
+
     <template v-if="card.greenCounter > 0">
         <Circle
             ref="greenCounterCircle"
@@ -361,12 +395,43 @@
         :riseDistance="(cardAttrs.offsetY ?? 0) * 1.6"
         :scale="scale"
     />
+
+    <!-- Move To Ready preview : where the card will land in the ready region -->
+    <Container
+        v-if="showMoveToReady && moveToReadyHovered"
+        ref="readyPreviewContainer"
+        :key="key + 'readyPreview'"
+    >
+        <Image
+            :origin="0.5"
+            :x="readyPreview.center.x"
+            :y="readyPreview.center.y"
+            :texture="displayedTexture.textureName"
+            :frame="displayedTexture.frameName"
+            :scale="readyPreview.scale"
+            :rotation="readyPreview.rotation"
+            :alpha="READY_PREVIEW_ALPHA"
+        />
+        <DashedRectangleGO
+            :x="readyPreview.x"
+            :y="readyPreview.y"
+            :width="readyPreview.width"
+            :height="readyPreview.height"
+            :color="Colors.MOVE_TO_READY_HINT.color"
+        />
+        <CurvedArrowGO
+            v-if="readyPreview.arrow"
+            :arrow="readyPreview.arrow"
+            :color="Colors.MOVE_TO_READY_HINT.color"
+            :alpha="READY_PREVIEW_ARROW_ALPHA"
+        />
+    </Container>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue'
 import Phaser, { GameObjects } from 'phaser'
-import { Circle, FxGlow, Image, Rectangle, refObj, Text } from 'phavuer'
+import { Circle, Container, FxGlow, Image, Rectangle, refObj, Text } from 'phavuer'
 import { Colors } from '@/client/colors.ts'
 import {
     CARD_DRAGGING_ALPHA,
@@ -390,14 +455,24 @@ import {
     OVERLAY_BUTTON_SIZE,
 } from '@/shared/const/game.ts'
 import { Card } from '@/shared/model/Card.ts'
+import { gameMutations } from '@/shared/state/gameMutations.ts'
 import { Point2D } from '@/shared/types/model.ts'
 import { rotateAroundPivot } from '@/shared/state/freeTableLayout.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { CardAttrs, CardDragEvent, PhaserDataKey, RegionCategory } from '@/client/game/types.ts'
 import { useCardClick } from '@/client/game/composables/useCardClick.ts'
 import { useCardOutline } from '@/client/game/composables/useCardOutline.ts'
-import { cardHalfExtents, getCardScale, getRegionScale } from '@/client/game/utils.ts'
+import {
+    cardHalfExtents,
+    findReadySpot,
+    getCardScale,
+    getRegionScale,
+} from '@/client/game/utils.ts'
+import { Arrow } from '@/shared/types/state.ts'
 import ButtonGO from '@/client/game/objects/ButtonGO.vue'
+import CurvedArrowGO from '@/client/game/objects/CurvedArrowGO.vue'
+import DashedRectangleGO from '@/client/game/objects/DashedRectangleGO.vue'
+import FxButtonRipple from '@/client/game/objects/FxButtonRipple.vue'
 import { useCommands } from '@/client/game/composables/useCommands.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
@@ -442,6 +517,8 @@ const gainBloodButton = ref<typeof ButtonGO>()
 const ashHeapButton = ref<typeof ButtonGO>()
 const influenceButton = ref<typeof ButtonGO>()
 const retroButton = ref<typeof ButtonGO>()
+const moveToReadyButton = ref<typeof ButtonGO>()
+const readyPreviewContainer = refObj<GameObjects.Container>()
 
 function registerMarkersRectangles(index: number, rectangle: typeof Rectangle | null) {
     markersRectangles[index] = rectangle?.object ?? null
@@ -575,6 +652,7 @@ function bringToTop() {
         ashHeapButton,
         influenceButton,
         retroButton,
+        moveToReadyButton,
     ]) {
         button.value?.bringToTop()
     }
@@ -650,7 +728,8 @@ const overlays = computed(() => {
     const ashHeapInset = (ASH_HEAP_BUTTON_SIZE / 2 + OVERLAY_BUTTON_EDGE_GAP) * scale.value
     // From the card edge center to the influence ( right ) and retro ( left ) button centers
     const halfRowOffset = ((INFLUENCE_BUTTON_WIDTH + INFLUENCE_ROW_GAP) / 2) * scale.value
-    // Distance from the card edge to the influence row center : the row sits on the edge
+    // Distance from the card edge to the influence row center : the row sits on the edge.
+    // The Move To Ready button, same height, sits at the same distance above the card.
     const influenceInset = (INFLUENCE_BUTTON_HEIGHT / 2 + OVERLAY_BUTTON_EDGE_GAP) * scale.value
 
     let bloodX,
@@ -704,6 +783,115 @@ const overlays = computed(() => {
         ashHeap: rotateAroundCardCenter({ x: ashHeapX, y: ashHeapY }),
         influence: rotateAroundCardCenter({ x: influenceX + halfRowOffset, y: influenceY }),
         retro: rotateAroundCardCenter({ x: influenceX - halfRowOffset, y: influenceY }),
+        moveToReady: rotateAroundCardCenter({
+            x: cardAttrs.value.x,
+            y: card.y - influenceInset,
+        }),
+    }
+})
+
+/**
+ * Move To Ready : button above a vampire influenced up to its capacity. Hovering it
+ * previews the landing spot ( ghost card, dashed outline and arrow ).
+ */
+
+const READY_PREVIEW_ALPHA = 0.35
+const READY_PREVIEW_ARROW_ALPHA = 0.85
+const READY_PREVIEW_FADE_IN = 120
+
+const canMoveToReady = computed(
+    () => players.isPlayer && card.canMoveToReady() && card.controller == players.selfPlayer,
+)
+
+const showMoveToReady = computed(
+    () => canMoveToReady.value && !dragAttrs.isDragging && !isTweening.value,
+)
+
+// A ripple when the vampire reaches its capacity ( each new key plays it once, reset
+// when played ). Not when the card is displayed already full, e.g. on game load.
+const moveToReadyRipple = ref(0)
+watch(canMoveToReady, (now, before) => {
+    if (now && !before) {
+        moveToReadyRipple.value++
+    }
+})
+
+const moveToReadyHovered = ref(false)
+
+// Brings the vampire into the ready region, on the previewed spot
+function moveToReady() {
+    if (!canMoveToReady.value) {
+        return
+    }
+    const toCardRegion = card.controller.ready
+    const { x, y } = findReadySpot(card, toCardRegion)
+    gameMutations.moveCardToRegion.actSelf({
+        card,
+        fromCardRegion: card.region,
+        toCardRegion,
+        x,
+        y,
+    })
+}
+
+function onMoveToReadyOver() {
+    moveToReadyHovered.value = true
+    onPointerOver()
+}
+
+function onMoveToReadyOut() {
+    moveToReadyHovered.value = false
+    onPointerOut()
+}
+
+// Cards of the ready region may have been raised above this card by a hover : the
+// preview goes over everything of the play area. Fades in.
+watch(readyPreviewContainer, async container => {
+    if (!container) {
+        return
+    }
+    container.setAlpha(0)
+    await nextTick()
+    container.parentContainer?.bringToTop(container)
+    container.scene?.tweens.add({
+        targets: container,
+        alpha: 1,
+        duration: READY_PREVIEW_FADE_IN,
+        ease: 'Quad.out',
+    })
+})
+
+const readyPreview = computed(() => {
+    const ready = card.controller.ready
+    const previewScale = getCardScale(RegionCategory.Table, ready)
+    const { halfWidth, halfHeight } = cardHalfExtents(card, previewScale)
+    const spot = findReadySpot(card, ready)
+    const center = { x: spot.x + halfWidth, y: spot.y + halfHeight }
+
+    // From the top of the button to the edge of the ghost card, so the arrow head shows.
+    // No arrow when the button sits inside the ghost card.
+    const from = {
+        x: overlays.value.moveToReady.x,
+        y: overlays.value.moveToReady.y - (INFLUENCE_BUTTON_HEIGHT / 2) * scale.value,
+    }
+    const dx = center.x - from.x
+    const dy = center.y - from.y
+    const toEdge = Math.min(
+        dx ? halfWidth / Math.abs(dx) : Infinity,
+        dy ? halfHeight / Math.abs(dy) : Infinity,
+    )
+    const arrow: Arrow | null =
+        toEdge < 1 ? { from, to: { x: center.x - dx * toEdge, y: center.y - dy * toEdge } } : null
+
+    return {
+        x: spot.x,
+        y: spot.y,
+        width: halfWidth * 2,
+        height: halfHeight * 2,
+        center,
+        scale: previewScale,
+        rotation: card.isLocked ? Math.PI / 2 : 0,
+        arrow,
     }
 })
 

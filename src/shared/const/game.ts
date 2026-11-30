@@ -344,6 +344,14 @@ export const ARROW_HEAD_WIDTH = 20
 export const ARROW_HEAD_HEIGHT = 20
 export const ARROW_COLOR = 'rgb(135,45,60)'
 
+// Move To Ready ( button above a full uncontrolled vampire, and its landing preview ). Light : the
+// game button green, for the button and the hints ( ripple, arrow, preview outline ). Dark : the
+// UI purples. The button takes the fill of the current phase box ( $ui-accent ), the hints take
+// $ui-accent-light : the darker one hardly shows as a thin line on the tabletop.
+export const MOVE_TO_READY_COLOR = BUTTON_BACKGROUND_COLOR
+export const DARK_MOVE_TO_READY_BUTTON_COLOR = DARK_ACCENT_COLOR
+export const DARK_MOVE_TO_READY_HINT_COLOR = 'rgb(155,128,214)' // $ui-accent-light
+
 /**
  * Alignment guides
  */

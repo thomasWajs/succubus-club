@@ -11,6 +11,7 @@ const ICON_NAMES = [
     'burn',
     'camera',
     'chat',
+    'chevron-up',
     'coin',
     'counter',
     'decrease',

@@ -278,6 +278,16 @@ export abstract class Card extends BaseModel implements PropertiesInPlay {
         return this.isVampire() && (this.isIn.uncontrolled || (this.isIn.table && this.isFlipped))
     }
 
+    // An uncontrolled vampire influenced up to its capacity, ready to be moved to the ready region
+    canMoveToReady() {
+        if (!this.isVampire() || !this.isIn.uncontrolled) {
+            return false
+        }
+        // The capacity is unknown ( undefined ) while the attrs are still UNKNOWN_MINION_ATTRS
+        const capacity = this.minionAttrs.capacity
+        return capacity > 0 && this.blood >= capacity
+    }
+
     // Rotation to apply so this card visually faces its controller on the
     // shared Free Table ( same rotation as their PlayerWidget, see
     // freeTableLayout.ts ) - 0 outside Free Table, or off the shared table.
