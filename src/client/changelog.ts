@@ -2,15 +2,19 @@ import { CURRENT_VERSION } from '@/shared/version.mjs'
 
 export const latestChangelog = {
     version: CURRENT_VERSION,
-    date: '2026-11-23',
+    date: '2026-11-30',
     features: [
-        'New theme : dark mode, which become the default. Legacy still exists as light mode. Can follow the system setting.',
-        'Use svg icons instead of emoji characters',
-        'Filter preco on actually playable ones',
-        'Add a purple counter',
+        'Complete rework of the right column',
+        'Enhanced logs',
+        'Rulings : show linked cards',
+        'Button to bring into play an uncontrolled full vampire',
+        'Button to retro-influence',
+        'Key mapping for +/- pool',
+        'Shareable url to direct join into a game room',
+        'Experimental feature : "Auto-replace card" ( enable in user preferences )',
     ],
     bugfixes: [
-        'Pinging a card no longer blur it',
-        'In the logs, a counter on ally is now "life" instead of "blood"',
+        'Display the change pool dialog under the pool diamond',
+        'Fix "SCS Error: Connection is already in another room"',
     ],
 }
