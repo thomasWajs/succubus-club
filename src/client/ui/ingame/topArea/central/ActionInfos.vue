@@ -14,7 +14,7 @@
                     {{ action.minionAction.card.actionVerb + ' ' }}
                 </template>
 
-                <strong>{{ actions.getName(action.minionAction) }}</strong>
+                <strong>{{ actions.getVerbName(action.minionAction) }}</strong>
                 <template v-if="action.minionAction.type == MinionActionType.ActionCardFromHand">
                     <DisciplineIcon
                         v-for="use in action.minionAction.usage.disciplines ?? []"
@@ -27,7 +27,11 @@
                     </template>
                 </template>
                 <template v-if="action.minionAction.target">
-                    {{ ' on ' + selfSecureName(action.minionAction.target) }}
+                    {{
+                        (action.minionAction.type == MinionActionType.ActionCardFromHand ?
+                            ' on '
+                        :   ' ') + selfSecureName(action.minionAction.target)
+                    }}
                 </template>
 
                 <template

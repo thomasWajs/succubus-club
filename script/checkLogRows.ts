@@ -343,7 +343,7 @@ for (const testCase of cases) {
  */
 
 function declare(): LogEntry {
-    return entry('Declare bleed', 'ACTION_declareAction')
+    return entry('Eulogio bleeds', 'ACTION_declareAction')
 }
 
 function completing(declaration: LogEntry, isSilent = true): LogEntry {

@@ -69,19 +69,24 @@ function logTarget(target: Card | Player): string {
     return target instanceof Card ? logCard(target) : logPlayer(target)
 }
 
-// The whole declaration of an action, as ActionInfos shows it : "Declare bleed Govern the
-// Unaligned ( disciplines ) X=2 on Bob with Eulogio". Logged again by each mutation completing
-// it, its line shows the latest
+// The whole declaration of an action, worded as ActionInfos shows it : "Eulogio performs Govern
+// the Unaligned ( disciplines ) X=2 on Bob". The minion's own actions are the name of the action
+// as a verb : "Eulogio hunts", "Eulogio bleeds Bob". Logged again by each mutation completing it,
+// its line shows the latest
 export function declarationLogText(minionAction: MinionAction): string {
-    let actionVerb = ''
-    let usage = ''
+    const actingMinion = logCard(minionAction.actingMinion)
+    const name = logActionName(minionAction)
+    const target = minionAction.target ? logTarget(minionAction.target) : ''
     if (minionAction.type == MinionActionType.ActionCardFromHand) {
-        actionVerb = minionAction.card.actionVerb ? `${minionAction.card.actionVerb} ` : ''
-        usage =
+        const verb = minionAction.card.actionVerb?.toLowerCase() ?? 'declares'
+        const usage =
             disciplineUsesImg(minionAction.usage.disciplines ?? []) +
             actions.usageXLog(minionAction.usage)
+        return `${actingMinion} ${verb} ${name}${usage}${target ? ` on ${target}` : ''}`
     }
-    const target = minionAction.target ? ` on ${logTarget(minionAction.target)}` : ''
-    const actingMinion = logCard(minionAction.actingMinion)
-    return `Declare ${actionVerb}${logActionName(minionAction)}${usage}${target} with ${actingMinion}`
+    // An action provided by a card in play is worded "Powerbase's action", it needs a verb
+    if (minionAction.type == MinionActionType.ActionInPlay && minionAction.card) {
+        return `${actingMinion} uses ${name}${target ? ` ${target}` : ''}`
+    }
+    return `${actingMinion} ${actions.getVerbName(minionAction).toLowerCase()}${target ? ` ${target}` : ''}`
 }

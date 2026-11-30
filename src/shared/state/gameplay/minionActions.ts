@@ -182,6 +182,20 @@ export function getName(action: MinionAction) {
     return MinionActionNames[action.type]
 }
 
+// The name of a minion's own action as the verb of a sentence : "Bleed" -> "Bleeds", "Leave
+// torpor" -> "Leaves torpor". An action card, or an action provided by a card in play, keeps its
+// name
+export function getVerbName(action: MinionAction) {
+    const name = getName(action)
+    if (
+        action.type == MinionActionType.ActionCardFromHand ||
+        action.type == MinionActionType.ActionInPlay
+    ) {
+        return name
+    }
+    return name.replace(/^\S+/, firstWord => `${firstWord}s`)
+}
+
 export function isUndirected(action: MinionAction): boolean {
     const gameState = action.actingMinion.gameState
     return (
