@@ -1,5 +1,9 @@
 <template>
-    <div class="central-box">
+    <EngineCentral v-if="isEngine" />
+    <div
+        v-else
+        class="central-box"
+    >
         <!-- The Edge Hint -->
         <TheEdgeHint v-if="aidsEnabled && centralContent.theEdge" />
 
@@ -66,6 +70,8 @@ import ReferendumInfos from '@/client/ui/ingame/topArea/central/ReferendumInfos.
 import TimerSetup from '@/client/ui/ingame/topArea/central/TimerSetup.vue'
 import NextTurn from '@/client/ui/ingame/topArea/central/NextTurn.vue'
 import TurnNotification from '@/client/ui/ingame/topArea/central/TurnNotification.vue'
+import EngineCentral from '@/client/ui/ingame/topArea/central/EngineCentral.vue'
+import { useEngineMode } from '@/client/engine/mode.ts'
 import { GameType } from '@/shared/types/state.ts'
 
 const gameState = useGameStateStore()
@@ -75,6 +81,7 @@ const multiplayer = useMultiplayerStore()
 const timer = useTimer(gameState.gameId)
 
 const { aidsEnabled, turnNotificationEnabled } = useUIFeatures()
+const { isEngine } = useEngineMode()
 
 /**
  * New turn notification

@@ -30,6 +30,7 @@
                     <span class="methuselah-votes-cell">
                         <PropertyStepper
                             v-if="row.isSelf"
+                            :readOnly="!manualControlsEnabled"
                             :value="row.votes[VoteSide.InFavour]"
                             @change="changePlayerVotes(row.player, VoteSide.InFavour, $event)"
                         />
@@ -40,6 +41,7 @@
                     <span class="methuselah-votes-cell">
                         <PropertyStepper
                             v-if="row.isSelf"
+                            :readOnly="!manualControlsEnabled"
                             :value="row.votes[VoteSide.Against]"
                             @change="changePlayerVotes(row.player, VoteSide.Against, $event)"
                         />
@@ -52,7 +54,10 @@
             <!-- Right column : the tally, the panel's headline, and the controls -->
             <div class="referendum-summary">
                 <!-- Same two columns as the tally, so each button sits right above its counter -->
-                <div class="referendum-bulk-votes">
+                <div
+                    v-if="manualControlsEnabled"
+                    class="referendum-bulk-votes"
+                >
                     <div class="bulk-votes-side">
                         <button
                             class="game-button small"
@@ -121,7 +126,10 @@
                     </span>
                 </div>
 
-                <div class="referendum-controls">
+                <div
+                    v-if="manualControlsEnabled"
+                    class="referendum-controls"
+                >
                     <!--
                     Fixed slots : the Interrupt button takes the place of the
                     Last call button, and the countdown takes the room between
@@ -202,6 +210,7 @@ import { Player } from '@/shared/model/Player.ts'
 import PropertyStepper from '@/client/ui/components/PropertyStepper.vue'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
 import { playerTagStyle } from '@/client/colors.ts'
+import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 
 const props = defineProps<{
     referendum: ReferendumState
@@ -209,6 +218,7 @@ const props = defineProps<{
 
 const gameState = useGameStateStore()
 const players = usePlayersStore()
+const { manualControlsEnabled } = useUIFeatures()
 
 /**
  * Last call countdown
