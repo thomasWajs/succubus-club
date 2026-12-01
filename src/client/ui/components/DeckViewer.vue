@@ -2,7 +2,9 @@
     <div class="deck-viewer">
         <!-- Crypt Section -->
         <div class="deck-section">
-            <h3 class="section-title">Crypt ({{ cryptCardCount }} cards)</h3>
+            <h3 class="section-title">
+                {{ t('deckViewer.crypt', { count: cryptCardCount }) }}
+            </h3>
             <div class="section-divider" />
             <div class="card-list">
                 <div
@@ -20,8 +22,8 @@
                     </span>
                     <span class="card-capacity">{{ card.capacity }}</span>
                     <span class="card-disciplines">{{ card.disciplines }}</span>
-                    <span class="card-info">{{ card.info }}</span>
-                    <span class="card-clan">{{ card.clan }}</span>
+                    <span class="card-info">{{ term('title', card.info) }}</span>
+                    <span class="card-clan">{{ term('clan', card.clan) }}</span>
                     <span class="card-group">G{{ card.group }}</span>
                 </div>
             </div>
@@ -29,7 +31,9 @@
 
         <!-- Library Section -->
         <div class="deck-section">
-            <h3 class="section-title">Library ({{ libraryCardCount }} cards)</h3>
+            <h3 class="section-title">
+                {{ t('deckViewer.library', { count: libraryCardCount }) }}
+            </h3>
             <div class="section-divider" />
 
             <div
@@ -37,7 +41,9 @@
                 :key="type"
                 class="card-type-group"
             >
-                <h4 class="type-title">{{ type }} ({{ libraryByType[type].total }})</h4>
+                <h4 class="type-title">
+                    {{ term('cardType', type) }} ({{ libraryByType[type].total }})
+                </h4>
                 <div class="type-divider" />
                 <div class="card-list">
                     <div
@@ -73,7 +79,7 @@
             <img
                 v-show="!imageLoading"
                 :src="cardImageUrl"
-                alt="Card preview"
+                :alt="t('deckViewer.cardPreview')"
                 class="card-image"
                 @load="onImageLoad"
                 @error="onImageError"
@@ -84,12 +90,15 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { CARDS_PATH } from '@/client/resources/cards.ts'
+import { cardImageUrl as getCardImageUrl } from '@/client/resources/cards.ts'
+import { uiLanguage } from '@/client/i18n/uiLanguage.ts'
 import { Discipline, DisciplineLevel, LibraryCardType } from '@/shared/const/model.ts'
 import { DeckList, KrcgId } from '@/shared/types/gateway.ts'
 import { CryptCardResource, LibraryCardResource } from '@/shared/types/resources.ts'
-import { gameResources } from '@/shared/registries.ts'
+import { gameResources, getCardTranslation } from '@/shared/registries.ts'
 import { isCryptId } from '@/shared/model/Card.ts'
+import { t } from '@/client/i18n/index.ts'
+import { term } from '@/client/i18n/terms.ts'
 
 const props = defineProps<{
     deckList: DeckList
@@ -146,7 +155,7 @@ const cryptCards = computed(() => {
         cards.push({
             id: krcgId,
             quantity,
-            name: cardResource.name,
+            name: getCardTranslation(krcgId)?.name || cardResource.name,
             capacity: cardResource.capacity,
             disciplines: formatDisciplines(cardResource.disciplines),
             info: cardResource.title || '',
@@ -158,7 +167,7 @@ const cryptCards = computed(() => {
     // Sort by capacity descending, then by name
     cards.sort((a, b) => {
         if (a.capacity !== b.capacity) return b.capacity - a.capacity
-        return a.name.localeCompare(b.name)
+        return a.name.localeCompare(b.name, uiLanguage.value)
     })
 
     return cards
@@ -180,13 +189,13 @@ const libraryCards = computed(() => {
         cards.push({
             id: krcgId,
             quantity,
-            name: cardResource.name,
+            name: getCardTranslation(krcgId)?.name || cardResource.name,
             type: cardResource.type,
         })
     }
 
     // Sort by name
-    cards.sort((a, b) => a.name.localeCompare(b.name))
+    cards.sort((a, b) => a.name.localeCompare(b.name, uiLanguage.value))
 
     return cards
 })
@@ -250,7 +259,7 @@ const cardImageUrl = computed(() => {
     if (!hoveredCard.value) return ''
     const cardResource = gameResources.cardbase[hoveredCard.value]
     if (!cardResource) return ''
-    return `${CARDS_PATH}/${cardResource.imageName}.avif`
+    return getCardImageUrl(cardResource.imageName)
 })
 
 const cardPreviewStyle = computed(() => {

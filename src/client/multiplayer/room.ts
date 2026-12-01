@@ -1,3 +1,4 @@
+import { t } from '@/client/i18n/index.ts'
 import { watch, WatchHandle } from 'vue'
 import { PresenceMessage } from 'ably'
 import {
@@ -155,7 +156,7 @@ export async function joinGameRoom(gameRoom: GameRoom, key?: Key) {
             gameRoom.isSavedGame &&
             !gameRoom.competingPlayers.includes(multiplayer.selfUser.permId)
         ) {
-            bus.alertError('Only players from the saved game can join the room')
+            bus.alertError(t('alerts.savedGamePlayersOnly'))
             return
         }
 
@@ -258,7 +259,7 @@ export async function joinGameRoom(gameRoom: GameRoom, key?: Key) {
         }
     } catch (e) {
         logging.captureException(e)
-        bus.alertError('Error joining game room. Please try again')
+        bus.alertError(t('alerts.joinRoomError'))
         return
     }
 }
@@ -849,7 +850,7 @@ function alertDisconnect(user: User) {
 
     const gameRoom = multiplayer.currentGameRoom
     if (gameRoom?.isStarted && getRoomRole(gameRoom, user.permId) === RoomRole.Player) {
-        bus.alertWarning(`${user.name} has left the game.`)
+        bus.alertWarning(t('alerts.userLeft', { name: user.name }))
         last_disconnect_alert[user.permId] = new Date()
     }
 }
@@ -864,7 +865,7 @@ function alertReconnect(gameRoom: GameRoom, user: User) {
         isSeated(gameRoom, user.permId) &&
         last_disconnect_alert[user.permId]
     ) {
-        bus.alertSuccess(`${user.name} has reconnected into the game room.`)
+        bus.alertSuccess(t('alerts.userReconnected', { name: user.name }))
         delete last_disconnect_alert[user.permId]
     }
 }

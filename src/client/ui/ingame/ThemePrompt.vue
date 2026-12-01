@@ -4,25 +4,23 @@
         class="theme-prompt-modal"
     >
         <div class="modal-content">
-            <h2>New dark mode</h2>
-            <p>The in-game interface now has a dark mode, the new default for new players.</p>
-            <p>
-                Do you want to switch to it? Its dark tabletop background replaces your current one.
-            </p>
-            <p class="hint">You can change both at any time in your profile preferences.</p>
+            <h2>{{ t('themePrompt.title') }}</h2>
+            <p>{{ t('themePrompt.intro') }}</p>
+            <p>{{ t('themePrompt.question') }}</p>
+            <p class="hint">{{ t('themePrompt.hint') }}</p>
 
             <div class="modal-footer">
                 <button
                     class="light-button"
                     @click="answer(false)"
                 >
-                    Keep light mode
+                    {{ t('themePrompt.keepLight') }}
                 </button>
                 <button
                     class="dark-button"
                     @click="answer(true)"
                 >
-                    Switch to dark mode
+                    {{ t('themePrompt.switchDark') }}
                 </button>
             </div>
         </div>
@@ -31,6 +29,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { t } from '@/client/i18n/index.ts'
 import { answerThemePrompt } from '@/client/gateway/themePrompt.ts'
 
 const dialogRef = ref<HTMLDialogElement | null>(null)

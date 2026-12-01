@@ -1,7 +1,7 @@
 <template>
     <template v-if="firstCard.isIn.controlled">
         <CommandStepperRow
-            label="Green"
+            :label="t('contextMenu.counterColor.green')"
             :value="singleCard ? singleCard.greenCounter : '-'"
             :gain="commands.GainGreenCounter"
             :burn="commands.BurnGreenCounter"
@@ -9,7 +9,7 @@
         />
 
         <CommandStepperRow
-            label="Orange"
+            :label="t('contextMenu.counterColor.orange')"
             :value="singleCard ? singleCard.orangeCounter : '-'"
             :gain="commands.GainOrangeCounter"
             :burn="commands.BurnOrangeCounter"
@@ -17,7 +17,7 @@
         />
 
         <CommandStepperRow
-            label="Purple"
+            :label="t('contextMenu.counterColor.purple')"
             :value="singleCard ? singleCard.purpleCounter : '-'"
             :gain="commands.GainPurpleCounter"
             :burn="commands.BurnPurpleCounter"
@@ -41,6 +41,7 @@ import {
 } from '@/shared/const/game.ts'
 import CommandStepperRow from '@/client/ui/context/menu/CommandStepperRow.vue'
 import { useGameBusStore } from '@/client/store/bus.ts'
+import { t } from '@/client/i18n/index.ts'
 import { useCommands } from '@/client/game/composables/useCommands.ts'
 import { useSelection } from '@/client/game/composables/useSelection.ts'
 

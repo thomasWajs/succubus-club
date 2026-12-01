@@ -22,7 +22,7 @@
             :originY="0.5"
             :x="positions[index].x"
             :y="positions[index].y"
-            :text="marker"
+            :text="markerLabel(marker)"
             :style="MARKERS_TEXT_STYLE"
             :scale="scale"
             :rotation="rotation"
@@ -31,6 +31,7 @@
 </template>
 
 <script setup lang="ts">
+import { markerLabel } from '@/client/i18n/terms.ts'
 import { computed } from 'vue'
 import { GameObjects } from 'phaser'
 import { Rectangle, Text } from 'phavuer'

@@ -3,6 +3,7 @@ import { Card, CounterColor } from '@/shared/model/Card.ts'
 import { GameMutationId, GameMutationName } from '@/shared/state/gameMutations.ts'
 import { SerializedGameMutation } from '@/shared/types/multiplayer.ts'
 import { PlayerOid } from '@/shared/types/model.ts'
+import type { Message } from '@/shared/i18n/message.ts'
 
 export type MutationHistoryEntry = {
     id: GameMutationId
@@ -12,11 +13,11 @@ export type MutationHistoryEntry = {
 }
 
 // A state info shown apart from the log text ( "pool 12", "hand 7" ), or a result ( "d6 4" ).
-// The value may hold card and player references ( see LOG_REF_REGEX ). A changed counter also
-// has its value before the change ( "pool 15 → 12" )
+// The value may hold card and player references ( see LOG_REF_REGEX ), or be a message ( "Heads" ).
+// A changed counter also has its value before the change ( "pool 15 → 12" )
 export type LogDetail = {
-    label?: string
-    value: string
+    label?: Message
+    value: string | Message
     from?: string
     // Shown before the value, instead of the label ( the label stays as its tooltip ) : the blood
     // drop, the pool, a counter, the die of a d6...
@@ -35,10 +36,10 @@ export type LogFold = {
 }
 
 // Consecutive counter changes of the same group are shown as a single line ( three "-1 pool"
-// clicks read "-3 pool", "+3" then "-1" read "+2" ). The log text holds the place of the amount,
-// filled with the total of the group : AMOUNT_LOG_PLACEHOLDER signed, COUNT_LOG_PLACEHOLDER
-// unsigned when the text says the way ( "Retro 1" for -1, grouped with the influences ).
-// Consecutive draws read "Draw 3 from library" the same way
+// clicks read "-3 pool", "+3" then "-1" read "+2" ). The message of the entry holds the amount of
+// its own change, in its `amount` parameter ( signed ) or its `count` parameter ( unsigned, when
+// the text says the way : "Retro 1" for -1, grouped with the influences ) : the line shows them
+// with the total of the group. Consecutive draws read "Draw 3 from library" the same way
 export type LogGroup = {
     key: string
     amount: number
@@ -48,7 +49,11 @@ export type LogGroup = {
 }
 
 export type LogEntry = {
+    // The text of a chat entry. Empty for a game log entry, which has a message : an entry saved by
+    // an earlier version has its English text here, and no message
     text: string
+    // What a game log entry says, translated by the client
+    message?: Message
     timestamp: Date
     authorName: string
     authorColorRgba: string

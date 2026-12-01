@@ -21,14 +21,22 @@
                 <div class="heads-up-arrow" />
                 <div class="heads-up-content">
                     <div class="heads-up-message">
-                        <Icon name="manual" /> Check out the <strong>Manual</strong> tab for help &
-                        game commands !
+                        <Icon name="manual" />
+                        <I18nT
+                            keypath="rightColumn.manualHeadsUp"
+                            scope="global"
+                            tag="span"
+                        >
+                            <template #manual
+                                ><strong>{{ t('rightColumn.manual') }}</strong></template
+                            >
+                        </I18nT>
                     </div>
                     <button
                         class="heads-up-button"
                         @click="dismissManualHeadsUp"
                     >
-                        Got it
+                        {{ t('rightColumn.gotIt') }}
                     </button>
                 </div>
             </div>
@@ -39,7 +47,7 @@
                 v-if="activeTab === 'logs'"
                 class="bar-button"
                 :class="{ off: !showTime }"
-                :title="showTime ? 'Hide the log times' : 'Show the log times'"
+                :title="showTime ? t('rightColumn.hideTimes') : t('rightColumn.showTimes')"
                 @click="toggleShowTime"
             >
                 <Icon name="time" />
@@ -48,7 +56,7 @@
             <button
                 class="bar-button"
                 :class="{ active: isEnlarged }"
-                :title="isEnlarged ? 'Shrink' : 'Enlarge'"
+                :title="isEnlarged ? t('rightColumn.shrink') : t('rightColumn.enlarge')"
                 @click="toggleEnlarged"
             >
                 <Icon :name="isEnlarged ? 'shrink' : 'enlarge'" />
@@ -73,10 +81,10 @@
                     <button
                         v-if="stickyTurn"
                         class="log-sticky-header"
-                        title="Go to the start of the turn"
+                        :title="t('rightColumn.goToTurnStart')"
                         @click="scrollToRow(stickyTurn.key)"
                     >
-                        Turn {{ stickyTurn.turnNumber }}
+                        {{ t('rightColumn.stickyTurn', { number: stickyTurn.turnNumber }) }}
                         <template v-if="stickyPlayer">
                             <span class="sticky-dot">·</span>
                             <span :style="{ color: stickyPlayer.color }">
@@ -85,7 +93,11 @@
                         </template>
                         <template v-if="stickyPhase">
                             <span class="sticky-dot">·</span>
-                            {{ stickyPhase.phaseName }} phase
+                            {{
+                                t('rightColumn.stickyPhase', {
+                                    phase: term('phase', stickyPhase.phaseName),
+                                })
+                            }}
                         </template>
                     </button>
                 </div>
@@ -95,7 +107,9 @@
                     class="archive-button"
                     @click="openArchive"
                 >
-                    {{ showArchive ? 'Showing full history' : 'View full history' }}
+                    {{
+                        showArchive ? t('rightColumn.showingHistory') : t('rightColumn.viewHistory')
+                    }}
                 </button>
 
                 <template
@@ -128,7 +142,7 @@
                         class="new-lines-button"
                         @click="scrollLog"
                     >
-                        {{ newLinesCount }} new
+                        {{ t('rightColumn.newLines', { count: newLinesCount }) }}
                     </button>
                 </div>
             </div>
@@ -143,7 +157,7 @@
                 v-model="chatMessageText"
                 type="text"
                 class="chat-input"
-                placeholder="Say something..."
+                :placeholder="t('rightColumn.chatPlaceholder')"
                 @keydown.stop
                 @keyup.stop
                 @keydown.enter="sendChatMessage"
@@ -152,7 +166,7 @@
                 class="chat-send"
                 @click="sendChatMessage"
             >
-                Send
+                {{ t('rightColumn.send') }}
             </button>
         </div>
     </div>
@@ -188,6 +202,9 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
+import { I18nT } from 'vue-i18n'
+import { t } from '@/client/i18n/index.ts'
+import { term } from '@/client/i18n/terms.ts'
 import { useHistoryStore } from '@/client/store/history.ts'
 import { GameType } from '@/shared/types/state.ts'
 import { sendChat } from '@/client/multiplayer/room.ts'
@@ -241,9 +258,9 @@ const connectedUsersCount = computed(() => {
 })
 
 const tabs = computed(() => [
-    { id: 'logs', title: 'Logs' },
-    { id: 'players', title: `Connected (${connectedUsersCount.value})` },
-    { id: 'manual', title: 'Manual' },
+    { id: 'logs', title: t('rightColumn.logs') },
+    { id: 'players', title: t('rightColumn.connected', { count: connectedUsersCount.value }) },
+    { id: 'manual', title: t('rightColumn.manual') },
 ])
 
 function toggleEnlarged() {

@@ -4,6 +4,8 @@ import { Card, LibraryCard, Minion } from '@/shared/model/Card.ts'
 import { Discipline, DisciplineLevel } from '@/shared/const/model.ts'
 import { AnyCardRegion, CardOid, CardRegionOid, PlayerOid, Point2D } from '@/shared/types/model.ts'
 import { KrcgId } from '@/shared/types/gateway.ts'
+import { englishText } from '@/shared/i18n/english.ts'
+import { type Message, type MessageId, type MessageParams, msg } from '@/shared/i18n/message.ts'
 
 export enum GameType {
     Unset = 'Unset',
@@ -18,12 +20,18 @@ export enum GameType {
 export class Validity {
     constructor(
         public isValid: boolean,
+        // In English, for the logs and the bots
         public reason: string,
+        // The same, for the player : the client translates it
+        public message?: Message,
     ) {}
 }
 
 export const VALID = new Validity(true, '')
-export const Invalid = (reason: string) => new Validity(false, reason)
+export const Invalid = (id: MessageId, params?: MessageParams) => {
+    const message = msg(id, params)
+    return new Validity(false, englishText(message), message)
+}
 
 // A marker for game mutations that can be done by any player
 export const ANY_PLAYER = 'ANY_PLAYER' as const

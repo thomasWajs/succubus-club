@@ -21,7 +21,7 @@ import {
     Disciplines,
     LibraryCardResource,
 } from '@/shared/types/resources.ts'
-import { gameResources } from '@/shared/registries.ts'
+import { gameResources, getCardTranslation } from '@/shared/registries.ts'
 
 // Markers for hidden crypt cards in SCS mode :
 // We know they are vampires, but can't know their attrs at init.
@@ -113,6 +113,16 @@ export abstract class Card extends BaseModel implements PropertiesInPlay {
 
     get text() {
         return this.resource?.text ?? ''
+    }
+
+    // The name and the text in the language of the reader, for display only : the game logic and the
+    // log's short names keep reading the English ones
+    get displayName() {
+        return (this.krcgId && getCardTranslation(this.krcgId)?.name) || this.name
+    }
+
+    get displayText() {
+        return (this.krcgId && getCardTranslation(this.krcgId)?.text) || this.text
     }
 
     get owner() {
@@ -421,8 +431,13 @@ export class LibraryCard extends Card {
 
     // Verb describing how this card is played as an action ( first action type found )
     get actionVerb(): string | undefined {
-        const type = this.types.find(type => ACTION_TYPES.includes(type))
+        const type = this.actionType
         return type ? ActionVerb[type as keyof typeof ActionVerb] : undefined
+    }
+
+    // First action type of this card, which decides the verb. Undefined for a non-action card.
+    get actionType(): LibraryCardType | undefined {
+        return this.types.find(type => ACTION_TYPES.includes(type))
     }
 
     // The card's raw cost, keeping the variable "X" as-is ( e.g. "burn X blood" ).

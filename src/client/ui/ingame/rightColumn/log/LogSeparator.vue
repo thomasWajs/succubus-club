@@ -16,7 +16,11 @@
     >
         <span class="rule start" />
         <span class="label">
-            {{ row.kind === 'turn' ? `Turn ${row.turnNumber}` : `${row.phaseName} phase` }}
+            {{
+                row.kind === 'turn' ?
+                    t('log.separator.turn', { turn: row.turnNumber })
+                :   t('log.separator.phase', { phase: term('phase', row.phaseName) })
+            }}
             <!-- Whose turn it is, in their seat color -->
             <template v-if="activePlayer">
                 <span class="label-dot">·</span>
@@ -32,18 +36,18 @@
         <span
             v-if="cancelsMutationId !== undefined"
             class="info-tag"
-            title="Undoes a turn change, highlighted above"
+            :title="t('log.separator.undoTitle')"
             @mouseenter="emit('link', cancelsMutationId)"
             @mouseleave="emit('link', null)"
         >
-            Undo
+            {{ t('log.undo') }}
         </span>
         <span
             v-else-if="row.kind === 'turn' && row.isRewind"
             class="info-tag"
-            title="Back to a previous turn"
+            :title="t('log.separator.backTitle')"
         >
-            Back
+            {{ t('log.separator.back') }}
         </span>
         <span class="rule end" />
     </div>
@@ -53,8 +57,15 @@
 import { computed } from 'vue'
 import { useHistoryStore } from '@/client/store/history.ts'
 import { GameMutationId } from '@/shared/state/gameMutations.ts'
-import { PhaseRow, TurnRow } from '@/client/ui/ingame/rightColumn/log/logRows.ts'
-import { logAuthorBarColor, logPlayerName } from '@/client/ui/ingame/rightColumn/log/logText.ts'
+import { t } from '@/client/i18n/index.ts'
+import { term } from '@/client/i18n/terms.ts'
+import { groupLineText, PhaseRow, TurnRow } from '@/client/ui/ingame/rightColumn/log/logRows.ts'
+import {
+    lineText,
+    logAuthorBarColor,
+    logAuthorName,
+    logPlayerName,
+} from '@/client/ui/ingame/rightColumn/log/logText.ts'
 
 const { row } = defineProps<{
     row: TurnRow | PhaseRow
@@ -86,7 +97,12 @@ const isCancelled = computed(() => {
 
 // Who changed the turn or phase
 const authorTitle = computed(() =>
-    row.entry ? `${row.entry.authorName} : ${row.entry.text}` : undefined,
+    row.entry ?
+        t('log.separator.author', {
+            author: logAuthorName(row.entry),
+            text: lineText(groupLineText([row.entry])),
+        })
+    :   undefined,
 )
 </script>
 

@@ -1,6 +1,6 @@
 <template>
     <CentralPanel
-        title="Secret Choice"
+        :title="t('gameControls.secretChoice')"
         @pointerdown.stop
         @pointerup.stop
         @pointermove.stop
@@ -13,7 +13,7 @@
                 v-model="secretInput"
                 class="secret-input"
                 type="text"
-                placeholder="Type your secret..."
+                :placeholder="t('secretChoice.placeholder')"
                 @keyup.enter="validateSecret"
             />
 
@@ -23,20 +23,20 @@
                     :disabled="!secretInput.trim()"
                     @click="validateSecret"
                 >
-                    Validate
+                    {{ t('secretChoice.validate') }}
                 </button>
                 <button
                     class="game-button"
                     :disabled="storedSecret === null"
                     @click="revealSecret"
                 >
-                    Reveal
+                    {{ t('secretChoice.reveal') }}
                 </button>
                 <button
                     class="game-button is-danger"
                     @click="$emit('close')"
                 >
-                    Close
+                    {{ t('common.close') }}
                 </button>
             </div>
 
@@ -44,7 +44,7 @@
                 class="secret-status"
                 :class="{ visible: storedSecret !== null }"
             >
-                Secret locked in, waiting to reveal.
+                {{ t('secretChoice.locked') }}
             </span>
         </div>
     </CentralPanel>
@@ -52,6 +52,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { t } from '@/client/i18n/index.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
 

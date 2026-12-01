@@ -1,5 +1,8 @@
 import { Card, Minion } from '@/shared/model/Card.ts'
-import { AMOUNT_LOG_PLACEHOLDER, CARD_LOG_PLACEHOLDER } from '@/shared/const/game.ts'
+import { CARD_LOG_PLACEHOLDER } from '@/shared/const/game.ts'
+import { type Message, msg } from '@/shared/i18n/message.ts'
+import { logAttributeMessage } from '@/shared/i18n/gameMessages.ts'
+import { signedAmount } from '@/shared/state/history/logEntries.ts'
 import {
     ActionModifier,
     ActionProperty,
@@ -29,7 +32,7 @@ import { LogGroup } from '@/shared/types/history.ts'
 import {
     ActionLineFold,
     counterDetail,
-    declarationLogText,
+    declarationLogMessage,
     logActionName,
     logRevealedCard,
 } from '@/shared/state/history/mutationLog.ts'
@@ -54,7 +57,7 @@ export class ChangeActionProperty extends GameMutation<ChangeActionPropertyParam
     readonly syncMode = MutationSyncMode.Merge
 
     getValidity(gameState: GameState) {
-        return gameState.action ? VALID : Invalid('Must be applied during an action')
+        return gameState.action ? VALID : Invalid('validity.duringAction')
     }
 
     protected updateGameState(gameState: GameState) {
@@ -65,7 +68,10 @@ export class ChangeActionProperty extends GameMutation<ChangeActionPropertyParam
     }
 
     formatForLog() {
-        return `${AMOUNT_LOG_PLACEHOLDER} ${this.params.propertyName} for the action`
+        return msg('log.actionProperty', {
+            amount: signedAmount(this.params.amount),
+            property: logAttributeMessage(this.params.propertyName),
+        })
     }
 
     formatLogDetails() {
@@ -74,7 +80,9 @@ export class ChangeActionProperty extends GameMutation<ChangeActionPropertyParam
             return null
         }
         const value = action[this.params.propertyName]
-        return [counterDetail(this.params.propertyName, value, this.params.amount)]
+        return [
+            counterDetail(logAttributeMessage(this.params.propertyName), value, this.params.amount),
+        ]
     }
 
     get logGroup(): LogGroup {
@@ -109,7 +117,7 @@ export class DeclareAction extends GameMutation<DeclareActionParams> {
     }
 
     getValidity(gameState: GameState) {
-        return gameState.action ? Invalid('An action is already in progress') : VALID
+        return gameState.action ? Invalid('validity.actionInProgress') : VALID
     }
 
     protected updateGameState(gameState: GameState) {
@@ -119,7 +127,7 @@ export class DeclareAction extends GameMutation<DeclareActionParams> {
     }
 
     formatForLog() {
-        return declarationLogText(this.params.minionAction)
+        return declarationLogMessage(this.params.minionAction)
     }
 
     getCancelMutation(): AnyGameMutation {
@@ -142,7 +150,7 @@ export class DeclareActionInverse extends GameMutation<DeclareActionParams> {
     }
 
     formatForLog() {
-        return `Withdraw ${logActionName(this.params.minionAction)}`
+        return msg('log.withdraw', { action: logActionName(this.params.minionAction) })
     }
 }
 
@@ -173,10 +181,10 @@ export class UpdateActionUsage extends GameMutation<UpdateActionUsageParams> {
 
     getValidity(gameState: GameState) {
         if (!gameState.action) {
-            return Invalid('Must be applied during an action')
+            return Invalid('validity.duringAction')
         }
         if (gameState.action.minionAction.type != MinionActionType.ActionCardFromHand) {
-            return Invalid('Usage can only be set for an action card')
+            return Invalid('validity.usageActionCardOnly')
         }
         return VALID
     }
@@ -198,7 +206,7 @@ export class UpdateActionUsage extends GameMutation<UpdateActionUsageParams> {
         if (!minionAction || minionAction.type != MinionActionType.ActionCardFromHand) {
             return null
         }
-        return declarationLogText(minionAction)
+        return declarationLogMessage(minionAction)
     }
 
     get actionLineFold(): ActionLineFold {
@@ -229,7 +237,7 @@ export class DeclareActionModifier extends GameMutation<DeclareActionModifierPar
     }
 
     getValidity(gameState: GameState) {
-        return gameState.action ? VALID : Invalid('Must be applied during an action')
+        return gameState.action ? VALID : Invalid('validity.duringAction')
     }
 
     protected updateGameState(gameState: GameState) {
@@ -241,10 +249,13 @@ export class DeclareActionModifier extends GameMutation<DeclareActionModifierPar
 
     formatForLog() {
         if (this.params.actionModifier === NO_ACTION_MODIFIER) {
-            return `No action modifier`
+            return msg('log.noActionModifier')
         } else {
             const am = this.params.actionModifier
-            return `Declare ${logRevealedCard(am.card)} ${disciplineUsesImg(am.usage.disciplines ?? [])}${actions.usageXLog(am.usage)}`
+            return msg('log.declareModifier', {
+                card: logRevealedCard(am.card),
+                usage: disciplineUsesImg(am.usage.disciplines ?? []) + actions.usageXLog(am.usage),
+            })
         }
     }
 
@@ -276,7 +287,7 @@ export class DeclareBlock extends GameMutation<DeclareBlockParams> {
     }
 
     getValidity(gameState: GameState) {
-        return gameState.action ? VALID : Invalid('Must be applied during an action')
+        return gameState.action ? VALID : Invalid('validity.duringAction')
     }
 
     protected updateGameState(gameState: GameState) {
@@ -315,11 +326,11 @@ export class DeclareBlock extends GameMutation<DeclareBlockParams> {
 
     formatForLog() {
         if (this.params.block === null) {
-            return `End block`
+            return msg('log.endBlock')
         } else if (this.params.block === NO_BLOCK) {
-            return `No block`
+            return msg('log.noBlock')
         } else {
-            return `Attempt to block with ${CARD_LOG_PLACEHOLDER}`
+            return msg('log.attemptBlock', { card: CARD_LOG_PLACEHOLDER })
         }
     }
 
@@ -347,7 +358,7 @@ export class DeclareReaction extends GameMutation<DeclareReactionParams> {
     }
 
     getValidity(gameState: GameState) {
-        return gameState.action ? VALID : Invalid('Must be applied during an action')
+        return gameState.action ? VALID : Invalid('validity.duringAction')
     }
 
     protected updateGameState(gameState: GameState) {
@@ -359,9 +370,9 @@ export class DeclareReaction extends GameMutation<DeclareReactionParams> {
 
     formatForLog() {
         if (this.params.reaction === NO_REACTION) {
-            return `No reaction`
+            return msg('log.noReaction')
         } else {
-            return `React with ${CARD_LOG_PLACEHOLDER}`
+            return msg('log.react', { card: CARD_LOG_PLACEHOLDER })
         }
     }
 
@@ -377,10 +388,10 @@ export class DeclareReaction extends GameMutation<DeclareReactionParams> {
 export class EndAction extends GameMutation<EmptyParams> {
     _isUserCancellable = false
     readonly syncMode = MutationSyncMode.Merge
-    declare public previousState: { actionName: string }
+    declare public previousState: { actionName: Message | string }
 
     getValidity(gameState: GameState) {
-        return gameState.action ? VALID : Invalid('Must be applied during an action')
+        return gameState.action ? VALID : Invalid('validity.duringAction')
     }
 
     protected updateGameState(gameState: GameState) {
@@ -393,7 +404,7 @@ export class EndAction extends GameMutation<EmptyParams> {
     }
 
     formatForLog() {
-        return `End ${this.previousState.actionName}`
+        return msg('log.endAction', { action: this.previousState.actionName })
     }
 }
 
@@ -404,14 +415,14 @@ export class EndAction extends GameMutation<EmptyParams> {
 export class ResolveAction extends GameMutation<EmptyParams> {
     _isUserCancellable = false
     readonly syncMode = MutationSyncMode.Exclusive
-    declare public previousState: { actionName: string }
+    declare public previousState: { actionName: Message | string }
 
     get allowedPlayer() {
         return this.gameState.activePlayer
     }
 
     getValidity(gameState: GameState) {
-        return gameState.action ? VALID : Invalid('Must be applied during an action')
+        return gameState.action ? VALID : Invalid('validity.duringAction')
     }
 
     protected updateGameState(gameState: GameState) {
@@ -425,7 +436,7 @@ export class ResolveAction extends GameMutation<EmptyParams> {
     }
 
     formatForLog() {
-        return `Resolve ${this.previousState.actionName}`
+        return msg('log.resolveAction', { action: this.previousState.actionName })
     }
 }
 
@@ -445,11 +456,11 @@ export class ResolveBlock extends GameMutation<EmptyParams> {
 
     getValidity(gameState: GameState) {
         if (!gameState.action) {
-            return Invalid('Must be applied during an action')
+            return Invalid('validity.duringAction')
         }
 
         if (!getBlockingMinion(gameState)) {
-            return Invalid('Need a blocking minion to resolve a block')
+            return Invalid('validity.needBlockingMinion')
         }
         return VALID
     }
@@ -500,7 +511,7 @@ export class ResolveBlock extends GameMutation<EmptyParams> {
 
     formatForLog() {
         return this.previousState.isBlockSuccessful ?
-                `Block successful. !! TEMPORARY !! : Combat resolved as hand strikes for 1`
-            :   `Block failed`
+                msg('log.blockSuccessful')
+            :   msg('log.blockFailed')
     }
 }

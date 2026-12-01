@@ -1,4 +1,6 @@
 import { send, sendError } from './wsServer.ts'
+import { errorMessageOf, ServerError, UserNotIdentified } from './errors.ts'
+import { msg } from '@/shared/i18n/message.ts'
 import { captureException } from './capture.ts'
 import logger from './logger.ts'
 import { broadcastTailored, ensureRoom } from './rooms.ts'
@@ -50,8 +52,6 @@ const RATE_LIMIT_MAX = 50 // Max mutations per window
 
 const CHAT_MAX_LENGTH = 500 // Max characters per chat message
 
-export class UserNotIdentified extends Error {}
-
 /**
  * Track rate limits for each user
  */
@@ -83,7 +83,7 @@ function checkRateLimit(permId: PermanentId): boolean {
  */
 export function createGameState(room: Room, isFreeTable: boolean): GameState {
     if (!room.seating || room.seating == EMPTY_SEATING) {
-        throw new Error(`No seating in game room`)
+        throw new ServerError('serverError.noSeating')
     }
 
     const gameState = new GameState()
@@ -227,13 +227,13 @@ export function getSerializedGame(
 function validateBeforeGameMessage(connection: ConnectionInfo): StartedRoom {
     // Check the user is identified
     if (!connection.permId) {
-        throw new UserNotIdentified('User is not identified')
+        throw new UserNotIdentified()
     }
 
     // Check rate limit
     if (!checkRateLimit(connection.permId)) {
         logger.warn(`Rate limit exceeded for user ${connection.permId}`)
-        throw new Error('Rate limit exceeded')
+        throw new ServerError('serverError.rateLimit')
     }
 
     // Get room and its game state
@@ -241,7 +241,7 @@ function validateBeforeGameMessage(connection: ConnectionInfo): StartedRoom {
 
     if (!room.gameId || !room.gameState) {
         logger.warn(`Game not launched for user ${connection.permId} in room ${room.id}`)
-        throw new Error('Game not launched')
+        throw new ServerError('serverError.gameNotLaunched')
     }
 
     return room as StartedRoom
@@ -263,21 +263,23 @@ export async function handleGameMutation(
             logger.warn(
                 `Mutation author mismatch: ${mutation.author.permId} !== ${connection.permId}`,
             )
-            throw new Error('Mutation author mismatch')
+            throw new ServerError('serverError.authorMismatch')
         }
 
         // Validate mutation
         const validity = mutation.canApply()
         if (!validity.isValid) {
             logger.warn(`Invalid mutation: ${validity.reason}`)
-            throw new Error(`Invalid mutation: ${validity.reason}`)
+            throw new ServerError('serverError.invalidMutation', {
+                reason: validity.message ?? msg('log.raw', { text: validity.reason }),
+            })
         }
 
         room.globalClock.update(message.globalVersion)
 
         if (mutation.syncMode == MutationSyncMode.Ordered) {
             if (!message.version) {
-                throw new Error(`Missing version for Ordered mutation`)
+                throw new ServerError('serverError.missingVersion')
             }
 
             room.objectClocks[mutation.versioningId] ??= new VectorClock()
@@ -325,7 +327,7 @@ export async function handleGameMutation(
     } catch (error) {
         logger.error(`Error applying mutation: ${error}`)
         captureException(error)
-        sendError(connection.webSocket, `${error}`)
+        sendError(connection.webSocket, errorMessageOf(error))
     }
 }
 
@@ -338,11 +340,11 @@ export async function handleGameMutation(
 export function handleChat(connection: ConnectionInfo, message: ScsSendChatMessage) {
     try {
         if (!connection.permId) {
-            throw new UserNotIdentified('User is not identified')
+            throw new UserNotIdentified()
         }
         if (!checkRateLimit(connection.permId)) {
             logger.warn(`Rate limit exceeded for user ${connection.permId}`)
-            throw new Error('Rate limit exceeded')
+            throw new ServerError('serverError.rateLimit')
         }
 
         const room = ensureRoom(connection.roomId)
@@ -352,7 +354,7 @@ export function handleChat(connection: ConnectionInfo, message: ScsSendChatMessa
         if (room.gameState) {
             const role = room.roles[connection.permId]
             if (role != RoomRole.Player && role != RoomRole.Judge) {
-                sendError(connection.webSocket, 'Spectators cannot chat during the game')
+                sendError(connection.webSocket, msg('serverError.spectatorChat'))
                 return
             }
         }
@@ -400,7 +402,7 @@ export function handleChat(connection: ConnectionInfo, message: ScsSendChatMessa
     } catch (error) {
         logger.error(`Error handling chat: ${error}`)
         captureException(error)
-        sendError(connection.webSocket, `${error}`)
+        sendError(connection.webSocket, errorMessageOf(error))
     }
 }
 
@@ -419,16 +421,16 @@ export async function handleShuffleCardRegion(
         const player = getPlayer(gameState, connection.permId)
 
         if (!cardRegion) {
-            throw new Error('Card region not found')
+            throw new ServerError('serverError.regionNotFound')
         }
         if (!player) {
-            throw new Error('Player not found')
+            throw new ServerError('serverError.playerNotFound')
         }
 
         // Prevent multiple shuffle
         const lastMutation = room.history.getLastMutationForPlayer(player.oid)
         if (lastMutation && lastMutation.serializedMutation.name == 'shuffle') {
-            sendError(connection.webSocket, `This stack is already shuffled.`)
+            sendError(connection.webSocket, msg('alerts.alreadyShuffled'))
             return
         }
 
@@ -517,7 +519,7 @@ export async function handleShuffleCardRegion(
     } catch (error) {
         logger.error(`Error shuffling card region: ${error}`)
         captureException(error)
-        sendError(connection.webSocket, `${error}`)
+        sendError(connection.webSocket, errorMessageOf(error))
     }
 }
 
@@ -534,7 +536,7 @@ export async function handleRandomResultRequest(
 
         const player = getPlayer(gameState, connection.permId)
         if (!player) {
-            throw new Error('Player not found')
+            throw new ServerError('serverError.playerNotFound')
         }
 
         const max = message.randomType === 'coin' ? 2 : 6
@@ -560,7 +562,7 @@ export async function handleRandomResultRequest(
     } catch (error) {
         logger.error(`Error handling random result request: ${error}`)
         captureException(error)
-        sendError(connection.webSocket, `${error}`)
+        sendError(connection.webSocket, errorMessageOf(error))
     }
 }
 
@@ -584,6 +586,9 @@ export function handleRequestResync(connection: ConnectionInfo): void {
     } catch (error) {
         logger.error(`Resync failed: ${error}`)
         captureException(error)
-        sendError(connection.webSocket, `Resync failed: ${error}`)
+        sendError(
+            connection.webSocket,
+            msg('serverError.resyncFailed', { reason: errorMessageOf(error) }),
+        )
     }
 }

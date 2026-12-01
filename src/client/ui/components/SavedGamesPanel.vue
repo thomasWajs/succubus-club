@@ -4,7 +4,9 @@
         @open="getAllSavedGames()"
         @close="bus.isSavedGamesPanelOpen = false"
     >
-        <template #title> Saved Games ({{ savedGames.length }})</template>
+        <template #title>
+            {{ t('savedGames.title', { total: savedGames.length }) }}
+        </template>
 
         <div class="saved-games-section">
             <div class="saved-games-list">
@@ -12,7 +14,7 @@
                     v-if="savedGames.length === 0"
                     class="no-saves-message"
                 >
-                    No saved games available.
+                    {{ t('savedGames.none') }}
                 </div>
 
                 <div
@@ -24,10 +26,10 @@
                         <span class="red-badge game-type-badge">{{ savedGame.gameType }}</span>
                         <span
                             v-if="savedGame.game?.version !== GAME_STATE_VERSION"
-                            title="This saved game is too old, and not compatible with the current verion"
+                            :title="t('savedGames.obsoleteTitle')"
                             class="obsolete-badge"
                         >
-                            obsolete
+                            {{ t('savedGames.obsolete') }}
                         </span>
                         <h4
                             class="save-name"
@@ -47,25 +49,27 @@
                             class="load-btn"
                             @click="continueSavedGame(savedGame)"
                         >
-                            Load →
+                            {{ t('savedGames.load') }}
                         </button>
                         <div
                             v-if="confirmingDeleteId === savedGame.id"
                             class="delete-confirm-container"
                         >
-                            <span class="delete-confirm-text">Are you sure ?</span>
+                            <span class="delete-confirm-text">{{
+                                t('savedGames.areYouSure')
+                            }}</span>
                             <button
                                 class="delete-confirm-btn yes-btn"
                                 @click="deleteSavedGame(savedGame.id)"
                             >
-                                yes
+                                {{ t('savedGames.yes') }}
                             </button>
                             <span class="delete-confirm-separator">/</span>
                             <button
                                 class="delete-confirm-btn no-btn"
                                 @click="cancelDelete()"
                             >
-                                no
+                                {{ t('savedGames.no') }}
                             </button>
                         </div>
                         <button
@@ -73,7 +77,7 @@
                             class="delete-btn"
                             @click="confirmDelete(savedGame.id)"
                         >
-                            Delete
+                            {{ t('savedGames.delete') }}
                         </button>
                     </div>
                 </div>
@@ -95,6 +99,7 @@ import * as logging from '@/client/logging.ts'
 import { useMultiplayerStore } from '@/client/store/multiplayer.ts'
 import router, { ROUTES } from '@/client/ui/router.ts'
 import { GAME_STATE_VERSION } from '@/shared/const/multiplayer.ts'
+import { t, tWithError } from '@/client/i18n/index.ts'
 
 const core = useCoreStore()
 const bus = useBusStore()
@@ -122,11 +127,7 @@ async function deleteSavedGame(id: number) {
         await db.savedGames.delete(id)
         await getAllSavedGames()
     } catch (error) {
-        let message = 'An error occurred while deleting the game'
-        if (error instanceof Error) {
-            message = `${message} : ${error.message}`
-        }
-        bus.alertError(message)
+        bus.alertError(tWithError('savedGames.deleteError', error))
         logging.captureException(error)
     } finally {
         confirmingDeleteId.value = null
@@ -175,11 +176,7 @@ async function continueSavedGame(savedGame: DbSavedGame) {
             setupSavedGame(savedGame)
             startGame()
         } catch (error) {
-            let message = 'An error occurred while starting the game'
-            if (error instanceof Error) {
-                message = `${message} : ${error.message}`
-            }
-            bus.alertError(message)
+            bus.alertError(tWithError('mainMenu.startError', error))
             logging.captureException(error)
         }
     }

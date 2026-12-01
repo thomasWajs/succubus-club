@@ -1,9 +1,10 @@
 import { defineConfig, ViteDevServer } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import vueI18n from '@intlify/unplugin-vue-i18n/vite'
 import { fileURLToPath, URL } from 'node:url'
 import { IncomingMessage, ServerResponse } from 'http'
 import { createHash } from 'crypto'
-import { readFileSync, readdirSync } from 'fs'
+import { existsSync, readFileSync, readdirSync } from 'fs'
 import { resolve } from 'path'
 
 // Cache card images in the browser
@@ -45,12 +46,44 @@ const atlasHashes = Object.fromEntries(
     ]),
 )
 
+// The languages with their own card resources (see generate_language_files in
+// script/generate_resource_files.py) : the texts of their cards, and their atlases, which sit in
+// a folder named after the language. Only complete languages are picked up.
+const ASSETS_DIR = 'public/assets'
+const LOCALIZED_RESOURCES = Object.fromEntries(
+    readdirSync(resolve(ATLAS_DIR), { withFileTypes: true })
+        .filter(entry => entry.isDirectory())
+        .map(entry => entry.name)
+        .filter(language => existsSync(resolve(`${ASSETS_DIR}/cardbase.${language}.json`)))
+        .map(language => [
+            language,
+            {
+                texts: hashFile(`${ASSETS_DIR}/cardbase.${language}.json`),
+                atlases: Object.fromEntries(
+                    ATLAS_NAMES.map(name => [
+                        name,
+                        hashFile(`${ATLAS_DIR}/${language}/${name}.avif`),
+                    ]),
+                ),
+            },
+        ]),
+)
+
 // https://vitejs.dev/config/
 export default defineConfig({
     base: '/',
-    plugins: [vue(), cache_plugin],
+    plugins: [
+        vue(),
+        // The catalogs are compiled at build time : no message compiler ships to the browser, and
+        // HTML in a message is an error ( markup stays out of the translations )
+        vueI18n({
+            include: [fileURLToPath(new URL('../src/shared/i18n/locales/*.json', import.meta.url))],
+        }),
+        cache_plugin,
+    ],
     define: {
         ATLAS_HASHES: JSON.stringify(atlasHashes),
+        LOCALIZED_RESOURCES: JSON.stringify(LOCALIZED_RESOURCES),
     },
 
     resolve: {

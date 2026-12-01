@@ -4,70 +4,70 @@
             v-if="languageName"
             class="form-row"
         >
-            <span class="form-label">Language</span>
+            <span class="form-label">{{ t('availability.form.language') }}</span>
             <span class="active-language">{{ languageName }}</span>
         </div>
 
         <div class="form-row">
-            <span class="form-label">Name</span>
+            <span class="form-label">{{ t('availability.form.name') }}</span>
             <input
                 v-model="playerName"
                 type="text"
                 class="form-input"
                 :class="{ 'form-input-invalid': !canSave }"
-                placeholder="Your name"
+                :placeholder="t('availability.form.namePlaceholder')"
                 maxlength="60"
             />
             <span
                 v-if="!canSave"
                 class="name-error"
-                >A name is required</span
+                >{{ t('availability.form.nameRequired') }}</span
             >
         </div>
 
         <div class="form-row">
-            <span class="form-label">When</span>
+            <span class="form-label">{{ t('availability.form.when') }}</span>
             <div class="segment">
                 <button
                     class="segment-btn"
                     :class="{ 'segment-btn-active': recurrence === SlotRecurrence.Weekly }"
                     @click="recurrence = SlotRecurrence.Weekly"
                 >
-                    Every week
+                    {{ t('availability.form.everyWeek') }}
                 </button>
                 <button
                     class="segment-btn"
                     :class="{ 'segment-btn-active': recurrence === SlotRecurrence.Biweekly }"
                     @click="recurrence = SlotRecurrence.Biweekly"
                 >
-                    Every 2 weeks
+                    {{ t('availability.form.everyTwoWeeks') }}
                 </button>
                 <button
                     class="segment-btn"
                     :class="{ 'segment-btn-active': recurrence === SlotRecurrence.Monthly }"
                     @click="recurrence = SlotRecurrence.Monthly"
                 >
-                    Every month
+                    {{ t('availability.form.everyMonth') }}
                 </button>
                 <button
                     class="segment-btn"
                     :class="{ 'segment-btn-active': recurrence === SlotRecurrence.Once }"
                     @click="recurrence = SlotRecurrence.Once"
                 >
-                    Once
+                    {{ t('availability.form.once') }}
                 </button>
             </div>
         </div>
 
         <div class="form-row">
-            <span class="form-label">Day</span>
+            <span class="form-label">{{ t('availability.form.day') }}</span>
             <select
                 v-if="recurrence === SlotRecurrence.Weekly"
                 v-model.number="weekday"
                 class="form-select"
             >
                 <option
-                    v-for="(name, index) in WEEKDAY_NAMES"
+                    v-for="(name, index) in weekdayNames()"
                     :key="index"
                     :value="index"
                 >
@@ -89,7 +89,7 @@
         </div>
 
         <div class="form-row">
-            <span class="form-label">Start</span>
+            <span class="form-label">{{ t('availability.form.start') }}</span>
             <input
                 v-model="startTime"
                 type="time"
@@ -100,7 +100,7 @@
         </div>
 
         <div class="form-row">
-            <span class="form-label">End</span>
+            <span class="form-label">{{ t('availability.form.end') }}</span>
             <input
                 v-model="endTime"
                 type="time"
@@ -110,12 +110,12 @@
             <span
                 v-if="endNextDay"
                 class="next-day-hint"
-                >next day</span
+                >{{ t('availability.form.nextDay') }}</span
             >
         </div>
 
         <div class="form-row">
-            <span class="form-label">Type</span>
+            <span class="form-label">{{ t('availability.form.type') }}</span>
             <div class="segment">
                 <button
                     v-for="option in categoryOptions"
@@ -134,14 +134,14 @@
                 class="cancel-btn"
                 @click="emit('cancel')"
             >
-                Cancel
+                {{ t('common.cancel') }}
             </button>
             <button
                 class="save-btn"
                 :disabled="!canSave"
                 @click="onSave"
             >
-                Save
+                {{ t('availability.form.save') }}
             </button>
         </div>
     </div>
@@ -154,8 +154,9 @@ import {
     DEFAULT_SLOT_DURATION_HOURS,
     localTimezone,
     todayLocalDateIso,
-    WEEKDAY_NAMES,
+    weekdayNames,
 } from '@/client/gateway/availabilityTime.ts'
+import { t } from '@/client/i18n/index.ts'
 
 const props = defineProps<{
     // Prefill values for the form. May be an existing slot ( edit ), a provisional slot
@@ -174,11 +175,11 @@ const emit = defineEmits<{
     cancel: []
 }>()
 
-const categoryOptions = [
-    { value: SlotCategory.Casual, label: 'Casual' },
-    { value: SlotCategory.Competitive, label: 'Competitive' },
-    { value: SlotCategory.Both, label: 'Both' },
-]
+const categoryOptions = computed(() => [
+    { value: SlotCategory.Casual, label: t('lobby.casual') },
+    { value: SlotCategory.Competitive, label: t('lobby.competitive') },
+    { value: SlotCategory.Both, label: t('availability.form.both') },
+])
 
 // Local weekday of today, so a fresh weekly slot defaults to a sensible day.
 function todayWeekday(): number {
@@ -246,10 +247,10 @@ const endNextDay = computed(() => endHour.value <= startHour.value)
 // a fixed four-week cadence, so it always lands on the same weekday.
 const recurrenceHint = computed(() => {
     if (recurrence.value === SlotRecurrence.Biweekly) {
-        return 'Repeats every 2 weeks from this date'
+        return t('availability.form.repeatsBiweekly')
     }
     if (recurrence.value === SlotRecurrence.Monthly) {
-        return 'Repeats every 4 weeks from this date'
+        return t('availability.form.repeatsMonthly')
     }
     return ''
 })

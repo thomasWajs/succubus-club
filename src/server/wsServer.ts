@@ -8,8 +8,9 @@ import {
     handleRollSeating,
     handleSetupGame,
     leaveRoom,
-    RoomNotFound,
 } from './rooms'
+import { errorMessageOf, RoomNotFound, UserNotIdentified } from './errors.ts'
+import { Message, msg } from '@/shared/i18n/message.ts'
 
 import {
     handleChat,
@@ -17,7 +18,6 @@ import {
     handleRandomResultRequest,
     handleRequestResync,
     handleShuffleCardRegion,
-    UserNotIdentified,
 } from './gameState.ts'
 import {
     ErrorMessage,
@@ -234,16 +234,21 @@ wsServer.on('connection', (webSocket: WebSocket, request) => {
                     break
 
                 default:
-                    sendError(webSocket, `Unknown message type: ${(message as any).type}`)
+                    sendError(
+                        webSocket,
+                        msg('serverError.unknownMessage', {
+                            type: String((message as { type: unknown }).type),
+                        }),
+                    )
             }
         } catch (error) {
             if (error instanceof RoomNotFound) {
-                sendError(webSocket, 'Not in a game room')
+                sendError(webSocket, msg('serverError.notInRoom'))
             } else if (error instanceof UserNotIdentified) {
-                sendError(webSocket, 'User is not identified')
+                sendError(webSocket, error.descriptor)
             } else {
                 captureException(error)
-                sendError(webSocket, `${error}`)
+                sendError(webSocket, errorMessageOf(error))
             }
         }
     })
@@ -382,10 +387,10 @@ export function send(webSocket: WebSocket, message: ScsServerMessage) {
 /**
  * Utility: Send error to a client
  */
-export function sendError(webSocket: WebSocket, errorMessage: string) {
+export function sendError(webSocket: WebSocket, error: Message) {
     const message: ErrorMessage = {
         type: MultiplayerMessageType.Error,
-        message: errorMessage,
+        error,
     }
     send(webSocket, message)
 }

@@ -1,3 +1,4 @@
+import { t } from '@/client/i18n/index.ts'
 import { watch, WatchHandle } from 'vue'
 import Ably from 'ably'
 import {
@@ -146,7 +147,7 @@ async function enterLobby(): Promise<boolean> {
         }
     } catch (e) {
         logging.captureException(e)
-        bus.alertError('Error joining lobby. Please try again')
+        bus.alertError(t('alerts.joinLobbyError'))
         return abort()
     }
 
@@ -392,19 +393,19 @@ export async function createGameRoom(
         roomName == LOBBY_CHANNEL_NAME
     ) {
         const bus = useBusStore()
-        bus.alertError('A game room with this name ( or a very similar one ) already exists.')
+        bus.alertError(t('alerts.roomNameTaken'))
         return
     }
 
     if (communication == CommunicationMode.SCS && multiplayer.scsStatus == ScsStatus.Disconnected) {
         const bus = useBusStore()
-        bus.alertError('SCS is offline. You can use Direct Connection.')
+        bus.alertError(t('alerts.scsOffline'))
         return
     }
 
     if (communication == CommunicationMode.SCS && multiplayer.scsStatus == ScsStatus.Updating) {
         const bus = useBusStore()
-        bus.alertError('SCS is being updated. Try again in a moment, or use Direct Connection.')
+        bus.alertError(t('alerts.scsUpdating'))
         return
     }
 

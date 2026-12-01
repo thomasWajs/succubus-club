@@ -4,15 +4,22 @@ import { cardLogRef, playerLogRef, revealedCardLogRef } from '@/shared/const/gam
 import { MinionAction, MinionActionType } from '@/shared/types/state.ts'
 import { AnyCardRegion } from '@/shared/types/model.ts'
 import { LogDetail, LogDetailIcon } from '@/shared/types/history.ts'
+import { type Message, msg } from '@/shared/i18n/message.ts'
+import {
+    logActionNameMessage,
+    logActionVerbMessage,
+    logCardVerbMessage,
+    regionMessage,
+} from '@/shared/i18n/gameMessages.ts'
 import * as actions from '@/shared/state/gameplay/minionActions.ts'
 import { disciplineUsesImg } from '@/shared/disciplineIcons.ts'
 
-// Helpers writing the log texts and details of the mutations
+// Helpers writing the log messages and details of the mutations
 
 // How a mutation completing the action in progress goes in the line of its declaration
 export type ActionLineFold = 'replace' | 'silent' | null
 
-// A player, or a card other than the mutation's own, in a log text ( see LOG_REF_REGEX ). The
+// A player, or a card other than the mutation's own, in a log message ( see LOG_REF_REGEX ). The
 // card is named to the players who can see it when logged ( see secureLogRefs )
 export function logPlayer(player: Player | null | undefined): string {
     return player ? playerLogRef(player.oid) : ''
@@ -20,7 +27,7 @@ export function logPlayer(player: Player | null | undefined): string {
 export function logCard(card: Card): string {
     return cardLogRef(card.oid)
 }
-// A card the text reveals to all, even from the hand : the card of a declared action
+// A card the message reveals to all, even from the hand : the card of a declared action
 export function logRevealedCard(card: Card): string {
     return revealedCardLogRef(card.oid)
 }
@@ -28,7 +35,7 @@ export function logRevealedCard(card: Card): string {
 // A counter after a change of `amount`, with its value before ( "pool 15 → 12" ). The icon,
 // when there's one, replaces the label
 export function counterDetail(
-    label: string,
+    label: Message,
     value: number,
     amount: number,
     icon?: LogDetailIcon,
@@ -36,33 +43,52 @@ export function counterDetail(
     return { label, icon, from: `${value - amount}`, value: `${value}` }
 }
 
+// "blood" for a vampire, "life" for an ally
+export function bloodNameMessage(card: Card): Message {
+    return card.bloodName === 'blood' ? msg('log.detail.blood') : msg('log.detail.life')
+}
+
 // Blood is the drop, the life of an ally keeps its label
 export function bloodDetail(card: Card, amount: number): LogDetail {
-    const bloodName = card.bloodName
-    return counterDetail(bloodName, card.blood, amount, bloodName === 'blood' ? 'blood' : undefined)
+    return counterDetail(
+        bloodNameMessage(card),
+        card.blood,
+        amount,
+        card.bloodName === 'blood' ? 'blood' : undefined,
+    )
 }
 
 export function poolDetail(player: Player, amount: number): LogDetail {
-    return counterDetail('pool', player.pool, amount, 'pool')
+    return counterDetail(msg('log.detail.pool'), player.pool, amount, 'pool')
 }
 
-// A region in a log text : its owner is written unless it is the author ( the author heads the
-// log block )
-export function logRegion(region: AnyCardRegion, author: Player): string {
+// A region of a player : "Bob's Hand"
+export function logRegionOf(region: AnyCardRegion): Message {
     const owner = region.owner
-    return owner && owner.oid !== author.oid ? `${logPlayer(owner)}'s ${region.name}` : region.name
+    const name = regionMessage(region.name)
+    return owner ? msg('log.regionOf', { owner: logPlayer(owner), region: name }) : name
 }
 
-// The action in a log text : its card from hand, the card in play providing it ( "Powerbase's
+// A region in a log message : its owner is named unless it is the author ( the author heads the
+// log block )
+export function logRegion(region: AnyCardRegion, author: Player): Message {
+    const owner = region.owner
+    return owner && owner.oid !== author.oid ? logRegionOf(region) : regionMessage(region.name)
+}
+
+// The action in a log message : its card from hand, the card in play providing it ( "Powerbase's
 // action", "Eulogio's action" for a vampire's own ), else its name
-export function logActionName(minionAction: MinionAction): string {
+export function logActionName(minionAction: MinionAction): Message | string {
     if (minionAction.type == MinionActionType.ActionCardFromHand) {
         return logRevealedCard(minionAction.card)
     }
     if (minionAction.type == MinionActionType.ActionInPlay && minionAction.card) {
-        return `${logCard(minionAction.card)}'s action`
+        return msg('log.actionOf', { card: logCard(minionAction.card) })
     }
-    return actions.getName(minionAction).toLowerCase()
+    return (
+        logActionNameMessage(minionAction.type) ??
+        msg('log.raw', { text: actions.getName(minionAction).toLowerCase() })
+    )
 }
 
 function logTarget(target: Card | Player): string {
@@ -73,20 +99,29 @@ function logTarget(target: Card | Player): string {
 // the Unaligned ( disciplines ) X=2 on Bob". The minion's own actions are the name of the action
 // as a verb : "Eulogio hunts", "Eulogio bleeds Bob". Logged again by each mutation completing it,
 // its line shows the latest
-export function declarationLogText(minionAction: MinionAction): string {
-    const actingMinion = logCard(minionAction.actingMinion)
-    const name = logActionName(minionAction)
-    const target = minionAction.target ? logTarget(minionAction.target) : ''
+export function declarationLogMessage(minionAction: MinionAction): Message {
+    const minion = logCard(minionAction.actingMinion)
+    const action = logActionName(minionAction)
+    const target = minionAction.target ? logTarget(minionAction.target) : undefined
     if (minionAction.type == MinionActionType.ActionCardFromHand) {
-        const verb = minionAction.card.actionVerb?.toLowerCase() ?? 'declares'
+        const verb = logCardVerbMessage(minionAction.card.actionType)
         const usage =
             disciplineUsesImg(minionAction.usage.disciplines ?? []) +
             actions.usageXLog(minionAction.usage)
-        return `${actingMinion} ${verb} ${name}${usage}${target ? ` on ${target}` : ''}`
+        return target ?
+                msg('log.declareCardOn', { minion, verb, action, usage, target })
+            :   msg('log.declareCard', { minion, verb, action, usage })
     }
     // An action provided by a card in play is worded "Powerbase's action", it needs a verb
     if (minionAction.type == MinionActionType.ActionInPlay && minionAction.card) {
-        return `${actingMinion} uses ${name}${target ? ` ${target}` : ''}`
+        return target ?
+                msg('log.useInPlayOn', { minion, action, target })
+            :   msg('log.useInPlay', { minion, action })
     }
-    return `${actingMinion} ${actions.getVerbName(minionAction).toLowerCase()}${target ? ` ${target}` : ''}`
+    const verb =
+        logActionVerbMessage(minionAction.type) ??
+        msg('log.raw', { text: actions.getVerbName(minionAction).toLowerCase() })
+    return target ?
+            msg('log.minionActionOn', { minion, verb, target })
+        :   msg('log.minionAction', { minion, verb })
 }

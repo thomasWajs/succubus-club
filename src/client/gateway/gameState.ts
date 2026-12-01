@@ -1,3 +1,4 @@
+import { t } from '@/client/i18n/index.ts'
 import {
     fsBytes,
     fsCollection,
@@ -88,7 +89,7 @@ export async function fetchGameState(gameStateId: string): Promise<SerializedMul
     }
 
     if (!serializedGame) {
-        useBusStore().alertError('An error occurred while retreiving the game state')
+        useBusStore().alertError(t('alerts.gameStateError'))
         throw new Error(`Failed to fetch game state ${gameStateId}`)
     }
 

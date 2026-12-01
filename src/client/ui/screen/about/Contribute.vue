@@ -1,61 +1,86 @@
 <template>
     <div class="about-panel">
-        <h1>Contribute</h1>
-        <p>
-            <strong>Source code</strong> : Freely available on
-            <a
-                href="https://github.com/thomasWajs/succubus-club/"
-                target="_blank"
-            >
-                GitHub
-            </a>
-            . Feel free to fork and contribute to the project.
-        </p>
+        <h1>{{ t('about.contribute.title') }}</h1>
+        <I18nT
+            keypath="about.contribute.sourceCode"
+            scope="global"
+            tag="p"
+        >
+            <template #label>
+                <strong>{{ t('about.contribute.sourceCodeLabel') }}</strong>
+            </template>
+            <template #link>
+                <a
+                    href="https://github.com/thomasWajs/succubus-club/"
+                    target="_blank"
+                >
+                    GitHub
+                </a>
+            </template>
+        </I18nT>
+
+        <I18nT
+            keypath="about.contribute.bugReports"
+            scope="global"
+            tag="p"
+        >
+            <template #label>
+                <strong>{{ t('about.contribute.bugReportsLabel') }}</strong>
+            </template>
+            <template #link>
+                <a
+                    href="https://github.com/thomasWajs/succubus-club/issues/"
+                    target="_blank"
+                >
+                    {{ t('about.contribute.githubIssues') }}
+                </a>
+            </template>
+        </I18nT>
+
+        <I18nT
+            keypath="about.contribute.featureRequests"
+            scope="global"
+            tag="p"
+        >
+            <template #label>
+                <strong>{{ t('about.contribute.featureRequestsLabel') }}</strong>
+            </template>
+            <template #link>
+                <a
+                    href="https://github.com/thomasWajs/succubus-club/discussions"
+                    target="_blank"
+                >
+                    {{ t('about.contribute.githubDiscussion') }}
+                </a>
+            </template>
+        </I18nT>
+
+        <I18nT
+            keypath="about.contribute.chat"
+            scope="global"
+            tag="p"
+        >
+            <template #label>
+                <strong>{{ t('about.contribute.chatLabel') }}</strong>
+            </template>
+            <template #link>
+                <a
+                    href="https://discord.com/users/502548674547810366"
+                    target="_blank"
+                >
+                    {{ t('about.contribute.discord') }}
+                </a>
+            </template>
+        </I18nT>
+
+        <h1>{{ t('about.contribute.donations') }}</h1>
+
+        <p>{{ t('about.contribute.donationsIntro') }}</p>
+
+        <p>{{ t('about.contribute.donationsUse') }}</p>
 
         <p>
-            <strong>Bug reports</strong> : Use the widget in the bottom right corner or through
-            <a
-                href="https://github.com/thomasWajs/succubus-club/issues/"
-                target="_blank"
-            >
-                GitHub issues
-            </a>
-        </p>
-
-        <p>
-            <strong>Feature requests</strong> :
-            <a
-                href="https://github.com/thomasWajs/succubus-club/discussions"
-                target="_blank"
-            >
-                GitHub discussion
-            </a>
-        </p>
-
-        <p>
-            <strong>Want to chat ?</strong> :
-            <a
-                href="https://discord.com/users/502548674547810366"
-                target="_blank"
-            >
-                Reach out on Discord
-            </a>
-        </p>
-
-        <h1>Donations</h1>
-
-        <p>
-            If you're enjoying your VTES experience here, you can donate to support the ongoing
-            development of the Succubus Club.
-        </p>
-
-        <p>
-            Donations directly contribute to server maintenance, bug fixes, feature development, and
-            keeping this free platform available for all players.
-        </p>
-
-        <p>
-            Github Sponsor ( lowest fees ):&nbsp;<a
+            {{ t('about.contribute.githubSponsor') }}&nbsp;<a
                 href="https://github.com/sponsors/thomasWajs"
                 target="_blank"
                 >github.com/sponsors/thomasWajs</a
@@ -74,27 +99,26 @@
             >
         </p>
 
-        <h1>Backers</h1>
-        <p>
-            An immense thanks to the amazing people who have financially supported this project.
-            Your support is the blood that keeps this project alive!
-        </p>
+        <h1>{{ t('about.contribute.backers') }}</h1>
+        <p>{{ t('about.contribute.backersThanks') }}</p>
         <ul class="blood-list">
             <li>Juan Carlos Eruntalon</li>
             <li>tryptych</li>
             <li>Diego Farras</li>
         </ul>
 
-        <h1>Testers</h1>
-        <p>
-            ✨ A vibrant shout out to my friends and first testers :
-            <strong>Braf & Shaz</strong> ✨
-        </p>
+        <h1>{{ t('about.contribute.testers') }}</h1>
+        <I18nT
+            keypath="about.contribute.firstTesters"
+            scope="global"
+            tag="p"
+        >
+            <template #names>
+                <strong>Braf & Shaz</strong>
+            </template>
+        </I18nT>
 
-        <p>
-            And a very special thanks to the crash-test team, who endured the pain of the buggy beta
-            :
-        </p>
+        <p>{{ t('about.contribute.crashTest') }}</p>
         <ul class="blood-list">
             <li>Doman</li>
             <li>Jim</li>
@@ -103,4 +127,8 @@
         </ul>
     </div>
 </template>
-<script setup lang="ts"></script>
+
+<script setup lang="ts">
+import { I18nT } from 'vue-i18n'
+import { t } from '@/client/i18n/index.ts'
+</script>

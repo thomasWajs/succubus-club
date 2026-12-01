@@ -64,7 +64,7 @@
             :height="INFLUENCE_BUTTON_HEIGHT"
             :scale="scale"
             :rotation="rotation"
-            text="Influ"
+            :text="t('hoverButtons.influence')"
             :textStyle="INFLUENCE_BUTTON_TEXT_STYLE"
             @pointerover="emit('pointerover', $event)"
             @pointerout="emit('pointerout', $event)"
@@ -82,7 +82,7 @@
             :height="INFLUENCE_BUTTON_HEIGHT"
             :scale="scale"
             :rotation="rotation"
-            text="Retro"
+            :text="t('hoverButtons.retro')"
             :textStyle="INFLUENCE_BUTTON_TEXT_STYLE"
             @pointerover="emit('pointerover', $event)"
             @pointerout="emit('pointerout', $event)"
@@ -92,6 +92,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '@/client/i18n/index.ts'
 import { computed, ref } from 'vue'
 import Phaser from 'phaser'
 import { Colors } from '@/client/colors.ts'

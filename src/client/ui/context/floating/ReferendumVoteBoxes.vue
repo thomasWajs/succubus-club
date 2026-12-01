@@ -23,7 +23,7 @@
                     :class="{ 'is-cast': voteBox.castVote.side == VoteSide.InFavour }"
                     @click="castVote(voteBox.vampire, VoteSide.InFavour)"
                 >
-                    In favour
+                    {{ t('referendum.inFavour') }}
                 </button>
 
                 <button
@@ -31,14 +31,14 @@
                     :class="{ 'is-cast': voteBox.castVote.side == VoteSide.Against }"
                     @click="castVote(voteBox.vampire, VoteSide.Against)"
                 >
-                    Against
+                    {{ t('referendum.against') }}
                 </button>
             </div>
 
             <div class="vote-amount">
                 <PropertyStepper
                     :value="voteBox.castVote.amount"
-                    :label="voteBox.isBallot ? 'ballots' : 'votes'"
+                    :label="voteBox.isBallot ? t('voteBox.ballots') : t('voteBox.votes')"
                     @change="changeVotes(voteBox.vampire, $event)"
                 />
             </div>
@@ -53,7 +53,11 @@
             v-else
             class="vote-badge"
         >
-            {{ voteBox.castVote.amount }} {{ voteBox.isBallot ? 'ballots' : 'votes' }}
+            {{
+                t(voteBox.isBallot ? 'voteBox.badgeBallots' : 'voteBox.badgeVotes', {
+                    count: voteBox.castVote.amount,
+                })
+            }}
         </strong>
     </div>
 </template>
@@ -74,6 +78,7 @@
  * the click.
  */
 import { computed } from 'vue'
+import { t } from '@/client/i18n/index.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { usePlayersStore } from '@/client/state/players.ts'

@@ -6,6 +6,8 @@ import { GameState } from '@/shared/state/gameState.ts'
 import { simpleEscapeHtml } from '@/shared/utils.ts'
 import { LogDetail } from '@/shared/types/history.ts'
 import { logPlayer } from '@/shared/state/history/mutationLog.ts'
+import { msg } from '@/shared/i18n/message.ts'
+import { phaseMessage } from '@/shared/i18n/gameMessages.ts'
 import {
     AnyGameMutation,
     ChangeIndexParams,
@@ -39,10 +41,10 @@ export class ChangeTheEdgeControl extends GameMutation<ChangeTheEdgeControlParam
         const theEdgeController = this.params.theEdgeController
         if (theEdgeController) {
             return theEdgeController.oid === this.author.oid ?
-                    `Take the Edge`
-                :   `Give the Edge to ${logPlayer(theEdgeController)}`
+                    msg('log.takeEdge')
+                :   msg('log.giveEdge', { player: logPlayer(theEdgeController) })
         } else {
-            return `Burn the Edge`
+            return msg('log.burnEdge')
         }
     }
 
@@ -67,7 +69,7 @@ export class GoToTurn extends GameMutation<ChangeIndexParams> {
 
     getValidity() {
         if (this.params.index < 1) {
-            return Invalid(`Invalid turn number ${this.params.index}`)
+            return Invalid('validity.invalidTurn', { number: this.params.index })
         }
 
         return VALID
@@ -80,9 +82,9 @@ export class GoToTurn extends GameMutation<ChangeIndexParams> {
 
     formatForLog() {
         if (this.params.index > this.previousState.turnNumber) {
-            return `Advance to turn ${this.gameState.turnNumber}`
+            return msg('log.advanceTurn', { turn: this.gameState.turnNumber })
         } else if (this.params.index < this.previousState.turnNumber) {
-            return `Back to turn ${this.gameState.turnNumber}`
+            return msg('log.backTurn', { turn: this.gameState.turnNumber })
         }
         return null
     }
@@ -104,7 +106,7 @@ export class GoToTurnPhase extends GameMutation<ChangeIndexParams> {
 
     getValidity() {
         if (this.params.index < 0 || this.params.index >= TurnSequence.length) {
-            return Invalid(`Invalid phase index ${this.params.index}`)
+            return Invalid('validity.invalidPhase', { index: this.params.index })
         }
         return VALID
     }
@@ -117,7 +119,7 @@ export class GoToTurnPhase extends GameMutation<ChangeIndexParams> {
     }
 
     formatForLog() {
-        return `Go to ${this.gameState.turnPhase} Phase`
+        return msg('log.goToPhase', { phase: phaseMessage(this.gameState.turnPhase) })
     }
 
     getCancelMutation(): AnyGameMutation {
@@ -145,13 +147,18 @@ export class RandomResult extends GameMutation<RandomResultParams> {
     }
 
     formatForLog() {
-        return this.params.randomType === 'coin' ? `Flip a coin` : `Roll a d6`
+        return this.params.randomType === 'coin' ? msg('log.coinFlip') : msg('log.diceRoll')
     }
 
     // The result, after a coin or a die
     formatLogDetails(): LogDetail[] {
         if (this.params.randomType === 'coin') {
-            return [{ icon: 'coin', value: this.params.result === 1 ? 'Heads' : 'Tails' }]
+            return [
+                {
+                    icon: 'coin',
+                    value: this.params.result === 1 ? msg('log.heads') : msg('log.tails'),
+                },
+            ]
         }
         return [{ icon: 'dice', value: `${this.params.result}` }]
     }
@@ -174,7 +181,7 @@ export class SecretAnnounce extends GameMutation<EmptyParams> {
     }
 
     formatForLog() {
-        return `Choose a secret`
+        return msg('log.chooseSecret')
     }
 }
 
@@ -191,7 +198,7 @@ export class SecretReveal extends GameMutation<RevealSecretParams> {
     }
 
     formatForLog() {
-        return `Reveal the secret`
+        return msg('log.revealSecret')
     }
 
     // The secret, typed by the author : escaped

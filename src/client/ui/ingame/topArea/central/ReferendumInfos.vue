@@ -1,7 +1,7 @@
 <template>
     <CentralPanel class="referendum-infos">
         <!-- Tab popping out of the panel's top edge, in the space above the box -->
-        <span class="referendum-title">Referendum</span>
+        <span class="referendum-title">{{ t('referendum.title') }}</span>
 
         <div class="referendum-body">
             <!--
@@ -11,10 +11,10 @@
             tally on the right from moving as the panel changes state.
             -->
             <div class="methuselah-votes">
-                <span class="methuselah-votes-title">Methuselah votes</span>
+                <span class="methuselah-votes-title">{{ t('referendum.methuselahVotes') }}</span>
 
-                <span class="methuselah-votes-header">In favour</span>
-                <span class="methuselah-votes-header">Against</span>
+                <span class="methuselah-votes-header">{{ t('referendum.inFavour') }}</span>
+                <span class="methuselah-votes-header">{{ t('referendum.against') }}</span>
 
                 <template
                     v-for="row in methuselahVoteRows"
@@ -58,7 +58,7 @@
                             class="game-button small"
                             @click="castAllVotes(VoteSide.InFavour)"
                         >
-                            All In Favour
+                            {{ t('referendum.allInFavour') }}
                         </button>
                     </div>
 
@@ -67,7 +67,7 @@
                             class="game-button small"
                             @click="castAllVotes(VoteSide.Against)"
                         >
-                            All Against
+                            {{ t('referendum.allAgainst') }}
                         </button>
                     </div>
                 </div>
@@ -78,7 +78,7 @@
                         :class="{ 'is-winner': winningSide == VoteSide.InFavour }"
                     >
                         <span class="tally-amount">{{ tally[VoteSide.InFavour] }}</span>
-                        <span class="tally-label">In favour</span>
+                        <span class="tally-label">{{ t('referendum.inFavour') }}</span>
                     </div>
 
                     <div
@@ -86,7 +86,7 @@
                         :class="{ 'is-winner': winningSide == VoteSide.Against }"
                     >
                         <span class="tally-amount">{{ tally[VoteSide.Against] }}</span>
-                        <span class="tally-label">Against</span>
+                        <span class="tally-label">{{ t('referendum.against') }}</span>
                     </div>
                 </div>
 
@@ -97,27 +97,27 @@
                 out at the end of the line.
                 -->
                 <div class="subreferendum">
-                    <span class="subreferendum-title">Priscii</span>
+                    <span class="subreferendum-title">{{ t('referendum.priscii') }}</span>
 
                     <span
                         class="subreferendum-side in-favour"
                         :class="{ 'is-winner': subWinner == VoteSide.InFavour }"
                     >
-                        {{ subTally[VoteSide.InFavour] }} in favour
+                        {{ t('referendum.subInFavour', { count: subTally[VoteSide.InFavour] }) }}
                     </span>
 
                     <span
                         class="subreferendum-side against"
                         :class="{ 'is-winner': subWinner == VoteSide.Against }"
                     >
-                        {{ subTally[VoteSide.Against] }} against
+                        {{ t('referendum.subAgainst', { count: subTally[VoteSide.Against] }) }}
                     </span>
 
                     <span
                         v-if="subWinner"
                         class="subreferendum-grant"
                     >
-                        Grants {{ SUBREFERENDUM_VOTE_GRANT }}
+                        {{ t('referendum.grants', { count: SUBREFERENDUM_VOTE_GRANT }) }}
                     </span>
                 </div>
 
@@ -131,32 +131,40 @@
                     <template v-if="lastCallPending">
                         <button
                             class="game-button small"
+                            :style="{
+                                fontSize: `${fittedFontSize(t('referendum.interrupt'), 13, 12)}px`,
+                            }"
                             @click="gameMutations.REFERENDUM_interruptLastCall.actSelf({})"
                         >
-                            Interrupt
+                            {{ t('referendum.interrupt') }}
                         </button>
                     </template>
 
                     <button
                         v-else
                         class="game-button small"
+                        :style="{
+                            fontSize: `${fittedFontSize(t('referendum.lastCall'), 13, 12)}px`,
+                        }"
                         @click="startLastCall"
                     >
-                        Last call
+                        {{ t('referendum.lastCall') }}
                     </button>
 
                     <span
                         v-if="lastCallPending"
                         class="last-call-countdown"
+                        :style="{ fontSize: `${fittedFontSize(countdownText, 17, 13)}px` }"
                     >
-                        Last call : {{ remainingSeconds }}
+                        {{ countdownText }}
                     </span>
 
                     <button
                         class="game-button small is-danger"
+                        :style="{ fontSize: `${fittedFontSize(t('referendum.end'), 13, 14)}px` }"
                         @click="gameMutations.REFERENDUM_close.actSelf({})"
                     >
-                        End referendum
+                        {{ t('referendum.end') }}
                     </button>
                 </div>
             </div>
@@ -181,6 +189,8 @@
  * the right.
  */
 import { computed, onUnmounted, ref, watch } from 'vue'
+import { t } from '@/client/i18n/index.ts'
+import { fittedFontSize } from '@/client/i18n/fit.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
@@ -257,6 +267,11 @@ const lastCallPending = computed(
 
 const remainingSeconds = computed(() =>
     Math.ceil(getLastCallRemainingTime(props.referendum, now.value) / 1000),
+)
+
+// A long text, once translated, shrinks so it doesn't push the End button
+const countdownText = computed(() =>
+    t('referendum.lastCallCountdown', { seconds: remainingSeconds.value }),
 )
 
 function startLastCall() {

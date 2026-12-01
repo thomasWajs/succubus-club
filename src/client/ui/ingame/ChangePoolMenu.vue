@@ -5,7 +5,7 @@
         class="floating-menu pool-menu"
         :style="[menuSize, style]"
     >
-        Change pool for
+        {{ t('changePool.title') }}
         <span
             class="inline-player-name"
             :style="playerTagStyle(gameBus.changePool.player)"
@@ -49,6 +49,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { t } from '@/client/i18n/index.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { display } from '@/client/game/display.ts'

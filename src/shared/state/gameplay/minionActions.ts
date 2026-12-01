@@ -313,10 +313,10 @@ const behaviors: Partial<Behaviors> = {
         declare() {},
         canDeclare(action: LeaveTorporAction) {
             if (!action.actingMinion.isIn.torpor) {
-                return Invalid('Acting vampire must be in torpor')
+                return Invalid('validity.actingVampireTorpor')
             }
             if (action.actingMinion.blood < LEAVE_TORPOR_COST) {
-                return Invalid("Acting vampire doesn't have enough blood")
+                return Invalid('validity.actingVampireBlood')
             }
             return VALID
         },
@@ -339,13 +339,13 @@ const behaviors: Partial<Behaviors> = {
         declare() {},
         canDeclare(action: RescueFromTorporAction) {
             if (!action.actingMinion.isIn.ready) {
-                return Invalid('Acting vampire must be ready')
+                return Invalid('validity.actingVampireReady')
             }
             if (!action.target.isIn.torpor) {
-                return Invalid('Rescued vampire must be in torpor')
+                return Invalid('validity.rescuedVampireTorpor')
             }
             if (action.actingMinion.blood + action.target.blood < LEAVE_TORPOR_COST) {
-                return Invalid('Not enough blood')
+                return Invalid('validity.notEnoughBlood')
             }
             return VALID
         },
@@ -380,7 +380,7 @@ const behaviors: Partial<Behaviors> = {
         },
         canDeclare(action: ActionCardFromHandAction) {
             if (!action.card.resource) {
-                return Invalid('Action card has no resource')
+                return Invalid('validity.cardNoResource')
             }
 
             // Check the acting vampire actually has each declared discipline
@@ -390,11 +390,11 @@ const behaviors: Partial<Behaviors> = {
             if (cardDiscipline) {
                 const disciplineUses = action.usage.disciplines ?? []
                 if (disciplineUses.length == 0) {
-                    return Invalid('Usage has no discipline')
+                    return Invalid('validity.usageNoDiscipline')
                 }
                 for (const use of disciplineUses) {
                     if (!action.actingMinion.hasDiscipline(use.discipline, use.level)) {
-                        return Invalid("Acting vampire doesn't have corresponding discipline level")
+                        return Invalid('validity.actingVampireDiscipline')
                     }
                 }
             }

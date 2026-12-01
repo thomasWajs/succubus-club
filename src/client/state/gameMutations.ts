@@ -1,3 +1,4 @@
+import { t, translate } from '@/client/i18n/index.ts'
 import { useCoreStore } from '@/client/store/core.ts'
 import { useBusStore, useGameBusStore } from '@/client/store/bus.ts'
 import { GameType, Invalid, VALID, Validity } from '@/shared/types/state.ts'
@@ -79,7 +80,7 @@ export function dispatchMutation(gameMutation: AnyGameMutation) {
 
     const validity = gameMutation.canApply()
     if (!validity.isValid) {
-        bus.alertWarning(validity.reason)
+        bus.alertWarning(validity.message ? translate(validity.message) : validity.reason)
         return validity
     }
 
@@ -88,9 +89,7 @@ export function dispatchMutation(gameMutation: AnyGameMutation) {
     if (gameState.gameType == GameType.Multiplayer) {
         broadcastGameMutation(gameMutation).catch(error => {
             if (error instanceof NotInAGameRoom) {
-                bus.alertError(
-                    "Oops, looks like you've been disconnected. Refresh the page to reconnect.",
-                )
+                bus.alertError(t('alerts.disconnected'))
             } else {
                 getLogger().captureException(error)
             }
@@ -125,12 +124,12 @@ export function actSelf<
     const players = usePlayersStore()
     // spectators can't act on the game
     if (players.isSpectator) {
-        return Invalid("Spectators can't act on the game")
+        return Invalid('validity.spectator')
     }
     // In Puppeteer / Free Table the self player is the active player, which doesn't
     // exist when every player is ousted
     if (!players.selfPlayer) {
-        return Invalid('Cannot act without a self player')
+        return Invalid('validity.noSelfPlayer')
     }
     return act(gameMutationClass, players.selfPlayer, params)
 }
@@ -175,7 +174,7 @@ export async function shuffleCardRegion(cardRegion: AnyCardRegion) {
     // Prevent multiple shuffle
     const lastMutation = history.getLastMutationForPlayer(players.selfPlayer.oid)
     if (lastMutation && lastMutation.serializedMutation.name == 'shuffle') {
-        bus.alertWarning(`This stack is already shuffled.`)
+        bus.alertWarning(t('alerts.alreadyShuffled'))
         return
     }
 
@@ -185,7 +184,7 @@ export async function shuffleCardRegion(cardRegion: AnyCardRegion) {
 
         if (gameRoom && gameRoom.communication == CommunicationMode.SCS) {
             if (gameState.isStrictGame && cardRegion.owner?.oid != players.selfPlayer.oid) {
-                bus.alertWarning(`[Strict game] Players can only shuffle their own cards.`)
+                bus.alertWarning(t('alerts.strictShuffle'))
                 return
             }
 

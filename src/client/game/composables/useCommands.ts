@@ -13,6 +13,8 @@ import { ALL_PLAYERS } from '@/shared/types/state.ts'
 import { startTargetDeclaration } from '@/client/game/declaration.ts'
 import { undoLastAction } from '@/client/state/gameMutations.ts'
 import { GRID_SIZE } from '@/shared/const/game.ts'
+import { t } from '@/client/i18n/index.ts'
+import { term } from '@/client/i18n/terms.ts'
 import KeyCodes = Phaser.Input.Keyboard.KeyCodes
 
 const KEYCODE_EQUALS_PLUS_FIREFOX = 61
@@ -21,7 +23,7 @@ const KEYCODE_MINUS_FIREFOX = 173
 
 export type Command = {
     name: string // The technical name
-    label: string // Verbose label for users
+    label?: () => string // Verbose label for users, in the language of the interface
     repr: string // The string to represent this key in the UI
     defaultRepr: string // The default repr
     keyCodes: number[] // Array of Phaser.Input.Keyboard.KeyCodes
@@ -58,7 +60,6 @@ function createCommands(): Commands {
 
         return {
             name: '',
-            label: '',
             repr: '',
             defaultRepr: command.repr ?? '',
             keyCodes: [],
@@ -102,7 +103,10 @@ function createCommands(): Commands {
         const colorName = color.charAt(0).toUpperCase() + color.slice(1)
         return createCardCommand({
             name: `${verb}${colorName}Counter`,
-            label: `${verb} ${colorName} Counter`,
+            label: () =>
+                t(amount > 0 ? 'commands.gainCounter' : 'commands.burnCounter', {
+                    color: t(`contextMenu.counterColor.${color}`),
+                }),
             repr: key,
             keyCodes: [KeyCodes[key]],
             cardAction: (card: Card) => {
@@ -139,7 +143,7 @@ function createCommands(): Commands {
     function createGoToPhaseCommand(keyCodes: number[], index: number) {
         return createCommand({
             name: `GoToPhase-${TurnSequence[index]}`,
-            label: `${TurnSequence[index]} Phase`,
+            label: () => t('commands.goToPhase', { phase: term('phase', TurnSequence[index]) }),
             repr: index.toString(),
             keyCodes,
             isDisabled: () => {
@@ -154,7 +158,7 @@ function createCommands(): Commands {
     return reactive({
         AdvanceTurn: createCommand({
             name: 'AdvanceTurn',
-            label: 'Advance Turn',
+            label: () => t('commands.advanceTurn'),
             repr: '↵',
             keyCodes: [KeyCodes.ENTER],
             isDisabled: () => {
@@ -175,7 +179,7 @@ function createCommands(): Commands {
 
         AdvanceTurnPhase: createCommand({
             name: 'AdvanceTurnPhase',
-            label: 'Next Phase',
+            label: () => t('commands.nextPhase'),
             repr: '→',
             keyCodes: [KeyCodes.RIGHT, KeyCodes.SPACE],
             isDisabled: () => {
@@ -191,7 +195,7 @@ function createCommands(): Commands {
         }),
         BackTurnPhase: createCommand({
             name: 'BackTurnPhase',
-            label: 'Previous Phase',
+            label: () => t('commands.previousPhase'),
             repr: '←',
             keyCodes: [KeyCodes.LEFT],
             isDisabled: () => {
@@ -210,32 +214,32 @@ function createCommands(): Commands {
 
         MoveCardUp: createMoveCommand(0, -GRID_SIZE, {
             name: 'MoveCardUp',
-            label: 'Move Card Up',
+            label: () => t('commands.moveCardUp'),
             repr: 'Numpad8',
             keyCodes: [KeyCodes.NUMPAD_EIGHT],
         }),
         MoveCardDown: createMoveCommand(0, GRID_SIZE, {
             name: 'MoveCardDown',
-            label: 'Move Card Down',
+            label: () => t('commands.moveCardDown'),
             repr: 'Numpad2',
             keyCodes: [KeyCodes.NUMPAD_TWO],
         }),
         MoveCardLeft: createMoveCommand(-GRID_SIZE, 0, {
             name: 'MoveCardLeft',
-            label: 'Move Card Left',
+            label: () => t('commands.moveCardLeft'),
             repr: 'Numpad4',
             keyCodes: [KeyCodes.NUMPAD_FOUR],
         }),
         MoveCardRight: createMoveCommand(GRID_SIZE, 0, {
             name: 'MoveCardRight',
-            label: 'Move Card Right',
+            label: () => t('commands.moveCardRight'),
             repr: 'Numpad6',
             keyCodes: [KeyCodes.NUMPAD_SIX],
         }),
 
         DrawCrypt: createCommand({
             name: 'DrawCrypt',
-            label: 'Draw Crypt',
+            label: () => t('commands.drawCrypt'),
             repr: 'C',
             keyCodes: [KeyCodes.C],
             isDisabled: () => {
@@ -250,7 +254,7 @@ function createCommands(): Commands {
         }),
         DrawLib: createCommand({
             name: 'DrawLib',
-            label: 'Draw Library',
+            label: () => t('commands.drawLibrary'),
             repr: 'D',
             keyCodes: [KeyCodes.D],
             isDisabled: () => {
@@ -266,7 +270,7 @@ function createCommands(): Commands {
 
         GainBlood: createCardCommand({
             name: 'GainBlood',
-            label: 'Gain Blood / Life',
+            label: () => t('commands.gainBlood'),
             repr: '+',
             keyCodes: [
                 KeyCodes.PLUS,
@@ -283,7 +287,7 @@ function createCommands(): Commands {
         }),
         BurnBlood: createCardCommand({
             name: 'BurnBlood',
-            label: 'Burn Blood / Life',
+            label: () => t('commands.burnBlood'),
             repr: '-',
             // Six is for azerty keyboards, because I'm French 🙃
             keyCodes: [
@@ -304,7 +308,7 @@ function createCommands(): Commands {
         // the plus sign already requires Shift.
         GainPool: createCommand({
             name: 'GainPool',
-            label: 'Gain Pool',
+            label: () => t('commands.gainPool'),
             repr: 'Alt +',
             alt: true,
             keyCodes: [
@@ -322,7 +326,7 @@ function createCommands(): Commands {
         }),
         BurnPool: createCommand({
             name: 'BurnPool',
-            label: 'Burn Pool',
+            label: () => t('commands.burnPool'),
             repr: 'Alt -',
             alt: true,
             keyCodes: [
@@ -349,7 +353,7 @@ function createCommands(): Commands {
         BurnPurpleCounter: createCounterCommand('purple', -1, 'K'),
         Influence: createCardCommand({
             name: 'Influence',
-            label: 'Influence',
+            label: () => t('commands.influence'),
             repr: 'I',
             keyCodes: [KeyCodes.I],
             isDisabled: () => {
@@ -367,7 +371,7 @@ function createCommands(): Commands {
         // The inverse of Influence : blood back to the pool
         Retro: createCardCommand({
             name: 'Retro',
-            label: 'Retro',
+            label: () => t('commands.retro'),
             isDisabled: () => {
                 return (
                     gameBus.selectedCards.filter(card => card.isIn.uncontrolled && card.blood > 0)
@@ -390,7 +394,7 @@ function createCommands(): Commands {
 
         TakeControl: createCardCommand({
             name: 'TakeControl',
-            label: 'Take Control',
+            label: () => t('commands.takeControl'),
             isDisabled: () => {
                 return (
                     gameBus.selectedCards.filter(card => card.controller != players.selfPlayer)
@@ -409,7 +413,7 @@ function createCommands(): Commands {
 
         InvertLock: createCardCommand({
             name: 'InvertLock',
-            label: 'Lock / Unlock',
+            label: () => t('commands.invertLock'),
             repr: 'L',
             keyCodes: [KeyCodes.L],
             cardAction: (card: Card) => {
@@ -422,7 +426,7 @@ function createCommands(): Commands {
 
         Flip: createCardCommand({
             name: 'Flip',
-            label: 'Flip',
+            label: () => t('commands.flip'),
             repr: 'F',
             keyCodes: [KeyCodes.F],
             cardAction: (card: Card) => {
@@ -435,7 +439,7 @@ function createCommands(): Commands {
 
         UnlockAll: createCommand({
             name: 'UnlockAll',
-            label: 'Unlock All',
+            label: () => t('commands.unlockAll'),
             repr: 'U',
             keyCodes: [KeyCodes.U],
             trigger: () => {
@@ -450,7 +454,7 @@ function createCommands(): Commands {
 
         DiscardAtRandom: createCommand({
             name: 'DiscardAtRandom',
-            label: 'Discard At Random',
+            label: () => t('commands.discardAtRandom'),
             repr: 'R',
             keyCodes: [KeyCodes.R],
             isDisabled: () => {
@@ -469,7 +473,7 @@ function createCommands(): Commands {
         // Named "Cancel" in the saved key bindings
         Cancel: createCommand({
             name: 'Cancel',
-            label: 'Undo',
+            label: () => t('commands.undo'),
             repr: '⟵',
             keyCodes: [KeyCodes.BACKSPACE],
             isDisabled: () => {
@@ -480,7 +484,7 @@ function createCommands(): Commands {
 
         MoveToAshHeap: createCardCommand({
             name: 'MoveToAshHeap',
-            label: 'Move To Ash Heap',
+            label: () => t('commands.moveToAshHeap'),
             repr: 'A',
             keyCodes: [KeyCodes.A],
             cardAction: (card: Card) => {
@@ -497,7 +501,7 @@ function createCommands(): Commands {
 
         MoveToLibBottom: createCardCommand({
             name: 'MoveToLibBottom',
-            label: 'Move To Bottom of Library',
+            label: () => t('commands.moveToLibBottom'),
             repr: 'Q',
             keyCodes: [KeyCodes.Q],
             cardAction: (card: Card) => {
@@ -512,7 +516,7 @@ function createCommands(): Commands {
 
         RemoveFromGame: createCardCommand({
             name: 'RemoveFromGame',
-            label: 'Remove From Game',
+            label: () => t('commands.removeFromGame'),
             repr: 'END',
             keyCodes: [KeyCodes.END],
             cardAction: (card: Card) => {
@@ -555,7 +559,7 @@ function createCommands(): Commands {
 
         DeclareTarget: createCardCommand({
             name: 'DeclareTarget',
-            label: 'Declare Target',
+            label: () => t('commands.declareTarget'),
             repr: 'T',
             keyCodes: [KeyCodes.T],
             isDisabled: () => {
@@ -566,7 +570,7 @@ function createCommands(): Commands {
 
         ClearDeclaredTargets: createCommand({
             name: 'ClearDeclaredTargets',
-            label: 'Clear Targets',
+            label: () => t('commands.clearTargets'),
             repr: 'X',
             keyCodes: [KeyCodes.X],
             isDisabled: () => {
@@ -591,7 +595,7 @@ function createCommands(): Commands {
 
         FocusMode: createCommand({
             name: 'FocusMode',
-            label: 'Focus Mode',
+            label: () => t('commands.focusMode'),
             repr: 'F8',
             keyCodes: [KeyCodes.F8],
             trigger: () => {
@@ -613,7 +617,7 @@ function createCommands(): Commands {
 
         PingCard: createCardCommand({
             name: 'PingCard',
-            label: 'Ping Card',
+            label: () => t('commands.pingCard'),
             repr: 'P',
             keyCodes: [KeyCodes.P],
             cardAction: (card: Card) => {
@@ -625,7 +629,7 @@ function createCommands(): Commands {
 
         ZoomCard: createCommand({
             name: 'ZoomCard',
-            label: 'Zoom Card',
+            label: () => t('commands.zoomCard'),
             repr: 'Z',
             keyCodes: [KeyCodes.Z],
             onKeyDown: () => {

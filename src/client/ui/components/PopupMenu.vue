@@ -24,7 +24,8 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { ref } from 'vue'
+import { useClickOutside } from '@/client/ui/composables/clickOutside.ts'
 
 defineProps<{
     label: string
@@ -43,19 +44,7 @@ function close() {
 
 defineExpose({ close })
 
-function onClickOutside(event: MouseEvent) {
-    if (containerEl.value && !containerEl.value.contains(event.target as Node)) {
-        isOpen.value = false
-    }
-}
-
-onMounted(() => {
-    document.addEventListener('pointerdown', onClickOutside)
-})
-
-onBeforeUnmount(() => {
-    document.removeEventListener('pointerdown', onClickOutside)
-})
+useClickOutside(containerEl, close)
 </script>
 
 <style lang="scss">

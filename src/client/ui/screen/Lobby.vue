@@ -6,7 +6,7 @@
             v-if="showReconnectSuggestion"
             class="reconnect-banner"
         >
-            <span>Your previous game is still running.</span>
+            <span>{{ t('lobby.previousGameRunning') }}</span>
             <button
                 class="reconnect-banner-btn"
                 :disabled="isConnecting"
@@ -14,9 +14,9 @@
             >
                 <template v-if="isConnecting">
                     <span class="reconnect-spinner" />
-                    Reconnecting...
+                    {{ t('lobby.reconnecting') }}
                 </template>
-                <template v-else> Click here to reconnect </template>
+                <template v-else>{{ t('lobby.reconnect') }}</template>
             </button>
         </div>
 
@@ -28,7 +28,11 @@
             <div class="players-sidebar">
                 <div class="players-panel">
                     <h3 class="panel-title">
-                        Players Online ({{ Object.keys(multiplayer.users).length }})
+                        {{
+                            t('lobby.playersOnline', {
+                                total: Object.keys(multiplayer.users).length,
+                            })
+                        }}
                     </h3>
 
                     <div class="player-list">
@@ -56,7 +60,7 @@
                         v-if="showDiscoveryMessage"
                         class="discovery-message"
                     >
-                        <Icon name="waiting" /> Discovering players... This may take a few seconds
+                        <Icon name="waiting" /> {{ t('lobby.discovering') }}
                     </div>
                 </div>
             </div>
@@ -65,7 +69,7 @@
             <div class="rooms-panel">
                 <div class="rooms-header">
                     <h3 class="panel-title no-margin">
-                        Rooms ({{ Object.keys(multiplayer.gameRooms).length }})
+                        {{ t('lobby.rooms', { total: Object.keys(multiplayer.gameRooms).length }) }}
                     </h3>
                     <div
                         class="scs-status"
@@ -81,7 +85,9 @@
                         :title="scsStatusTitle"
                     >
                         <span class="scs-indicator" />
-                        <span class="scs-label">SCS : {{ scsStatusLabel }}</span>
+                        <span class="scs-label">{{
+                            t('lobby.scsStatus', { status: scsStatusLabel })
+                        }}</span>
                     </div>
                 </div>
 
@@ -91,7 +97,7 @@
                         v-if="Object.keys(multiplayer.gameRooms).length === 0"
                         class="no-rooms-message"
                     >
-                        No rooms available. Create one to get started!
+                        {{ t('lobby.noRooms') }}
                     </div>
 
                     <div
@@ -108,20 +114,30 @@
                                     <Icon
                                         v-if="gameRoom.hasPassword"
                                         name="locked"
-                                        title="Password protected"
+                                        :title="t('lobby.passwordProtected')"
                                     />
                                 </span>
                                 <span class="room-setting-badge">
-                                    {{ gameRoom.isCasual ? 'Casual' : 'Competitive' }}
-                                </span>
-                                <span class="room-setting-badge">
-                                    {{ gameRoom.isFreeTable ? 'Free-Form' : 'Structured' }}
+                                    {{
+                                        t(gameRoom.isCasual ? 'lobby.casual' : 'lobby.competitive')
+                                    }}
                                 </span>
                                 <span class="room-setting-badge">
                                     {{
-                                        gameRoom.communication === CommunicationMode.Ably ?
-                                            'Direct'
-                                        :   'SCS'
+                                        t(
+                                            gameRoom.isFreeTable ? 'lobby.freeForm' : (
+                                                'lobby.structured'
+                                            ),
+                                        )
+                                    }}
+                                </span>
+                                <span class="room-setting-badge">
+                                    {{
+                                        t(
+                                            gameRoom.communication === CommunicationMode.Ably ?
+                                                'lobby.direct'
+                                            :   'lobby.scs',
+                                        )
                                     }}
                                 </span>
                                 <h4 class="room-name">{{ gameRoom.name }}</h4>
@@ -131,16 +147,21 @@
                                     v-if="gameRoom.isSavedGame && !gameRoom.isStarted"
                                     class="blue-secondary-badge"
                                 >
-                                    Saved Game
+                                    {{ t('lobby.savedGame') }}
                                 </span>
                                 <span
                                     v-if="gameRoom.isStarted"
                                     class="red-secondary-badge"
                                 >
-                                    Game Started
+                                    {{ t('lobby.gameStarted') }}
                                 </span>
                                 <span class="player-count">
-                                    {{ getRoomPermIds(gameRoom, RoomRole.Player).length }}/5 Players
+                                    {{
+                                        t('lobby.playerCount', {
+                                            count: getRoomPermIds(gameRoom, RoomRole.Player).length,
+                                            max: 5,
+                                        })
+                                    }}
                                 </span>
                                 <div
                                     v-if="gameRoom.hasPassword"
@@ -153,7 +174,7 @@
                                         :class="{
                                             'password-error-input': roomPasswordErrors[gameRoom.id],
                                         }"
-                                        placeholder="Enter password to join..."
+                                        :placeholder="t('lobby.enterPasswordToJoin')"
                                         @click.stop
                                         @input="roomPasswordErrors[gameRoom.id] = false"
                                         @keydown.enter="onJoinGameRoom(gameRoom)"
@@ -162,14 +183,14 @@
                                         v-if="roomPasswordErrors[gameRoom.id]"
                                         class="password-error"
                                     >
-                                        Incorrect password
+                                        {{ t('roomJoin.incorrectPassword') }}
                                     </span>
                                 </div>
                                 <button
                                     class="join-btn"
                                     @click="onJoinGameRoom(gameRoom)"
                                 >
-                                    Join →
+                                    {{ t('lobby.join') }}
                                 </button>
                             </div>
                         </div>
@@ -191,7 +212,7 @@
                             class="create-room-btn"
                             @click="showCreateRoomForm = true"
                         >
-                            Create a room
+                            {{ t('lobby.createARoom') }}
                         </button>
                     </div>
 
@@ -200,8 +221,7 @@
                             v-if="isRecreatingRoom"
                             class="recreate-hint"
                         >
-                            <Icon name="info" /> The room "{{ roomName }}" no longer exists : its
-                            name is filled in below. Pick the settings, then click Create Room.
+                            <Icon name="info" /> {{ t('lobby.recreateHint', { name: roomName }) }}
                         </div>
 
                         <!-- First Row: Room Name | Password  | Allow Spectators -->
@@ -210,7 +230,7 @@
                                 v-model="roomName"
                                 class="input-field room-name-input"
                                 :disabled="!!multiplayer.currentGameRoom"
-                                placeholder="Enter room name..."
+                                :placeholder="t('lobby.enterRoomName')"
                                 @keydown.enter="onCreateGameRoom"
                             />
                             <input
@@ -219,7 +239,7 @@
                                 type="text"
                                 class="input-field room-password-input"
                                 :disabled="!!multiplayer.currentGameRoom"
-                                placeholder="Password (optional)..."
+                                :placeholder="t('lobby.passwordOptional')"
                             />
                             <label class="checkbox-label">
                                 <input
@@ -227,7 +247,7 @@
                                     type="checkbox"
                                     :disabled="!!multiplayer.currentGameRoom"
                                 />
-                                <span>Allow spectators</span>
+                                <span>{{ t('lobby.allowSpectators') }}</span>
                             </label>
                         </div>
 
@@ -236,41 +256,12 @@
                             <ToggleSwitch
                                 v-model="roomMode"
                                 :disabled="!!multiplayer.currentGameRoom"
-                                :options="[
-                                    {
-                                        value: 'casual',
-                                        label: 'Casual',
-                                        description: 'Hints enabled',
-                                        tooltip:
-                                            'Show hints to players, like \'take pool for the edge\' or \'during X do Y\'.',
-                                    },
-                                    {
-                                        value: 'competitive',
-                                        label: 'Competitive',
-                                        description: 'No hints, stricter play',
-                                        tooltip: 'Hides hints for stricter sanctionned play.',
-                                    },
-                                ]"
+                                :options="roomModeOptions"
                             />
                             <ToggleSwitch
                                 v-model="communicationMode"
                                 :disabled="!!multiplayer.currentGameRoom"
-                                :options="[
-                                    {
-                                        value: CommunicationMode.Ably,
-                                        label: 'Direct Connection',
-                                        description: 'Faster, No Anti-Cheat',
-                                        tooltip:
-                                            'Players communicate directly between them for faster gameplay, but there\'s no anti-cheat mechanism.',
-                                    },
-                                    {
-                                        value: CommunicationMode.SCS,
-                                        label: 'Succubus Club Server',
-                                        description: 'Slower, Anti-Cheat',
-                                        tooltip:
-                                            'SCS is an authoritative server to ensure player can\'t cheat, but slows down the game. May be unavailable.',
-                                    },
-                                ]"
+                                :options="communicationOptions"
                             />
                         </div>
 
@@ -280,22 +271,7 @@
                                 <ToggleSwitch
                                     v-model="tableMode"
                                     :disabled="!!multiplayer.currentGameRoom"
-                                    :options="[
-                                        {
-                                            value: 'structured',
-                                            label: 'Structured',
-                                            description: 'Per-player play areas',
-                                            tooltip:
-                                                'Each player gets their own play area, with cards organised into the usual library, hand, ash heap, etc.',
-                                        },
-                                        {
-                                            value: 'free',
-                                            label: 'Free-Form Table',
-                                            description: 'Shared tabletop',
-                                            tooltip:
-                                                'A single shared tabletop with no per-player play areas : players draw, play, and manipulate cards freely, like around a physical table.',
-                                        },
-                                    ]"
+                                    :options="tableModeOptions"
                                 />
                             </span>
                             <button
@@ -303,7 +279,7 @@
                                 :disabled="!roomName.trim() || !!multiplayer.currentGameRoom"
                                 @click="onCreateGameRoom"
                             >
-                                Create Room
+                                {{ t('lobby.createRoom') }}
                             </button>
                         </div>
                     </template>
@@ -313,7 +289,7 @@
             <div class="lobby-chat">
                 <LobbyChat
                     class="lobby-chat-panel"
-                    title="Lobby Chat"
+                    :title="t('lobby.chatTitle')"
                     :language="activeLanguageName"
                     :messages="messages"
                     :cooldownMs="CHAT_SEND_COOLDOWN_MS"
@@ -349,7 +325,9 @@ import {
     subscribeLobbyChat,
     warmUpChatAuth,
 } from '@/client/gateway/lobbyChat.ts'
-import ToggleSwitch from '@/client/ui/components/ToggleSwitch.vue'
+import ToggleSwitch, { type ToggleOption } from '@/client/ui/components/ToggleSwitch.vue'
+import { t, tWithError } from '@/client/i18n/index.ts'
+import type { MessageId } from '@/shared/i18n/message.ts'
 import Icon from '@/client/ui/components/Icon.vue'
 import { NotInAGameRoom } from '@/client/types.ts'
 import router, { ROUTES } from '@/client/ui/router.ts'
@@ -363,23 +341,23 @@ const languagePreference = useLanguagePreferenceStore()
  *  SCS status pill
  */
 
-const SCS_STATUS_LABELS: Record<ScsStatus, string> = {
-    [ScsStatus.Connecting]: 'Connecting',
-    [ScsStatus.Connected]: 'Online',
-    [ScsStatus.Disconnecting]: 'Offline',
-    [ScsStatus.Disconnected]: 'Offline',
-    [ScsStatus.Outdated]: 'Outdated',
-    [ScsStatus.Updating]: 'Updating',
+const SCS_STATUS_LABELS: Record<ScsStatus, MessageId> = {
+    [ScsStatus.Connecting]: 'lobby.scsStatuses.connecting',
+    [ScsStatus.Connected]: 'lobby.scsStatuses.online',
+    [ScsStatus.Disconnecting]: 'lobby.scsStatuses.offline',
+    [ScsStatus.Disconnected]: 'lobby.scsStatuses.offline',
+    [ScsStatus.Outdated]: 'lobby.scsStatuses.outdated',
+    [ScsStatus.Updating]: 'lobby.scsStatuses.updating',
 }
 
-const scsStatusLabel = computed(() => SCS_STATUS_LABELS[multiplayer.scsStatus])
+const scsStatusLabel = computed(() => t(SCS_STATUS_LABELS[multiplayer.scsStatus]))
 
 const scsStatusTitle = computed(() => {
     if (multiplayer.scsStatus === ScsStatus.Outdated) {
-        return 'Your version is older than the server. Reload the page to connect.'
+        return t('lobby.scsOutdatedTitle')
     }
     if (multiplayer.scsStatus === ScsStatus.Updating) {
-        return 'The server is being updated. Reconnecting...'
+        return t('lobby.scsUpdatingTitle')
     }
     return ''
 })
@@ -520,6 +498,51 @@ const roomMode = computed({
     },
 })
 
+const roomModeOptions = computed<ToggleOption[]>(() => [
+    {
+        value: 'casual',
+        label: t('lobby.casual'),
+        description: t('lobby.casualDescription'),
+        tooltip: t('lobby.casualTooltip'),
+    },
+    {
+        value: 'competitive',
+        label: t('lobby.competitive'),
+        description: t('lobby.competitiveDescription'),
+        tooltip: t('lobby.competitiveTooltip'),
+    },
+])
+
+const communicationOptions = computed<ToggleOption[]>(() => [
+    {
+        value: CommunicationMode.Ably,
+        label: t('lobby.directConnection'),
+        description: t('lobby.directDescription'),
+        tooltip: t('lobby.directTooltip'),
+    },
+    {
+        value: CommunicationMode.SCS,
+        label: t('lobby.scsServer'),
+        description: t('lobby.scsDescription'),
+        tooltip: t('lobby.scsTooltip'),
+    },
+])
+
+const tableModeOptions = computed<ToggleOption[]>(() => [
+    {
+        value: 'structured',
+        label: t('lobby.structured'),
+        description: t('lobby.structuredDescription'),
+        tooltip: t('lobby.structuredTooltip'),
+    },
+    {
+        value: 'free',
+        label: t('lobby.freeFormTable'),
+        description: t('lobby.freeFormDescription'),
+        tooltip: t('lobby.freeFormTooltip'),
+    },
+])
+
 // The structured / free table toggle is a string switch backed by the isFreeTable boolean.
 const tableMode = computed({
     get: () => (isFreeTable.value ? 'free' : 'structured'),
@@ -576,11 +599,7 @@ async function startConnectIntoGame(gameRoom?: any) {
     try {
         await connectIntoGame(gameRoom)
     } catch (error) {
-        let message = 'Failed to reconnect to the game'
-        if (error instanceof Error) {
-            message = `${message}: ${error.message}`
-        }
-        bus.alertError(message)
+        bus.alertError(tWithError('lobby.reconnectError', error))
         if (!(error instanceof NotInAGameRoom)) {
             logging.captureException(error)
         }

@@ -1,6 +1,7 @@
 import { AvailabilitySlot, SlotRecurrence } from '@/shared/types/availability.ts'
 import { getTranslations, localeFor } from '@/shared/availability/shareLabel.mjs'
 import { nextOccurrenceStartUtc } from '@/shared/availability/recurrence.mjs'
+import { currentLanguage, t } from '@/client/i18n/index.ts'
 
 // Local-calendar helpers for the availability screen : building the displayed week grid,
 // and turning a slot into a human-readable label. Slots themselves store wall-clock times
@@ -13,16 +14,11 @@ export const DEFAULT_SLOT_DURATION_HOURS = 2
 
 // Weekday index used across the feature : 0 = Monday .. 6 = Sunday ( JavaScript's
 // getDay()/getUTCDay() use 0 = Sunday, hence the +6 % 7 shift ).
-export const WEEKDAY_NAMES = [
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-    'Sunday',
-]
-export const WEEKDAY_SHORT_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+export function weekdayNames(): string[] {
+    const format = new Intl.DateTimeFormat(currentLanguage(), { weekday: 'long' })
+    // 2024-01-01 is a Monday
+    return Array.from({ length: 7 }, (_, day) => format.format(new Date(2024, 0, 1 + day)))
+}
 
 function capitalize(text: string): string {
     return text.charAt(0).toUpperCase() + text.slice(1)
@@ -66,7 +62,7 @@ export function cellMidEpoch(weekStart: Date, weekday: number, hour: number): nu
 
 // A short, locale-aware column header : weekday + day + month ( e.g. "Mon 15 Sep" ).
 export function formatColumnDate(date: Date): string {
-    return new Intl.DateTimeFormat(undefined, {
+    return new Intl.DateTimeFormat(currentLanguage(), {
         weekday: 'short',
         day: 'numeric',
         month: 'short',
@@ -109,7 +105,7 @@ function formatHourRange(startHour: number, durationHours: number): string {
     const endHour = (startHour + durationHours) % 24
     const start = startHour.toString().padStart(2, '0')
     const end = endHour.toString().padStart(2, '0')
-    const nextDay = startHour + durationHours >= 24 ? ' (+1d)' : ''
+    const nextDay = startHour + durationHours >= 24 ? ` ${t('availability.nextDayMarker')}` : ''
     return `${start}:00 - ${end}:00${nextDay}`
 }
 
@@ -159,7 +155,7 @@ export function formatSlotLabel(slot: AvailabilitySlot, languageCode: string): s
 // upcoming date.
 export function formatNextOccurrenceLabel(slot: AvailabilitySlot): string {
     const start = new Date(nextOccurrenceStartUtc(slot, Date.now()))
-    const date = new Intl.DateTimeFormat(undefined, {
+    const date = new Intl.DateTimeFormat(currentLanguage(), {
         weekday: 'short',
         day: 'numeric',
         month: 'short',

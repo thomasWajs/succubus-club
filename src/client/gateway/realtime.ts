@@ -1,3 +1,4 @@
+import { t } from '@/client/i18n/index.ts'
 import { ArrayQueue, LinearBackoff, Websocket, WebsocketBuilder } from 'websocket-ts'
 import Ably, { InboundMessage, RealtimeChannel } from 'ably'
 import Objects from 'ably/objects'
@@ -123,7 +124,7 @@ export class ScsClient {
         } catch (e) {
             const bus = useBusStore()
             logging.captureException(e)
-            bus.alertWarning('Experiencing connection issues')
+            bus.alertWarning(t('alerts.connectionIssues'))
         }
     }
 
@@ -230,9 +231,7 @@ export async function ablySubscribe<T>(
             await messageHandler(message.data as T)
         } catch (e) {
             if (e instanceof NotInAGameRoom) {
-                useBusStore().alertError(
-                    "Oops, looks like you've been disconnected. Refresh the page to reconnect.",
-                )
+                useBusStore().alertError(t('alerts.disconnected'))
             } else {
                 logging.captureException(e)
             }
@@ -257,7 +256,7 @@ export async function ablyPublish(
     } catch (e) {
         const bus = useBusStore()
         logging.captureException(e)
-        bus.alertWarning('Experiencing connection issues')
+        bus.alertWarning(t('alerts.connectionIssues'))
     }
 }
 

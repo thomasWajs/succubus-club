@@ -1,10 +1,7 @@
+import { t } from '@/client/i18n/index.ts'
+import { minionActionName } from '@/client/i18n/gameTerms.ts'
 import { CardMovement, gameMutations } from '@/shared/state/gameMutations.ts'
-import {
-    GameType,
-    MinionAction,
-    MinionActionNames,
-    MinionActionType,
-} from '@/shared/types/state.ts'
+import { GameType, MinionAction, MinionActionType } from '@/shared/types/state.ts'
 import { Player } from '@/shared/model/Player.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { useBusStore, useGameBusStore } from '@/client/store/bus.ts'
@@ -301,7 +298,10 @@ export function validateTargetDeclaration(target: Card | Player) {
                 resetDeclaration()
             } else {
                 useBusStore().alertWarning(
-                    `Invalid target for action ${MinionActionNames[gameBus.actionDeclaration.type]} : ${selfSecureName(target)}`,
+                    t('alerts.invalidTarget', {
+                        action: minionActionName(gameBus.actionDeclaration.type),
+                        target: selfSecureName(target),
+                    }),
                 )
             }
             return
@@ -343,7 +343,7 @@ export function validateActionCardDeclaration(card: Card) {
     }
 
     if (!gameBus.actionDeclaration.validActionCards.includes(card)) {
-        useBusStore().alertWarning(`Invalid action card : ${card.name}`)
+        useBusStore().alertWarning(t('alerts.invalidActionCard', { card: card.displayName }))
         return
     }
 

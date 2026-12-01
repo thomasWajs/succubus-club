@@ -1,6 +1,7 @@
 import { LogEntry } from '@/shared/types/history.ts'
 import { GameMutationId } from '@/shared/state/gameMutations.ts'
-import { continuesLogGroup } from '@/shared/state/history/logEntries.ts'
+import { continuesLogGroup, signedAmount } from '@/shared/state/history/logEntries.ts'
+import type { Message, MessageId, MessageParams } from '@/shared/i18n/message.ts'
 import { TurnSequence } from '@/shared/const/model.ts'
 import { PlayerOid } from '@/shared/types/model.ts'
 import { AMOUNT_LOG_PLACEHOLDER, COUNT_LOG_PLACEHOLDER } from '@/shared/const/game.ts'
@@ -112,28 +113,64 @@ export function reuseLogRows(previousRows: LogRow[] | undefined, rows: LogRow[])
     })
 }
 
-// The text of the entries of a line ( a single one too ), before its card and refs are rendered
-export function groupLineText(entries: LogEntry[]): string {
+// What a line says, before its card and refs are rendered : a message to translate, or the English
+// text of an entry saved by an earlier version
+export type LineText = { message: Message } | { text: string }
+
+function entryLineText(entry: LogEntry): LineText {
+    return entry.message ? { message: entry.message } : { text: entry.text }
+}
+
+// The line of a toggle going back where it started : "Lock and unlock <card>"
+const TOGGLE_BACK_IDS: Partial<Record<MessageId, MessageId>> = {
+    'log.lock': 'log.lockAndUnlock',
+    'log.unlock': 'log.unlockAndLock',
+}
+
+// What the entries of a line say ( a single one too )
+export function groupLineText(entries: LogEntry[]): LineText {
     const first = entries[0]
     const last = entries[entries.length - 1]
     const total = groupTotal(entries)
     if (last.group?.isToggle) {
-        return entries.length > 1 && total === 0 ?
-                toggleGroupText(first.text, last.text)
-            :   last.text
+        if (entries.length > 1 && total === 0) {
+            const backId = first.message && TOGGLE_BACK_IDS[first.message.id]
+            if (first.message && backId) {
+                return { message: { id: backId, params: first.message.params } }
+            }
+            if (!first.message && !last.message) {
+                return { text: toggleGroupText(first.text, last.text) }
+            }
+        }
+        return entryLineText(last)
     }
-    return groupText(groupTextEntry(entries).text, total)
+    const textEntry = groupTextEntry(entries)
+    return textEntry.message ?
+            { message: groupMessage(textEntry.message, total) }
+        :   { text: groupText(textEntry.text, total) }
 }
 
-// The text of a group, its amount filled with the total : signed ( "±0" when the changes cancel
-// out ), or its size ( "Retro 2" )
+// The message of a group, its amount replaced with the total : signed ( "±0" when the changes
+// cancel out ), or its size ( "Retro 2" )
+function groupMessage(message: Message, total: number): Message {
+    const params = message.params
+    if (!params) {
+        return message
+    }
+    const overrides: MessageParams = {}
+    if ('amount' in params) {
+        overrides.amount = signedAmount(total)
+    }
+    if ('count' in params) {
+        overrides.count = Math.abs(total)
+    }
+    return { id: message.id, params: { ...params, ...overrides } }
+}
+
+// The text of a group saved by an earlier version, its amount filled with the total
 function groupText(text: string, total: number): string {
-    const signed =
-        total === 0 ? '±0'
-        : total > 0 ? `+${total}`
-        : `${total}`
     return text
-        .replace(AMOUNT_LOG_PLACEHOLDER, signed)
+        .replace(AMOUNT_LOG_PLACEHOLDER, signedAmount(total))
         .replace(COUNT_LOG_PLACEHOLDER, `${Math.abs(total)}`)
 }
 
@@ -169,8 +206,10 @@ function toggleGroupText(first: string, last: string): string {
 
 // The text has the place of the amount, to be filled with the total. A toggle needs none
 function hasGroupAmount(entry: LogEntry): boolean {
+    const params = entry.message?.params
     return (
         entry.group?.isToggle === true ||
+        (params !== undefined && ('amount' in params || 'count' in params)) ||
         entry.text.includes(AMOUNT_LOG_PLACEHOLDER) ||
         entry.text.includes(COUNT_LOG_PLACEHOLDER)
     )

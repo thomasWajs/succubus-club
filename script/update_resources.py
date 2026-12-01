@@ -1,10 +1,13 @@
 import json
 import os
+import sys
 
 from script.const import RESOURCES_DIR, PRECON_FILE_NAME, ASSETS_DIR, SETS_AND_PRECONS_FILE_NAME, \
-    PRECON_SPECIAL_SET_KEYS, PRECON_MIN_LIBRARY_SIZE, PRECON_MAX_LIBRARY_SIZE, PRECON_MIN_CRYPT_SIZE
+    PRECON_SPECIAL_SET_KEYS, PRECON_MIN_LIBRARY_SIZE, PRECON_MAX_LIBRARY_SIZE, PRECON_MIN_CRYPT_SIZE, \
+    CARD_LANGUAGES, language_cardbase_files, language_images_dir, cards_image_download_url, \
+    cards_image_api_url
 from script.download_vdb_resources import download_vdb_resource_files, download_vdb_missing_images
-from script.generate_resource_files import generate_resource_files
+from script.generate_resource_files import generate_resource_files, generate_language_files
 
 
 def is_legal_precon(deck):
@@ -63,13 +66,35 @@ def move_resource_files():
     print("Resource files moved")
 
 
+def update_language_resources(language):
+    """The cards of a language : VDB's texts and images, then our files built from them.
+    Needs the English files to be generated ( the atlases and the cardbase are its base )."""
+    print(f"Updating the cards of {language}...")
+    download_vdb_resource_files(language_cardbase_files(language))
+    vdb = CARD_LANGUAGES[language]["vdb"]
+    download_vdb_missing_images(
+        language_images_dir(language),
+        cards_image_download_url(vdb),
+        cards_image_api_url(vdb),
+    )
+    generate_language_files(language)
+
+
 if __name__ == "__main__":
-    download_vdb_resource_files()
+    # `--languages` updates only the cards of the other languages, from the English files
+    # already generated, which is what to run after adding a language
+    languages_only = "--languages" in sys.argv
 
-    download_vdb_missing_images()
+    if not languages_only:
+        download_vdb_resource_files()
 
-    generate_resource_files()
+        download_vdb_missing_images()
 
-    filter_precon_file()
+        generate_resource_files()
 
-    move_resource_files()
+        filter_precon_file()
+
+        move_resource_files()
+
+    for card_language in CARD_LANGUAGES:
+        update_language_resources(card_language)

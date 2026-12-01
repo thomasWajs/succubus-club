@@ -5,7 +5,7 @@ import {
     DEFAULT_CHAT_AUTHOR_COLOR_RGBA,
     getActionLineFold,
     secureLogDetails,
-    secureLogRefs,
+    secureMessageRefs,
 } from '@/shared/state/history/logEntries.ts'
 import {
     deserializeHistory,
@@ -62,9 +62,9 @@ export class HistoryStore {
         this.gameMutations.push(mutation)
 
         const gameState = gameMutation.gameState
-        const unsecuredText = gameMutation.formatForLog()
-        if (unsecuredText) {
-            const text = secureLogRefs(unsecuredText, gameState)
+        const unsecuredMessage = gameMutation.formatForLog()
+        if (unsecuredMessage) {
+            const message = secureMessageRefs(unsecuredMessage, gameState)
             let resolvesConflict: boolean | undefined
             let { authorName, authorColorRgba } = authorFromPlayer(gameMutation.author)
 
@@ -80,7 +80,8 @@ export class HistoryStore {
             }
 
             let logEntry: LogEntry = {
-                text,
+                text: '',
+                message,
                 timestamp: gameMutation.timestamp,
                 authorName,
                 authorColorRgba,

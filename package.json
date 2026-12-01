@@ -39,6 +39,7 @@
         "lint:check": "eslint .",
         "lint:fix": "eslint . --fix",
         "log:check": "tsx --tsconfig tsconfig.json script/checkLogRows.ts",
+        "i18n:check": "tsx --tsconfig tsconfig.json script/checkI18n.ts",
         "format:check": "prettier --check .",
         "format:fix": "prettier --write .",
         "server:dev": "cd src/server && npm run dev",

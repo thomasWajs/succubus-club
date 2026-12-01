@@ -1,6 +1,7 @@
 import { Player } from '@/shared/model/Player.ts'
 import { Card } from '@/shared/model/Card.ts'
 import { CARD_LOG_PLACEHOLDER } from '@/shared/const/game.ts'
+import { msg } from '@/shared/i18n/message.ts'
 import { Invalid, MinionActionType, TargetDeclaration, VALID } from '@/shared/types/state.ts'
 import { MutationSyncMode, VersioningId, VersioningTarget } from '@/shared/types/multiplayer.ts'
 import { useTimer } from '@/shared/state/useTimer.ts'
@@ -46,11 +47,13 @@ export class AddTargetDeclaration extends GameMutation<TargetDeclarationParams> 
     }
 
     formatForLog() {
-        if (this.params.target instanceof Card) {
-            return `Declare target ${CARD_LOG_PLACEHOLDER} for ${logCard(this.params.origin)}`
-        } else {
-            return `Declare target ${logPlayer(this.params.target)} for ${logCard(this.params.origin)}`
-        }
+        return msg('log.declareTarget', {
+            target:
+                this.params.target instanceof Card ?
+                    CARD_LOG_PLACEHOLDER
+                :   logPlayer(this.params.target),
+            origin: logCard(this.params.origin),
+        })
     }
 
     // The arrow of the target of the action in progress : the declaration already names it
@@ -95,7 +98,7 @@ export class RemoveTargetDeclaration extends GameMutation<TargetDeclarationParam
     }
 
     formatForLog() {
-        return `Remove target ${CARD_LOG_PLACEHOLDER}`
+        return msg('log.removeTarget', { card: CARD_LOG_PLACEHOLDER })
     }
 
     getCancelMutation(): AnyGameMutation {
@@ -119,7 +122,9 @@ export class ChangeTargetDeclaration extends GameMutation<TargetDeclarationsPara
     }
 
     formatForLog() {
-        return this.params.targetDeclarations.length == 0 ? 'Clear targets' : 'Set targets'
+        return msg(
+            this.params.targetDeclarations.length == 0 ? 'log.clearTargets' : 'log.setTargets',
+        )
     }
 
     getCancelMutation(): AnyGameMutation {
@@ -200,13 +205,13 @@ export class StartTimer extends GameMutation<TimerParams> {
     }
 
     formatForLog() {
-        return `Start timer`
+        return msg('log.startTimer')
     }
 
     formatLogDetails() {
         const timer = useTimer(this.gameId)
         const remainingTime = timer.getRemainingTimeAt(this.params.date.getTime())
-        return [{ label: 'left', value: timer.formatTime(remainingTime) }]
+        return [{ label: msg('log.detail.left'), value: timer.formatTime(remainingTime) }]
     }
 
     getCancelMutation(): AnyGameMutation {
@@ -230,13 +235,13 @@ export class PauseTimer extends GameMutation<TimerParams> {
     }
 
     formatForLog() {
-        return `Pause timer`
+        return msg('log.pauseTimer')
     }
 
     formatLogDetails() {
         const timer = useTimer(this.gameId)
         const remainingTime = timer.getRemainingTimeAt(this.params.date.getTime())
-        return [{ label: 'left', value: timer.formatTime(remainingTime) }]
+        return [{ label: msg('log.detail.left'), value: timer.formatTime(remainingTime) }]
     }
 
     getCancelMutation(): AnyGameMutation {
@@ -257,7 +262,7 @@ export class PingCard extends CardMutation {
 
     getValidity() {
         // Can apply only to cards in play
-        return this.params.card.isIn.play ? VALID : Invalid('Cannot ping cards out of play')
+        return this.params.card.isIn.play ? VALID : Invalid('validity.pingOutOfPlay')
     }
 
     protected updateGameState() {

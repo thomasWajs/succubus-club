@@ -1,4 +1,5 @@
 import { Card } from '@/shared/model/Card.ts'
+import { type Message, msg } from '@/shared/i18n/message.ts'
 import { Player } from '@/shared/model/Player.ts'
 import { CardRegionVisibility } from '@/shared/const/model.ts'
 import {
@@ -82,6 +83,15 @@ export function getPlayerVision(card: Card): PlayerVision {
             ]),
         ),
     }
+}
+
+/** Same as {@link secureName}, as a parameter of a message : a hidden card is a message */
+export function secureNameParam(target: Card | Player, viewer?: Player): string | Message {
+    if (target instanceof Card) {
+        const visible = viewer ? canSeeOrPeek(viewer, target) : anyoneCanSee(target)
+        return visible ? target.name : msg('common.hiddenCard')
+    }
+    return target.name
 }
 
 export function secureName(target: Card | Player, viewer?: Player) {

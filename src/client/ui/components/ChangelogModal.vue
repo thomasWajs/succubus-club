@@ -4,8 +4,10 @@
         class="changelog-modal"
     >
         <div class="modal-content">
-            <h2>What's New in v{{ latestChangelog.version }}</h2>
-            <p class="release-date">Released on {{ latestChangelog.date }}</p>
+            <h2>{{ t('changelog.title', { version: latestChangelog.version }) }}</h2>
+            <p class="release-date">
+                {{ t('changelog.released', { date: latestChangelog.date }) }}
+            </p>
 
             <div class="changelog-content">
                 <div
@@ -17,7 +19,9 @@
                         :key="'feature-' + index"
                         class="changelog-item"
                     >
-                        <span class="changelog-type changelog-type-feature">Feature</span>
+                        <span class="changelog-type changelog-type-feature">{{
+                            t('changelog.feature')
+                        }}</span>
                         <span class="changelog-text">{{ feature }}</span>
                     </div>
                 </div>
@@ -31,7 +35,9 @@
                         :key="'bugfix-' + index"
                         class="changelog-item"
                     >
-                        <span class="changelog-type changelog-type-bugfix">Bugfix</span>
+                        <span class="changelog-type changelog-type-bugfix">{{
+                            t('changelog.bugfix')
+                        }}</span>
                         <span class="changelog-text">{{ bugfix }}</span>
                     </div>
                 </div>
@@ -44,13 +50,13 @@
                     rel="noopener noreferrer"
                     class="changelog-link"
                 >
-                    Full changelog at GitHub →
+                    {{ t('changelog.full') }}
                 </a>
                 <button
                     class="close-button"
                     @click="closeModal"
                 >
-                    Got it!
+                    {{ t('changelog.gotIt') }}
                 </button>
             </div>
         </div>
@@ -59,6 +65,7 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { t } from '@/client/i18n/index.ts'
 import { latestChangelog } from '@/client/changelog.ts'
 
 const dialogRef = ref<HTMLDialogElement | null>(null)

@@ -5,6 +5,7 @@ import { GameState } from '@/shared/state/gameState.ts'
 import { getPlayerVision } from '@/shared/state/cards/cardVisibility.ts'
 import { cardLogRef, LOG_REF_REGEX, REVEALED_CARD_LOG_REF_REGEX } from '@/shared/const/game.ts'
 import { getAuthorColorRgba } from '@/shared/colors.ts'
+import type { Message, MessageParams } from '@/shared/i18n/message.ts'
 
 // Helpers building and reading the log entries of the history
 
@@ -16,6 +17,15 @@ export const authorFromPlayer = (player: Player) => ({
     authorName: player.name,
     authorColorRgba: getAuthorColorRgba(player.rgbaColor),
 })
+
+// A change of amount, signed : "+3", "-2", "±0" when changes cancel out
+export function signedAmount(amount: number): string {
+    return (
+        amount === 0 ? '±0'
+        : amount > 0 ? `+${amount}`
+        : `${amount}`
+    )
+}
 
 /**
  * Whether a log entry continues the group of the entry right above it : the same counter,
@@ -77,8 +87,29 @@ export function secureLogRefs(text: string, gameState: GameState): string {
         .replace(REVEALED_CARD_LOG_REF_REGEX, (_whole, oid: string) => cardLogRef(oid))
 }
 
+// The same for the references in the parameters of a message, nested messages included
+export function secureMessageRefs(message: Message, gameState: GameState): Message {
+    if (!message.params) {
+        return message
+    }
+    const params: MessageParams = {}
+    for (const [name, param] of Object.entries(message.params)) {
+        params[name] =
+            typeof param === 'string' ? secureLogRefs(param, gameState)
+            : typeof param === 'object' ? secureMessageRefs(param, gameState)
+            : param
+    }
+    return { id: message.id, params }
+}
+
 export function secureLogDetails(details: LogDetail[] | null, gameState: GameState) {
-    return details?.map(detail => ({ ...detail, value: secureLogRefs(detail.value, gameState) }))
+    return details?.map(detail => ({
+        ...detail,
+        value:
+            typeof detail.value === 'string' ?
+                secureLogRefs(detail.value, gameState)
+            :   secureMessageRefs(detail.value, gameState),
+    }))
 }
 
 /**

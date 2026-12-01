@@ -4,13 +4,26 @@
         class="action-drop-tooltip"
         :style="style"
     >
-        {{ content.verb }} <strong>{{ content.cardName }}</strong> with
-        <strong>{{ content.minionName }}</strong>
+        <I18nT
+            keypath="actionDropTooltip.text"
+            scope="global"
+            tag="span"
+        >
+            <template #verb>{{ content.verb }}</template>
+            <template #card
+                ><strong>{{ content.cardName }}</strong></template
+            >
+            <template #minion
+                ><strong>{{ content.minionName }}</strong></template
+            >
+        </I18nT>
     </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { I18nT } from 'vue-i18n'
+import { cardActionVerb } from '@/client/i18n/gameTerms.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { LibraryCard } from '@/shared/model/Card.ts'
 import { getCardRectangle, getScreenPoint, getScreenScale } from '@/client/game/utils.ts'
@@ -26,9 +39,9 @@ const content = computed(() => {
     return {
         // Action cards have a dedicated verb ; modifiers and reactions, which
         // are just played onto the minion, fall back to a generic "Plays".
-        verb: card.actionVerb ?? 'Plays',
-        cardName: card.name,
-        minionName: minion.name,
+        verb: cardActionVerb(card),
+        cardName: card.displayName,
+        minionName: minion.displayName,
     }
 })
 

@@ -4,17 +4,21 @@
         @close="bus.isDeckPanelOpen = false"
         @open="onOpen"
     >
-        <template #title>Deck Selection</template>
+        <template #title>{{ t('deckPanel.title') }}</template>
 
         <div class="deck-panel-content">
             <div class="current-deck">
-                <span class="current-deck-label">Currently&nbsp;:&nbsp;</span>
+                <span class="current-deck-label">{{ t('deckPanel.currently') }}&nbsp;:&nbsp;</span>
                 <span
                     class="current-deck-name"
                     :class="{ loading: isLoading, clickable: core.selfDeck }"
                     @click="viewDeck(core.selfDeck as DbDeck)"
                 >
-                    {{ isLoading ? 'Loading...' : (core.selfDeck?.name ?? 'None') }}
+                    {{
+                        isLoading ?
+                            t('deckPanel.loading')
+                        :   (core.selfDeck?.name ?? t('deckPanel.none'))
+                    }}
                 </span>
             </div>
 
@@ -39,7 +43,7 @@
                         :class="['tab-btn', { active: activeTab === tab.id }]"
                         @click="activeTab = tab.id"
                     >
-                        {{ tab.title }}
+                        {{ t(tab.titleId) }}
                     </button>
                 </div>
             </div>
@@ -55,7 +59,7 @@
                             v-if="deckHistory.length === 0"
                             class="no-items-message"
                         >
-                            No deck history available.
+                            {{ t('deckPanel.noHistory') }}
                         </div>
 
                         <div
@@ -86,36 +90,36 @@
                                 <button
                                     v-if="isUrlDeck(deck.source)"
                                     class="action-btn refresh-btn"
-                                    title="Re-fetch this deck from its source URL"
+                                    :title="t('deckPanel.refreshTitle')"
                                     @click="refreshFromHistory(deck as DbDeck)"
                                 >
-                                    Refresh
+                                    {{ t('deckPanel.refresh') }}
                                 </button>
                                 <button
                                     v-if="editingDeckId === deck.id"
                                     class="action-btn ok-btn"
                                     @click="saveEdit(deck as DbDeck)"
                                 >
-                                    OK
+                                    {{ t('deckPanel.ok') }}
                                 </button>
                                 <button
                                     v-else
                                     class="action-btn edit-btn"
                                     @click="startEdit(deck as DbDeck)"
                                 >
-                                    Edit name
+                                    {{ t('deckPanel.editName') }}
                                 </button>
                                 <button
                                     class="action-btn load-btn"
                                     @click="loadFromHistory(deck as DbDeck)"
                                 >
-                                    Load
+                                    {{ t('deckPanel.load') }}
                                 </button>
                                 <button
                                     class="action-btn remove-btn"
                                     @click="removeFromHistory(deck as DbDeck)"
                                 >
-                                    Remove
+                                    {{ t('deckPanel.remove') }}
                                 </button>
                             </div>
                         </div>
@@ -131,14 +135,16 @@
                         v-if="isLoading"
                         class="loading-message"
                     >
-                        Loading from VDB...
+                        {{ t('deckPanel.loadingFrom', { source: 'VDB' }) }}
                     </div>
                     <div
                         v-else
                         class="import-form"
                     >
                         <div class="input-group">
-                            <label class="input-label">VDB URL:</label>
+                            <label class="input-label">{{
+                                t('deckPanel.url', { source: 'VDB' })
+                            }}</label>
                             <input
                                 v-model="vdbDeckUrl"
                                 class="input-field"
@@ -149,7 +155,7 @@
                             class="action-btn primary"
                             @click="loadFromVdb"
                         >
-                            Load from VDB
+                            {{ t('deckPanel.loadFrom', { source: 'VDB' }) }}
                         </button>
                     </div>
                 </div>
@@ -163,14 +169,16 @@
                         v-if="isLoading"
                         class="loading-message"
                     >
-                        Loading from VTES Decks...
+                        {{ t('deckPanel.loadingFrom', { source: 'VTES Decks' }) }}
                     </div>
                     <div
                         v-else
                         class="import-form"
                     >
                         <div class="input-group">
-                            <label class="input-label">VTES Decks URL:</label>
+                            <label class="input-label">{{
+                                t('deckPanel.url', { source: 'VTES Decks' })
+                            }}</label>
                             <input
                                 v-model="vtesdecksDeckUrl"
                                 class="input-field"
@@ -181,7 +189,7 @@
                             class="action-btn primary"
                             @click="loadFromVtesdecks"
                         >
-                            Load from VTES Decks
+                            {{ t('deckPanel.loadFrom', { source: 'VTES Decks' }) }}
                         </button>
                     </div>
                 </div>
@@ -195,14 +203,16 @@
                         v-if="isLoading"
                         class="loading-message"
                     >
-                        Loading from Amaranth...
+                        {{ t('deckPanel.loadingFrom', { source: 'Amaranth' }) }}
                     </div>
                     <div
                         v-else
                         class="import-form"
                     >
                         <div class="input-group">
-                            <label class="input-label">Amaranth URL:</label>
+                            <label class="input-label">{{
+                                t('deckPanel.url', { source: 'Amaranth' })
+                            }}</label>
                             <input
                                 v-model="amaranthDeckUrl"
                                 class="input-field"
@@ -213,7 +223,7 @@
                             class="action-btn primary"
                             @click="loadFromAmaranth"
                         >
-                            Load from Amaranth
+                            {{ t('deckPanel.loadFrom', { source: 'Amaranth' }) }}
                         </button>
                     </div>
                 </div>
@@ -227,25 +237,25 @@
                         v-if="isLoading"
                         class="loading-message"
                     >
-                        Loading from text...
+                        {{ t('deckPanel.loadingFromText') }}
                     </div>
                     <div
                         v-else
                         class="import-form"
                     >
                         <div class="input-group">
-                            <label class="input-label">Deck List:</label>
+                            <label class="input-label">{{ t('deckPanel.deckList') }}</label>
                             <textarea
                                 v-model="deckText"
                                 class="text-input-area"
-                                placeholder="Paste your deck list here..."
+                                :placeholder="t('deckPanel.pasteDeckList')"
                             />
                         </div>
                         <button
                             class="action-btn primary"
                             @click="loadFromText"
                         >
-                            Load from Text
+                            {{ t('deckPanel.loadFromText') }}
                         </button>
                     </div>
                 </div>
@@ -259,7 +269,7 @@
                         v-if="isLoading"
                         class="loading-message"
                     >
-                        Loading preconstructed decks...
+                        {{ t('deckPanel.loadingPrecons') }}
                     </div>
                     <div
                         v-else
@@ -304,12 +314,19 @@
                     class="tab-content"
                 >
                     <div class="success-panel">
-                        <h3 class="success-title">Deck Loaded Successfully!</h3>
-                        <div class="success-message">
-                            Your deck
-                            <strong>{{ core.selfDeck?.name ?? 'Unnamed Deck' }}</strong> has been
-                            loaded and is ready to use.
-                        </div>
+                        <h3 class="success-title">{{ t('deckPanel.loaded') }}</h3>
+                        <I18nT
+                            keypath="deckPanel.loadedMessage"
+                            scope="global"
+                            tag="div"
+                            class="success-message"
+                        >
+                            <template #name>
+                                <strong>{{
+                                    core.selfDeck?.name ?? t('deckPanel.unnamedDeck')
+                                }}</strong>
+                            </template>
+                        </I18nT>
 
                         <div
                             v-if="deckWarnings.length"
@@ -320,13 +337,13 @@
                                 class="alert-icon"
                             />
                             <div class="alert-text">
-                                <div>Validation warnings:</div>
+                                <div>{{ t('deckPanel.validationWarnings') }}</div>
                                 <ul class="warnings-list">
                                     <li
                                         v-for="(w, i) in deckWarnings"
                                         :key="i"
                                     >
-                                        {{ w }}
+                                        {{ translate(w) }}
                                     </li>
                                 </ul>
                             </div>
@@ -337,19 +354,19 @@
                             v-if="!core.selfDeck?.name"
                             class="deck-name-section"
                         >
-                            <label class="input-label">Give your deck a name:</label>
+                            <label class="input-label">{{ t('deckPanel.giveName') }}</label>
                             <div class="deck-name-input-group">
                                 <input
                                     v-model="successDeckName"
                                     class="input-field"
-                                    placeholder="Enter deck name..."
+                                    :placeholder="t('deckPanel.enterDeckName')"
                                     @keyup.enter="saveDeckName"
                                 />
                                 <button
                                     class="action-btn save-name-btn"
                                     @click="saveDeckName"
                                 >
-                                    Save
+                                    {{ t('availability.form.save') }}
                                 </button>
                             </div>
                         </div>
@@ -359,14 +376,14 @@
                                 class="action-btn success-close-btn"
                                 @click="viewDeck(core.selfDeck as DbDeck)"
                             >
-                                Look Deck Content
+                                {{ t('deckPanel.lookContent') }}
                             </button>
 
                             <button
                                 class="action-btn success-close-btn"
                                 @click="bus.isDeckPanelOpen = false"
                             >
-                                Close Panel
+                                {{ t('deckPanel.closePanel') }}
                             </button>
                         </div>
                     </div>
@@ -395,6 +412,9 @@ import { useCoreStore } from '@/client/store/core.ts'
 import { db, DbDeck, DeckSource } from '@/client/gateway/db.ts'
 import { gameResources } from '@/shared/registries.ts'
 import { DeckList } from '@/shared/types/gateway.ts'
+import { I18nT } from 'vue-i18n'
+import { t, tWithError, translate } from '@/client/i18n/index.ts'
+import type { MessageId } from '@/shared/i18n/message.ts'
 
 const core = useCoreStore()
 const bus = useBusStore()
@@ -420,13 +440,13 @@ function onOpen() {
     bus.deckPanelInitialTab = 'history'
 }
 
-const tabs = [
-    { id: 'history', title: 'History' },
-    { id: 'vdb-import', title: 'VDB Import' },
-    { id: 'vtesdecks-import', title: 'VTES Decks Import' },
-    { id: 'amaranth-import', title: 'Amaranth Import' },
-    { id: 'text', title: 'Text Import' },
-    { id: 'preconstructed', title: 'Preconstructed' },
+const tabs: Array<{ id: string; titleId: MessageId }> = [
+    { id: 'history', titleId: 'deckPanel.tabs.history' },
+    { id: 'vdb-import', titleId: 'deckPanel.tabs.vdb' },
+    { id: 'vtesdecks-import', titleId: 'deckPanel.tabs.vtesDecks' },
+    { id: 'amaranth-import', titleId: 'deckPanel.tabs.amaranth' },
+    { id: 'text', titleId: 'deckPanel.tabs.text' },
+    { id: 'preconstructed', titleId: 'deckPanel.tabs.preconstructed' },
 ]
 
 const SUCCESS_TAB = 'success'
@@ -447,8 +467,8 @@ async function loadDeck(loader: () => Promise<void>) {
         // Display the error message to the user
         errorMessage.value =
             error instanceof Error ?
-                `Loading error : ${error.message}`
-            :   'An unknown error occurred while loading the deck'
+                tWithError('deckPanel.loadingError', error)
+            :   t('deckPanel.unknownError')
         return
     }
 

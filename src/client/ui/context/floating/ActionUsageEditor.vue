@@ -10,7 +10,7 @@
         @click.stop
         @wheel.stop
     >
-        <div class="usage-title">{{ actions.getName(gameState.action.minionAction) }}</div>
+        <div class="usage-title">{{ actionTitle }}</div>
 
         <div class="usage-divider" />
 
@@ -85,7 +85,7 @@
                 class="usage-target-button"
                 @click="declareTarget"
             >
-                Declare target
+                {{ t('commands.declareTarget') }}
             </div>
         </template>
 
@@ -98,7 +98,7 @@
                 class="usage-end-button"
                 @click="gameMutations.ACTION_endAction.actSelf({})"
             >
-                End action
+                {{ t('actionInfos.endAction') }}
             </div>
         </template>
     </div>
@@ -118,11 +118,24 @@ import { startTargetDeclaration } from '@/client/game/declaration.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import DisciplineIcon from '@/client/ui/components/DisciplineIcon.vue'
 import * as actions from '@/shared/state/gameplay/minionActions.ts'
+import { t } from '@/client/i18n/index.ts'
+import { minionActionName } from '@/client/i18n/gameTerms.ts'
 
 const gameBus = useGameBusStore()
 const gameState = useGameStateStore()
 const players = usePlayersStore()
 const { usageEditorEnabled } = useUIFeatures()
+
+// An action card keeps its name, any other action reads in the language of the interface
+const actionTitle = computed(() => {
+    const minionAction = gameState.action?.minionAction
+    if (!minionAction) {
+        return ''
+    }
+    return minionAction.type == MinionActionType.ActionCardFromHand ?
+            minionAction.card.displayName
+        :   minionActionName(minionAction.type)
+})
 
 function useKey(use: DisciplineUse): string {
     return `${use.discipline}:${use.level}`

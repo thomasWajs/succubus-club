@@ -4,24 +4,21 @@
         class="welcome-modal"
     >
         <div class="modal-content">
-            <h2>Welcome Kindred !</h2>
-            <p>We're thrilled to have you join our V:TES community.</p>
-            <p>
-                This is your first time here, would you like to learn more about what we offer here
-                at the Succubus Club ?
-            </p>
+            <h2>{{ t('welcomeModal.title') }}</h2>
+            <p>{{ t('welcomeModal.thrilled') }}</p>
+            <p>{{ t('welcomeModal.firstTime') }}</p>
             <div class="modal-buttons">
                 <button
                     class="about-button"
                     @click="goToAbout"
                 >
-                    Learn More
+                    {{ t('welcomeModal.learnMore') }}
                 </button>
                 <button
                     class="close-button"
                     @click="closeModal"
                 >
-                    No Thanks
+                    {{ t('welcomeModal.noThanks') }}
                 </button>
             </div>
         </div>
@@ -33,6 +30,7 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ROUTES } from '@/client/ui/router.ts'
 import { isMobileDevice } from '@/client/game/display.ts'
+import { t } from '@/client/i18n/index.ts'
 
 const router = useRouter()
 const dialogRef = ref<HTMLDialogElement | null>(null)

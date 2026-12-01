@@ -5,7 +5,7 @@
         :closeOnClick="closeOnClick"
     >
         <slot>
-            {{ command.label }}
+            {{ command.label?.() }}
         </slot>
 
         <template #right>

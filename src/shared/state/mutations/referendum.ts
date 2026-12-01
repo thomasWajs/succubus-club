@@ -1,6 +1,9 @@
 import { Player } from '@/shared/model/Player.ts'
 import { Card } from '@/shared/model/Card.ts'
-import { AMOUNT_LOG_PLACEHOLDER, CARD_LOG_PLACEHOLDER } from '@/shared/const/game.ts'
+import { CARD_LOG_PLACEHOLDER } from '@/shared/const/game.ts'
+import { type Message, msg } from '@/shared/i18n/message.ts'
+import { signedAmount } from '@/shared/state/history/logEntries.ts'
+import { logActionName } from '@/shared/state/history/mutationLog.ts'
 import {
     Invalid,
     ReferendumState,
@@ -21,10 +24,13 @@ import {
     isBallotVampire,
     tallyVotes,
 } from '@/shared/state/gameplay/referendumState.ts'
-import * as actions from '@/shared/state/gameplay/minionActions.ts'
 import { GameState } from '@/shared/state/gameState.ts'
 import { LogGroup } from '@/shared/types/history.ts'
 import { EmptyParams, GameMutation, GameMutationParams } from '@/shared/state/mutations/base.ts'
+
+function sideMessage(side: VoteSide): Message {
+    return msg(side == VoteSide.InFavour ? 'log.side.inFavour' : 'log.side.against')
+}
 
 /**
  * Referendum
@@ -46,7 +52,7 @@ abstract class ReferendumMutation<
     readonly syncMode = MutationSyncMode.Merge
 
     protected getValidity(gameState: GameState) {
-        return gameState.referendum ? VALID : Invalid('Must be applied during a referendum')
+        return gameState.referendum ? VALID : Invalid('validity.duringReferendum')
     }
 
     // Guarded accessor, so subclasses don't repeat the null check
@@ -75,7 +81,7 @@ export class CallReferendum extends ReferendumMutation<CallReferendumParams> {
     }
 
     protected getValidity(gameState: GameState) {
-        return gameState.referendum ? Invalid('A referendum is already in progress') : VALID
+        return gameState.referendum ? Invalid('validity.referendumInProgress') : VALID
     }
 
     protected updateGameState(gameState: GameState) {
@@ -84,8 +90,8 @@ export class CallReferendum extends ReferendumMutation<CallReferendumParams> {
 
     formatForLog() {
         return this.params.card ?
-                `Call a referendum from ${CARD_LOG_PLACEHOLDER}`
-            :   `Call a referendum`
+                msg('log.referendumCallFrom', { card: CARD_LOG_PLACEHOLDER })
+            :   msg('log.referendumCall')
     }
 }
 
@@ -94,14 +100,17 @@ export class CallReferendum extends ReferendumMutation<CallReferendumParams> {
  */
 
 export class CloseReferendum extends ReferendumMutation<EmptyParams> {
-    declare public previousState: { tally: VoteCount; actionName: string | null }
+    declare public previousState: {
+        tally: VoteCount
+        actionName: Message | string | null
+    }
 
     protected updateGameState(gameState: GameState) {
         // Store for use in formatForLog()
         this.previousState.tally =
             gameState.referendum ? tallyVotes(gameState.referendum) : createVoteCount()
         this.previousState.actionName =
-            gameState.action ? actions.getName(gameState.action.minionAction) : null
+            gameState.action ? logActionName(gameState.action.minionAction) : null
 
         gameState.referendum = null
 
@@ -111,16 +120,15 @@ export class CloseReferendum extends ReferendumMutation<EmptyParams> {
     }
 
     formatForLog() {
-        const ending =
-            this.previousState.actionName ? ` and end ${this.previousState.actionName}` : ''
-        return `Close the referendum${ending}`
+        const action = this.previousState.actionName
+        return action ? msg('log.referendumCloseEnd', { action }) : msg('log.referendumClose')
     }
 
     formatLogDetails() {
         const tally = this.previousState.tally
         return [
-            { label: 'for', value: `${tally[VoteSide.InFavour]}` },
-            { label: 'against', value: `${tally[VoteSide.Against]}` },
+            { label: msg('log.detail.for'), value: `${tally[VoteSide.InFavour]}` },
+            { label: msg('log.detail.against'), value: `${tally[VoteSide.Against]}` },
         ]
     }
 }
@@ -146,7 +154,7 @@ abstract class VampireVoteMutation<
     protected getStrictValidity(): Validity {
         return this.params.vampire.controllerOid == this.author.oid ?
                 VALID
-            :   Invalid(`Players can only vote with their own vampires`)
+            :   Invalid('validity.ownVampireVote')
     }
 
     // A priscus casts into the subreferendum ( ballots ), everyone else into the
@@ -195,14 +203,16 @@ export class CastReferendumVote extends VampireVoteMutation<CastVoteParams> {
         const store = referendum ? this.getVoteStore(referendum) : {}
         const castVote = store[this.params.vampire.oid]
         if (!castVote?.side) {
-            return isBallot ?
-                    `Retract the ballot of ${CARD_LOG_PLACEHOLDER}`
-                :   `Retract the vote of ${CARD_LOG_PLACEHOLDER}`
+            return msg(isBallot ? 'log.retractBallot' : 'log.retractVote', {
+                card: CARD_LOG_PLACEHOLDER,
+            })
         }
-        const side = castVote.side == VoteSide.InFavour ? 'in favour' : 'against'
-        return isBallot ?
-                `${CARD_LOG_PLACEHOLDER} casts ${castVote.amount} ballot(s) ${side} in the subreferendum`
-            :   `${CARD_LOG_PLACEHOLDER} votes ${castVote.amount} ${side}`
+        const side = sideMessage(castVote.side)
+        return msg(isBallot ? 'log.castBallots' : 'log.castVote', {
+            card: CARD_LOG_PLACEHOLDER,
+            count: castVote.amount,
+            side,
+        })
     }
 }
 
@@ -231,8 +241,10 @@ export class ChangeReferendumVotes extends VampireVoteMutation<ChangeVotesParams
     }
 
     formatForLog() {
-        const unit = this.castsBallots ? 'ballot' : 'vote'
-        return `${AMOUNT_LOG_PLACEHOLDER} ${unit} on ${CARD_LOG_PLACEHOLDER}`
+        return msg(this.castsBallots ? 'log.changeBallots' : 'log.changeVotes', {
+            amount: signedAmount(this.params.amount),
+            card: CARD_LOG_PLACEHOLDER,
+        })
     }
 
     // The votes the vampire casts. Never below 0 : from the stored value, not the amount
@@ -242,7 +254,7 @@ export class ChangeReferendumVotes extends VampireVoteMutation<ChangeVotesParams
         const amount = store[this.params.vampire.oid]?.amount ?? 0
         return [
             {
-                label: this.castsBallots ? 'ballots' : 'votes',
+                label: msg(this.castsBallots ? 'log.detail.ballots' : 'log.detail.votes'),
                 from: `${this.previousState.amount ?? 0}`,
                 value: `${amount}`,
             },
@@ -272,9 +284,7 @@ export class ChangePlayerVotes extends ReferendumMutation<ChangePlayerVotesParam
     declare public previousState: { votes: number }
 
     protected getStrictValidity(): Validity {
-        return this.params.player.oid == this.author.oid ?
-                VALID
-            :   Invalid(`Players can only cast their own votes`)
+        return this.params.player.oid == this.author.oid ? VALID : Invalid('validity.ownVotes')
     }
 
     protected updateGameState(gameState: GameState) {
@@ -289,13 +299,12 @@ export class ChangePlayerVotes extends ReferendumMutation<ChangePlayerVotesParam
         }
     }
 
-    private get sideName(): string {
-        return this.params.side == VoteSide.InFavour ? 'in favour' : 'against'
-    }
-
     // The player is the author ( see getStrictValidity )
     formatForLog() {
-        return `${AMOUNT_LOG_PLACEHOLDER} extra vote ${this.sideName}`
+        return msg('log.extraVote', {
+            amount: signedAmount(this.params.amount),
+            side: sideMessage(this.params.side),
+        })
     }
 
     // The extra votes of the player on that side. Never below 0 : from the stored value
@@ -304,7 +313,11 @@ export class ChangePlayerVotes extends ReferendumMutation<ChangePlayerVotesParam
             this.gameState.referendum?.playerVotes[this.params.player.oid]?.[this.params.side] ?? 0
         return [
             {
-                label: `extra ${this.sideName}`,
+                label: msg(
+                    this.params.side == VoteSide.InFavour ?
+                        'log.detail.extraInFavour'
+                    :   'log.detail.extraAgainst',
+                ),
                 from: `${this.previousState.votes ?? 0}`,
                 value: `${votes}`,
             },
@@ -336,7 +349,7 @@ export class StartReferendumLastCall extends ReferendumMutation<LastCallParams> 
     }
 
     formatForLog() {
-        return `Last call for the referendum`
+        return msg('log.lastCall')
     }
 }
 
@@ -346,6 +359,6 @@ export class InterruptReferendumLastCall extends ReferendumMutation<EmptyParams>
     }
 
     formatForLog() {
-        return `Interrupt the last call`
+        return msg('log.lastCallInterrupt')
     }
 }

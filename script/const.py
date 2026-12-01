@@ -40,6 +40,47 @@ DOWNLOAD_DISCIPLINE_IMAGE_URL = DOWNLOAD_BASE_URL + "/frontend/public/images/dis
 # too large for the GitHub API, which answers with an HTTP 500.
 CARDS_IMAGE_API_URL = "https://api.github.com/repos/smeea/vdb/git/trees/master:frontend/public/images/cards/en-EN"
 CARD_IMAGE_EXTENSION = ".avif"
+
+
+def cards_image_download_url(vdb_folder):
+    """Raw url of the card images of a VDB folder ( en-EN, fr-FR... )"""
+    return DOWNLOAD_BASE_URL + "/frontend/public/images/cards/" + vdb_folder
+
+
+def cards_image_api_url(vdb_folder):
+    return "https://api.github.com/repos/smeea/vdb/git/trees/master:frontend/public/images/cards/" + vdb_folder
+
+
+##########
+# Languages
+##########
+
+# The languages of the cards besides English. `vdb` is the VDB folder of the language, `folder`
+# the local folder of its images ( the same as the client's CARD_IMAGE_FOLDERS ). The language
+# code is the one of the interface ( src/client/i18n/languages.ts ), it names the files :
+# cardbase.<code>.json and atlas/<code>/. A language is added here once its cards are wanted.
+CARD_LANGUAGES = {
+    "fr": {"vdb": "fr-FR", "folder": "fr-FR"},
+    "es": {"vdb": "es-ES", "folder": "es-ES"},
+    # The VDB folder is named pt-PT but holds Brazilian Portuguese
+    "pt-BR": {"vdb": "pt-PT", "folder": "pt-BR"},
+}
+
+OUTPUT_LANGUAGE_CARDBASE_PATH = ASSETS_DIR + "/cardbase.{language}.json"
+OUTPUT_LANGUAGE_ATLAS_DIR = OUTPUT_ATLAS_DIR + "/{language}"
+
+
+def language_cardbase_files(language):
+    """VDB files holding the name and text of the cards translated in a language"""
+    vdb = CARD_LANGUAGES[language]["vdb"]
+    return [
+        {"source": f"frontend/public/data/cardbase_{kind}.{vdb}.json", "target": f"cardbase_{kind}.{vdb}.json"}
+        for kind in ("crypt", "lib")
+    ]
+
+
+def language_images_dir(language):
+    return ASSETS_DIR + "/cards/" + CARD_LANGUAGES[language]["folder"]
 DISCIPLINE_IMAGE_API_URL = \
     "https://api.github.com/repos/smeea/vdb/contents/frontend/public/images/disciplines?ref=master"
 

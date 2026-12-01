@@ -1,5 +1,6 @@
 import { computed, readonly, ref, watchEffect } from 'vue'
 import { db } from '@/client/gateway/db.ts'
+import type { MessageId } from '@/shared/i18n/message.ts'
 
 /**
  * In-game UI theme : light or dark.
@@ -22,10 +23,10 @@ export enum UiThemeChoice {
 }
 
 /** The theme choices, as offered to the player. */
-export const UI_THEME_CHOICES = [
-    { value: UiThemeChoice.Dark, label: 'Dark' },
-    { value: UiThemeChoice.Light, label: 'Light' },
-    { value: UiThemeChoice.System, label: 'System' },
+export const UI_THEME_CHOICES: Array<{ value: UiThemeChoice; labelId: MessageId }> = [
+    { value: UiThemeChoice.Dark, labelId: 'preferences.theme.dark' },
+    { value: UiThemeChoice.Light, labelId: 'preferences.theme.light' },
+    { value: UiThemeChoice.System, labelId: 'preferences.theme.system' },
 ]
 
 const SETTINGS_KEY = 'uiTheme'

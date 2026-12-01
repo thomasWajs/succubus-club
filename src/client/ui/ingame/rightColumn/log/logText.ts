@@ -1,7 +1,9 @@
 import { computed } from 'vue'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { logAuthorRgba, playerNameRgba } from '@/client/colors.ts'
-import { LogDetailIcon, LogEntry } from '@/shared/types/history.ts'
+import { LogDetail, LogDetailIcon, LogEntry } from '@/shared/types/history.ts'
+import { t, translate } from '@/client/i18n/index.ts'
+import type { LineText } from '@/client/ui/ingame/rightColumn/log/logRows.ts'
 import { Card, CounterColor } from '@/shared/model/Card.ts'
 import {
     CARD_LOG_PLACEHOLDER,
@@ -63,11 +65,46 @@ const TITLE_WORDS = new Set([
     'frau',
     'uncle',
     'aunt',
-    // Articles : "El Monseñor", "La Viuda Blanca", "O Encourado"
+    // French
+    'docteur',
+    'dr',
+    'père',
+    'sœur',
+    'reine',
+    'comte',
+    'comtesse',
+    'baronne',
+    'seigneur',
+    'tante',
+    'oncle',
+    // Spanish and Portuguese
+    'conde',
+    'condesa',
+    'reverendo',
+    'dama',
+    'dra.',
+    'doctora',
+    'doutor',
+    'doutora',
+    'tía',
+    'tia',
+    'tio',
+    'irmã',
+    'padre',
+    'rainha',
+    'baronesa',
+    'sumo',
+    'sacerdote',
+    // Articles : "El Monseñor", "La Viuda Blanca", "O Encourado", "a Viuva"
     'el',
     'la',
     'o',
+    'a',
 ])
+
+// "Le" is a surname particle too ( "Le Dinh Tho" ), so it only counts as an article before a title
+// ( "Le docteur Morocco" )
+const ARTICLE_BEFORE_TITLE = 'le'
 
 // The name words, without the version suffix ( "(ADV)" ) nor the leading titles. A name made
 // only of titles keeps its last word
@@ -77,7 +114,14 @@ function nameWords(fullName: string): string[] {
         .split(/\s+/)
         .filter(word => word !== '')
     let start = 0
-    while (start < words.length - 1 && TITLE_WORDS.has(words[start].toLowerCase())) {
+    while (start < words.length - 1) {
+        const word = words[start].toLowerCase()
+        const isTitle =
+            TITLE_WORDS.has(word) ||
+            (word === ARTICLE_BEFORE_TITLE && TITLE_WORDS.has(words[start + 1].toLowerCase()))
+        if (!isTitle) {
+            break
+        }
         start++
     }
     return words.slice(start)
@@ -98,7 +142,7 @@ const cryptShortNames = computed(() => {
     const wordsByName = new Map<string, string[]>()
     for (const cards of [gameState.cards, gameState.staleCards]) {
         for (const card of Object.values(cards)) {
-            const name = card.isCrypt ? card.name : ''
+            const name = card.isCrypt ? card.displayName : ''
             if (name && !wordsByName.has(name)) {
                 wordsByName.set(name, nameWords(name))
             }
@@ -125,20 +169,24 @@ const cryptShortNames = computed(() => {
 })
 
 export function cardShortName(card: Card): string {
-    return card.isCrypt ? (cryptShortNames.value.get(card.name) ?? card.name) : card.name
+    const name = card.displayName
+    return card.isCrypt ? (cryptShortNames.value.get(name) ?? name) : name
 }
 
 /** Html **/
 
-const HIDDEN_CARD_HTML = `<span class="hidden">hidden card</span>`
+// Read when rendering, so it follows the language
+function hiddenCardHtml(): string {
+    return `<span class="hidden">${t('log.hiddenCard')}</span>`
+}
 
 // The full name is in the tooltip. `data-card-oid` lets the log line show the hovered card
 export function cardNameHtml(card: Card): string {
     if (!card.name) {
-        return HIDDEN_CARD_HTML
+        return hiddenCardHtml()
     }
     const cssClass = card.isCrypt ? 'cryptCard' : 'libCard'
-    const fullName = simpleEscapeHtml(card.name)
+    const fullName = simpleEscapeHtml(card.displayName)
     return `<span class="${cssClass}" data-card-oid="${card.oid}" title="${fullName}">${simpleEscapeHtml(cardShortName(card))}</span>`
 }
 
@@ -201,7 +249,7 @@ export function logUnlockedCards(entry: LogEntry): Card[] {
     }
     const cards: Card[] = []
     for (const detail of entry.details ?? []) {
-        for (const match of detail.value.matchAll(LOG_REF_REGEX)) {
+        for (const match of logDetailValue(detail.value).matchAll(LOG_REF_REGEX)) {
             const card = match[1] === 'CARD' ? logRefCard(match[2] as CardOid, match[3]) : null
             if (card) {
                 cards.push(card)
@@ -211,12 +259,35 @@ export function logUnlockedCards(entry: LogEntry): Card[] {
     return cards
 }
 
+/** The text of a line, in the language of the interface */
+export function lineText(line: LineText): string {
+    return 'message' in line ? translate(line.message) : line.text
+}
+
+// The label of a detail. A detail saved by an earlier version has its English label
+export function logDetailLabel(label: LogDetail['label']): string | undefined {
+    if (!label) {
+        return undefined
+    }
+    return typeof label === 'string' ? label : translate(label)
+}
+
+// The value of a detail, before its references are rendered
+export function logDetailValue(value: LogDetail['value']): string {
+    return typeof value === 'string' ? value : translate(value)
+}
+
+// Who wrote an entry : the automatic undo of a conflict is not a player
+export function logAuthorName(entry: LogEntry): string {
+    return entry.resolvesConflict ? t('log.conflictResolver') : entry.authorName
+}
+
 /**
  * The html of a mutation log text. `entryCard` replaces the placeholder : the card of the
  * entry, or null when the reader had no vision on it.
  */
 export function logTextHtml(text: string, entryCard: Card | null): string {
-    const entryCardHtml = entryCard ? cardNameHtml(entryCard) : HIDDEN_CARD_HTML
+    const entryCardHtml = entryCard ? cardNameHtml(entryCard) : hiddenCardHtml()
     return text
         .replace(CARD_LOG_PLACEHOLDER, entryCardHtml)
         .replace(
@@ -226,7 +297,7 @@ export function logTextHtml(text: string, entryCard: Card | null): string {
                     return playerNameHtml(oid as PlayerOid)
                 }
                 const card = logRefCard(oid as CardOid, viewers)
-                return card ? cardNameHtml(card) : HIDDEN_CARD_HTML
+                return card ? cardNameHtml(card) : hiddenCardHtml()
             },
         )
 }

@@ -13,7 +13,8 @@ from const import ATLAS_QUALITY, CARD_IMAGE_EXTENSION, CARD_WIDTH, CARD_HEIGHT, 
     CRYPT_KEYS, LIB_KEYS, OUTPUT_CARDBASE_PATH, OUTPUT_ATLAS_DIR, INPUT_CARDS_DIR, \
     LOCAL_DISCIPLINE_IMAGE_DIR, OUTPUT_DISCIPLINE_SPRITE_PATH, DISCIPLINE_CODE_BY_NAME
 from script.const import FREQUENT_CARDS_ATLAS_SIZE, RECENT_CARDS_ATLAS_SIZE, TWD_DECKS_PATH, \
-    TWD_DATE_CUTOFF, NB_ATLAS_FILE, RECENT_CARDS_DATE_CUTOFF, SETS_AND_PRECONS_PATH
+    TWD_DATE_CUTOFF, NB_ATLAS_FILE, RECENT_CARDS_DATE_CUTOFF, SETS_AND_PRECONS_PATH, CARD_LANGUAGES, \
+    OUTPUT_LANGUAGE_CARDBASE_PATH, OUTPUT_LANGUAGE_ATLAS_DIR, RESOURCES_DIR, language_images_dir
 
 
 def is_crypt(card_dict):
@@ -169,6 +170,109 @@ def generate_discipline_sprite():
     print(f"Generated discipline sprite ({len(symbols)} icons)")
 
 
+def load_language_texts(language):
+    """Name and text of the cards VDB translated in a language, by card id"""
+    vdb = CARD_LANGUAGES[language]["vdb"]
+    texts = {}
+    for kind in ("crypt", "lib"):
+        with open(f'{RESOURCES_DIR}/cardbase_{kind}.{vdb}.json', 'r', encoding='utf-8') as texts_file:
+            texts.update(json.load(texts_file))
+    return texts
+
+
+def generate_language_cardbase(language):
+    """Write cardbase.<language>.json : what the language says of its cards, and the images it has.
+
+    The game logic reads the English cardbase, so this file is only for display : a card the
+    language did not translate has no entry, and an image it did not draw is not listed, the client
+    falls back to English on both. A translation of a card the English cardbase does not know
+    ( VDB being ahead of us ) is dropped.
+    """
+    with open(OUTPUT_CARDBASE_PATH, 'r', encoding='utf-8') as cardbase_file:
+        cardbase = json.load(cardbase_file)
+
+    texts = {}
+    orphans = 0
+    for card_id, translation in load_language_texts(language).items():
+        english = cardbase.get(card_id)
+        if not english:
+            orphans += 1
+            continue
+        # Some translated names start with a stray line break
+        name = translation.get('name', '').strip()
+        text = translation.get('text', '').strip()
+        if name == english['name'] and text == english['text']:
+            continue
+        if name or text:
+            texts[card_id] = {'name': name or english['name'], 'text': text or english['text']}
+
+    images_dir = language_images_dir(language)
+    local_images = {
+        os.path.splitext(file_name)[0]
+        for file_name in os.listdir(images_dir)
+        if file_name.endswith(CARD_IMAGE_EXTENSION)
+    } if os.path.isdir(images_dir) else set()
+    english_images = {card['imageName'] for card in cardbase.values()}
+    images = sorted(local_images & english_images)
+
+    output_path = OUTPUT_LANGUAGE_CARDBASE_PATH.format(language=language)
+    with open(output_path, 'w', encoding='utf-8', newline='') as output_file:
+        json.dump({'texts': texts, 'images': images}, output_file, ensure_ascii=False, separators=(',', ':'))
+
+    unknown_images = len(local_images - english_images)
+    print(
+        f"Generated cardbase of {language} ({len(texts)}/{len(cardbase)} cards translated, "
+        f"{len(images)} images, {orphans} unknown cards dropped, "
+        f"{unknown_images} unknown images ignored)"
+    )
+
+
+def generate_language_atlases(language):
+    """Write the atlases of a language, from the English ones : same frames at the same places,
+    holding the image of the language when it has one, else the English image.
+
+    So the cards of an atlas are in the language's own art as far as it goes, and the client needs
+    no lookup : it loads the atlases of the language instead of the English ones.
+    """
+    images_dir = language_images_dir(language)
+    output_dir = OUTPUT_LANGUAGE_ATLAS_DIR.format(language=language)
+    os.makedirs(output_dir, exist_ok=True)
+    english_atlases = sorted(glob.glob(f'{OUTPUT_ATLAS_DIR}/*.json'))
+    # Drop what the English set no longer has
+    wanted = {os.path.splitext(os.path.basename(path))[0] for path in english_atlases}
+    for stale in glob.glob(f'{output_dir}/*{CARD_IMAGE_EXTENSION}'):
+        if os.path.splitext(os.path.basename(stale))[0] not in wanted:
+            os.remove(stale)
+
+    for json_path in english_atlases:
+        name = os.path.splitext(os.path.basename(json_path))[0]
+        with open(json_path, 'r', encoding='utf-8') as atlas_file:
+            frames = json.load(atlas_file)['frames']
+
+        width = max(frame['frame']['x'] + frame['frame']['w'] for frame in frames.values())
+        height = max(frame['frame']['y'] + frame['frame']['h'] for frame in frames.values())
+        output_image = Image.new(IMAGE_MODE, (width, height))
+
+        translated = 0
+        for image_name, frame in frames.items():
+            localized_path = f'{images_dir}/{image_name}{CARD_IMAGE_EXTENSION}'
+            if os.path.exists(localized_path):
+                source_path = localized_path
+                translated += 1
+            else:
+                source_path = f'{INPUT_CARDS_DIR}/{image_name}{CARD_IMAGE_EXTENSION}'
+            with Image.open(source_path) as card_image:
+                output_image.paste(card_image, (frame['frame']['x'], frame['frame']['y']))
+
+        output_image.save(f'{output_dir}/{name}{CARD_IMAGE_EXTENSION}', quality=ATLAS_QUALITY)
+        print(f"Generated atlas {name} of {language} ({translated}/{len(frames)} cards in {language})")
+
+
+def generate_language_files(language):
+    generate_language_cardbase(language)
+    generate_language_atlases(language)
+
+
 def generate_resource_files():
     print("Generating resource files...")
     generate_discipline_sprite()
@@ -228,7 +332,8 @@ def generate_resource_files():
 
     # Remove stale recent atlas files: their count is dynamic and may shrink
     # between builds, and an old single 'recent' file would otherwise linger.
-    for stale in glob.glob(f'{OUTPUT_ATLAS_DIR}/recent*{CARD_IMAGE_EXTENSION}') + glob.glob(f'{OUTPUT_ATLAS_DIR}/recent*.json'):
+    for stale in glob.glob(f'{OUTPUT_ATLAS_DIR}/recent*{CARD_IMAGE_EXTENSION}') + glob.glob(
+        f'{OUTPUT_ATLAS_DIR}/recent*.json'):
         os.remove(stale)
 
     # Split recent cards across several atlases, each capped at RECENT_CARDS_ATLAS_SIZE,

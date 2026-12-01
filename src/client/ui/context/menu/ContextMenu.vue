@@ -49,7 +49,7 @@
                     :   null
             "
         >
-            Attempt block
+            {{ t('contextMenu.attemptBlock') }}
         </ContextMenuButton>
 
         <CommandContextMenuButton
@@ -65,8 +65,7 @@
                 (card: Card) => (card == firstCard ? shuffleCardRegion(card.region) : undefined)
             "
         >
-            Shuffle
-            {{ shuffleSelectionSize ? `${shuffleSelectionSize} cards` : firstCard.region.name }}
+            {{ shuffleLabel }}
         </ContextMenuButton>
 
         <CommandContextMenuButton
@@ -74,14 +73,18 @@
             :closeOnClick="true"
             :command="commands.QuickReveal"
         >
-            Quick Reveal {{ firstCard == firstCard.region.firstCard ? 'Top Card ' : '' }} To All
+            {{
+                firstCard == firstCard.region.firstCard ?
+                    t('contextMenu.quickRevealTop')
+                :   t('contextMenu.quickReveal')
+            }}
         </CommandContextMenuButton>
 
         <SubmenuContextMenuButton
             v-if="firstCard.isIn.controlled"
             :submenuComponent="CountersSubmenu"
         >
-            Counters
+            {{ t('contextMenu.counters') }}
         </SubmenuContextMenuButton>
 
         <SubmenuContextMenuButton
@@ -89,7 +92,7 @@
             :disabled="!singleCard"
             :submenuComponent="MarkersSubmenu"
         >
-            Add/Remove Markers
+            {{ t('contextMenu.markers') }}
         </SubmenuContextMenuButton>
 
         <SubmenuContextMenuButton
@@ -97,14 +100,14 @@
             :disabled="!singleMinion"
             :submenuComponent="AttributesSubmenu"
         >
-            Base attributes
+            {{ t('contextMenu.baseAttributes') }}
         </SubmenuContextMenuButton>
 
         <SubmenuContextMenuButton
             v-if="firstCard.isIn.controlled"
             :submenuComponent="InfrequentMenuButtons"
         >
-            More...
+            {{ t('contextMenu.more') }}
         </SubmenuContextMenuButton>
         <InfrequentMenuButtons v-else />
     </div>
@@ -129,6 +132,8 @@ import { useGameBusStore } from '@/client/store/bus.ts'
 import { useCommands } from '@/client/game/composables/useCommands.ts'
 import { useSelection } from '@/client/game/composables/useSelection.ts'
 import { getShuffleSelection } from '@/client/utils.ts'
+import { t } from '@/client/i18n/index.ts'
+import { term } from '@/client/i18n/terms.ts'
 import { useCanvasShield } from '@/client/game/composables/useCanvasShield.ts'
 
 const { onMouseDown, onMouseUp } = useCanvasShield()
@@ -142,13 +147,21 @@ const { firstCard, singleCard, singleMinion } = useSelection(() => gameBus.conte
 const bloodLabel = computed(() => {
     const names = new Set(gameBus.contextMenu.cards.map(card => card.bloodName))
     if (names.size > 1) {
-        return 'Blood / Life'
+        return t('contextMenu.bloodOrLife')
     }
-    return names.has('life') ? 'Life' : 'Blood'
+    return names.has('life') ? t('contextMenu.life') : t('contextMenu.blood')
 })
 
 const shuffleSelectionSize = computed(() =>
     firstCard.value ? getShuffleSelection(firstCard.value.region).length : 0,
+)
+
+const shuffleLabel = computed(() =>
+    shuffleSelectionSize.value ?
+        t('contextMenu.shuffleSelection', { count: shuffleSelectionSize.value })
+    : firstCard.value ?
+        t('contextMenu.shuffle', { region: term('region', firstCard.value.region.name) })
+    :   '',
 )
 </script>
 

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Checks the log rows built from hand-written log entries : turn and phase separators, author
  * blocks, grouped counter changes and their texts, what a single Undo takes back, and the reuse
  * of unchanged rows. Run it after any change to the logs :
@@ -11,11 +11,7 @@
 import { LogEntry, LogGroup } from '@/shared/types/history.ts'
 import { PlayerOid } from '@/shared/types/model.ts'
 import { GameMutationId, GameMutationName } from '@/shared/state/gameMutations.ts'
-import {
-    AMOUNT_LOG_PLACEHOLDER,
-    CARD_LOG_PLACEHOLDER,
-    COUNT_LOG_PLACEHOLDER,
-} from '@/shared/const/game.ts'
+import { AMOUNT_LOG_PLACEHOLDER, CARD_LOG_PLACEHOLDER } from '@/shared/const/game.ts'
 import {
     buildLogRows,
     groupLineText,
@@ -23,7 +19,9 @@ import {
     LogRow,
     reuseLogRows,
 } from '@/client/ui/ingame/rightColumn/log/logRows.ts'
-import { joinsUndoGroup } from '@/shared/state/history/logEntries.ts'
+import { joinsUndoGroup, signedAmount } from '@/shared/state/history/logEntries.ts'
+import { type Message, msg } from '@/shared/i18n/message.ts'
+import { englishText } from '@/shared/i18n/english.ts'
 
 /**
  * Entries
@@ -44,12 +42,13 @@ const game: {
 } = { turn: 1, phase: UNLOCK, author: 'Alice', nextId: 1 }
 
 function entry(
-    text: string,
+    message: string | Message,
     mutationName: GameMutationName,
     extra: Partial<LogEntry> = {},
 ): LogEntry {
     return {
-        text,
+        text: '',
+        message: typeof message === 'string' ? msg('log.raw', { text: message }) : message,
         timestamp: new Date(0),
         authorName: game.author,
         authorColorRgba: 'rgba(0, 0, 0, 1)',
@@ -85,36 +84,44 @@ function undo(undone: LogEntry, text: string, extra: Partial<LogEntry> = {}): Lo
     })
 }
 
-function counter(key: string, amount: number, text: string): Partial<LogEntry> {
+function counter(key: string, amount: number, message: Message): Partial<LogEntry> {
     const group: LogGroup = { key, amount }
-    return { group, text }
+    return { group, message }
+}
+
+function poolMessage(amount: number): Message {
+    return msg('log.changePool', { amount: signedAmount(amount), player: 'P' })
 }
 
 function pool(amount: number): LogEntry {
-    return entry('', 'changePool', counter('pool', amount, `${AMOUNT_LOG_PLACEHOLDER} pool`))
+    return entry('', 'changePool', counter('pool', amount, poolMessage(amount)))
 }
 
 function influence(amount: number): LogEntry {
-    const verb = amount < 0 ? 'Retro' : 'Influence'
+    const id = amount < 0 ? 'log.retro' : 'log.influence'
     return entry(
         '',
         'influence',
-        counter('influence', amount, `${verb} ${COUNT_LOG_PLACEHOLDER} on ${CARD_LOG_PLACEHOLDER}`),
+        counter(
+            'influence',
+            amount,
+            msg(id, { count: Math.abs(amount), card: CARD_LOG_PLACEHOLDER }),
+        ),
     )
 }
 
 function drawLibrary(): LogEntry {
-    return entry(
-        '',
-        'drawLibrary',
-        counter('draw', 1, `Draw ${COUNT_LOG_PLACEHOLDER} from library`),
-    )
+    return entry('', 'drawLibrary', counter('draw', 1, msg('log.drawLibrary', { count: 1 })))
 }
 
 function lock(isLocked: boolean): LogEntry {
-    return entry(`${isLocked ? 'Lock' : 'Unlock'} ${CARD_LOG_PLACEHOLDER}`, 'setLock', {
-        group: { key: 'lock', amount: isLocked ? 1 : -1, isToggle: true },
-    })
+    return entry(
+        msg(isLocked ? 'log.lock' : 'log.unlock', { card: CARD_LOG_PLACEHOLDER }),
+        'setLock',
+        {
+            group: { key: 'lock', amount: isLocked ? 1 : -1, isToggle: true },
+        },
+    )
 }
 
 function action(text: string): LogEntry {
@@ -128,6 +135,11 @@ function chat(text: string): LogEntry {
         authorName: game.author,
         authorColorRgba: 'rgba(0, 0, 0, 1)',
     }
+}
+
+function lineEnglish(entries: LogEntry[]): string {
+    const line = groupLineText(entries)
+    return 'message' in line ? englishText(line.message) : line.text
 }
 
 /**
@@ -148,7 +160,7 @@ function rowText(row: LogRow): string {
     }
     const author = row.showAuthor ? `${row.entries[0].authorName}: ` : ''
     const isNeutral = row.entries.length > 1 && groupTotal(row.entries) === 0
-    return `${author}${groupLineText(row.entries)}${isNeutral ? ' ~' : ''}`
+    return `${author}${lineEnglish(row.entries)}${isNeutral ? ' ~' : ''}`
 }
 
 /**
@@ -185,12 +197,18 @@ const cases: Case[] = [
     {
         name: 'the first turn starts in the unlock phase',
         entries: () => [pool(1), pool(1)],
-        expected: ['Turn 1', 'Unlock phase *', 'Alice: +2 pool'],
+        expected: ['Turn 1', 'Unlock phase *', 'Alice: +2 pool on P'],
     },
     {
         name: 'a phase change shows above the lines of its phase',
         entries: () => [pool(1), goToPhase(MASTER), pool(-1)],
-        expected: ['Turn 1', 'Unlock phase *', 'Alice: +1 pool', 'Master phase +', '-1 pool'],
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: +1 pool on P',
+            'Master phase +',
+            '-1 pool on P',
+        ],
     },
     {
         name: 'a phase without lines is dropped',
@@ -200,12 +218,12 @@ const cases: Case[] = [
     {
         name: 'back to the phase of the lines above : no separator, the group goes on',
         entries: () => [goToPhase(MASTER), pool(1), goToPhase(MINION), goToPhase(MASTER), pool(1)],
-        expected: ['Turn 1', 'Master phase', 'Alice: +2 pool'],
+        expected: ['Turn 1', 'Master phase', 'Alice: +2 pool on P'],
     },
     {
         name: 'the last phase change shows before any line',
         entries: () => [pool(1), goToPhase(MASTER)],
-        expected: ['Turn 1', 'Unlock phase *', 'Alice: +1 pool', 'Master phase'],
+        expected: ['Turn 1', 'Unlock phase *', 'Alice: +1 pool on P', 'Master phase'],
     },
     {
         name: 'a new turn starts in the unlock phase',
@@ -255,7 +273,7 @@ const cases: Case[] = [
             'Master phase',
             'Alice: Move',
             'Minion phase +',
-            '+1 pool',
+            '+1 pool on P',
             'Master phase *',
             'Alice: Go back',
         ],
@@ -272,12 +290,12 @@ const cases: Case[] = [
             by('Bob')
             return [first, pool(1)]
         },
-        expected: ['Turn 1', 'Unlock phase *', 'Alice: +1 pool', 'Bob: +1 pool'],
+        expected: ['Turn 1', 'Unlock phase *', 'Alice: +1 pool on P', 'Bob: +1 pool on P'],
     },
     {
         name: 'a group cancelling out reads ±0',
         entries: () => [pool(2), pool(-2)],
-        expected: ['Turn 1', 'Unlock phase *', 'Alice: ±0 pool ~'],
+        expected: ['Turn 1', 'Unlock phase *', 'Alice: ±0 pool on P ~'],
     },
     {
         name: 'a retro takes from the influences',
@@ -305,13 +323,30 @@ const cases: Case[] = [
         expected: ['Turn 1', 'Unlock phase *', 'Alice: Lock and unlock [CARD] ~'],
     },
     {
+        name: 'unlock then lock',
+        entries: () => [lock(false), lock(true)],
+        expected: ['Turn 1', 'Unlock phase *', 'Alice: Unlock and lock [CARD] ~'],
+    },
+    {
+        name: 'an entry saved with its English text only still groups',
+        entries: () => {
+            const saved = (): LogEntry => ({
+                ...pool(1),
+                message: undefined,
+                text: `${AMOUNT_LOG_PLACEHOLDER} pool`,
+            })
+            return [saved(), saved()]
+        },
+        expected: ['Turn 1', 'Unlock phase *', 'Alice: +2 pool'],
+    },
+    {
         name: 'an undone change and its undo stay apart',
         entries: () => {
             const plus = pool(1)
-            return [plus, undo(plus, '', counter('pool', -1, `${AMOUNT_LOG_PLACEHOLDER} pool`))]
+            return [plus, undo(plus, '', counter('pool', -1, poolMessage(-1)))]
         },
         cancelled: [1],
-        expected: ['Turn 1', 'Unlock phase *', 'Alice: +1 pool', '-1 pool'],
+        expected: ['Turn 1', 'Unlock phase *', 'Alice: +1 pool on P', '-1 pool on P'],
     },
 ]
 

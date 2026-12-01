@@ -12,6 +12,8 @@ import {
 } from '@/shared/types/multiplayer.ts'
 import { MAX_PLAYERS } from '@/shared/const/model.ts'
 import { send, sendError } from './wsServer.ts'
+import { RoomNotFound, ServerError } from './errors.ts'
+import { msg } from '@/shared/i18n/message.ts'
 import { ConnectionInfo, Room, SERVER_PERM_ID } from './types.ts'
 import logger from './logger.ts'
 import { getUser, getUserConnection } from './users.ts'
@@ -26,8 +28,6 @@ import { createGameState, getSerializedGame } from './gameState.ts'
 import { GameState } from '@/shared/state/gameState.ts'
 import { deleteGameState } from '@/shared/registries.ts'
 import { electRoomWriter } from '@/shared/multiplayer/roles.ts'
-
-export class RoomNotFound extends Error {}
 
 // Active rooms
 const rooms = new Map<RoomId, Room>()
@@ -72,7 +72,7 @@ export function getRoomByGameId(gameId: GameId | null): Room | undefined {
 export function ensureRoom(roomId: RoomId | null): Room {
     const room = getRoom(roomId)
     if (!room) {
-        throw new RoomNotFound(`Room  ${roomId} not found`)
+        throw new RoomNotFound(roomId)
     }
     return room
 }
@@ -89,7 +89,7 @@ export function getOrCreateRoom(roomId: RoomId, passwordHash: string, hostId: Pe
         const persistedRoom = loadRoom(roomId)
         if (persistedRoom) {
             if (persistedRoom.hostId != hostId) {
-                throw new Error('RoomId already in use, please generate another one')
+                throw new ServerError('serverError.roomIdInUse')
             }
             rooms.set(roomId, persistedRoom)
             logger.info(`Restored room: ${roomId}`)
@@ -98,7 +98,7 @@ export function getOrCreateRoom(roomId: RoomId, passwordHash: string, hostId: Pe
 
         // Persisted but unreadable : do not overwrite it
         if (hasRoom(roomId)) {
-            throw new Error('RoomId already in use, please generate another one')
+            throw new ServerError('serverError.roomIdInUse')
         }
 
         // The first user to join is the host : createGameRoom joins SCS before
@@ -137,15 +137,15 @@ export function loadSavedGameRoom(roomId: RoomId, gameId: GameId) {
     }
 
     if (!room) {
-        throw new RoomNotFound(`Room ${roomId} not found`)
+        throw new RoomNotFound(roomId)
     }
 
     if (!room.gameState) {
-        throw new Error(`No game state in this room`)
+        throw new ServerError('serverError.noGameState')
     }
 
     if (room.gameId != gameId) {
-        throw new Error(`Incorrect game id ${gameId}`)
+        throw new ServerError('serverError.incorrectGameId', { gameId })
     }
 
     room.isSavedGame = true
@@ -204,7 +204,7 @@ export async function handleJoinRoom(connection: ConnectionInfo, message: JoinRo
         return
     }
     if (connection.roomId) {
-        throw new Error(`Connection is already in another room ${connection.roomId}`)
+        throw new ServerError('serverError.alreadyInRoom', { roomId: connection.roomId })
     }
 
     const user = getUser(connection.permId)
@@ -219,7 +219,7 @@ export async function handleJoinRoom(connection: ConnectionInfo, message: JoinRo
 
     // Ensure players knows the password when there's one
     if (room.passwordHash && room.passwordHash != passwordHash) {
-        sendError(connection.webSocket, 'Incorrect Password')
+        sendError(connection.webSocket, msg('serverError.incorrectPassword'))
         return
     }
 
@@ -287,7 +287,7 @@ export async function handleRollSeating(connection: ConnectionInfo, message: Rol
     // Only the room writer rolls the seating. The client checks this too, but the candidates
     // come from the client, so a peer could otherwise dictate who sits at the table.
     if (!isRoomWriter(room, connection.permId)) {
-        sendError(connection.webSocket, 'Only the room host can roll the seating')
+        sendError(connection.webSocket, msg('serverError.onlyHostRoll'))
         return
     }
 
@@ -297,7 +297,7 @@ export async function handleRollSeating(connection: ConnectionInfo, message: Rol
     const candidates = declared.filter(permId => room.players.has(permId))
 
     if (candidates.length == 0 || candidates.length > MAX_PLAYERS) {
-        sendError(connection.webSocket, 'Invalid players to seat')
+        sendError(connection.webSocket, msg('serverError.invalidSeating'))
         return
     }
 
@@ -324,13 +324,13 @@ function setupSavedGame(room: Room): GameState {
     const gameState = room.gameState
 
     if (!gameState) {
-        throw new Error(`No game state in this room`)
+        throw new ServerError('serverError.noGameState')
     }
 
     // Validate that all competing (non-ousted) players are connected
     for (const player of gameState.competingPlayers) {
         if (!room.players.has(player.permId)) {
-            throw new Error(`Competing player ${player.permId} is not in the room`)
+            throw new ServerError('serverError.playerAbsent', { player: player.permId })
         }
     }
 
@@ -340,13 +340,13 @@ function setupSavedGame(room: Room): GameState {
 function setupNewGame(room: Room, isFreeTable: boolean): GameState {
     // Enforce seating: only allow launching if seating is set and matches current players
     if (!room.seating || room.seating === EMPTY_SEATING) {
-        throw new Error('Seating must be set before launching the game')
+        throw new ServerError('serverError.seatingRequired')
     }
 
     // Validate that all seated players are in the room
     for (const permId of room.seating) {
         if (!room.players.has(permId)) {
-            throw new Error(`Seated player ${permId} is not in the room`)
+            throw new ServerError('serverError.playerAbsent', { player: permId })
         }
     }
 
@@ -355,7 +355,7 @@ function setupNewGame(room: Room, isFreeTable: boolean): GameState {
         .filter(([, role]) => role == RoomRole.Player)
         .map(([permId]) => permId)
     if (seatedPlayers.toSorted().join() != [...room.seating].toSorted().join()) {
-        throw new Error(`Declared player roles do not match the seating`)
+        throw new ServerError('serverError.rolesMismatch')
     }
 
     return createGameState(room, isFreeTable)
@@ -367,7 +367,7 @@ export async function handleSetupGame(connection: ConnectionInfo, message: ScsSe
     // Only the room writer launches the game, and so only the writer declares the roles.
     // Without this, any user in the room could grant themselves a judge's vision.
     if (!isRoomWriter(room, connection.permId)) {
-        sendError(connection.webSocket, 'Only the room host can launch the game')
+        sendError(connection.webSocket, msg('serverError.onlyHostLaunch'))
         return
     }
 
@@ -390,11 +390,11 @@ export async function handleNewTable(connection: ConnectionInfo) {
     const room = ensureRoom(connection.roomId)
 
     if (!isRoomWriter(room, connection.permId)) {
-        sendError(connection.webSocket, 'Only the room host can start a new table')
+        sendError(connection.webSocket, msg('serverError.onlyHostNewTable'))
         return
     }
     if (!room.gameState) {
-        sendError(connection.webSocket, 'No game to end')
+        sendError(connection.webSocket, msg('serverError.noGameToEnd'))
         return
     }
 

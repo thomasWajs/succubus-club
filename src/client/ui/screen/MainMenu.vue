@@ -10,11 +10,9 @@
             class="warning-banner"
         >
             <p>
-                WebGL is disabled in this browser. The game can still run, but you will experience
-                degraded performances.
+                {{ t('mainMenu.webgl.disabled') }}
                 <br /><br />
-                It is highly recommanded to enable hardware acceleration and WebGL to enjoy Succubus
-                Club.
+                {{ t('mainMenu.webgl.recommendation') }}
             </p>
         </div>
 
@@ -23,10 +21,15 @@
             class="warning-banner"
         >
             <p>
-                Succubus Club requires a screen of at least
-                {{ MIN_WIDTH_TO_PLAY }}x{{ MIN_HEIGHT_TO_PLAY }} to be enjoyed comfortably. Your
-                screen is currently seen as {{ screenDimensions }}. <br /><br />
-                Try zooming out your browser (Ctrl + minus) or lowering your display scaling.
+                {{
+                    t('mainMenu.smallScreen.requirement', {
+                        width: MIN_WIDTH_TO_PLAY,
+                        height: MIN_HEIGHT_TO_PLAY,
+                        screen: screenDimensions,
+                    })
+                }}
+                <br /><br />
+                {{ t('mainMenu.smallScreen.advice') }}
             </p>
         </div>
 
@@ -56,11 +59,13 @@
             v-if="showMobileMessage"
             id="MobileMessage"
         >
-            <p>Unfortunately, this game does not run on mobile devices. Please use a desktop.</p>
+            <p>{{ t('mainMenu.mobile.unsupported') }}</p>
 
             <p>
-                You can learn more about the platform and its requirements on the
-                <RouterLink :to="{ name: ROUTES.About }"> About Page </RouterLink>
+                {{ t('mainMenu.mobile.learnMore') }}
+                <RouterLink :to="{ name: ROUTES.About }">
+                    {{ t('mainMenu.mobile.aboutPage') }}
+                </RouterLink>
             </p>
         </div>
 
@@ -69,28 +74,28 @@
                 class="main-menu-button"
                 @click="goToLobby()"
             >
-                Join Multiplayer Lobby
+                {{ t('mainMenu.joinLobby') }}
             </button>
 
             <button
                 class="main-menu-button"
                 @click="startTrainGame()"
             >
-                Start A Training Game
+                {{ t('mainMenu.startTraining') }}
             </button>
 
             <button
                 class="main-menu-button"
                 @click="startPuppeteerGame()"
             >
-                Start a Puppeteer Game
+                {{ t('mainMenu.startPuppeteer') }}
             </button>
 
             <button
                 class="main-menu-button"
                 @click="bus.isSavedGamesPanelOpen = true"
             >
-                Load a saved game
+                {{ t('mainMenu.loadSavedGame') }}
             </button>
 
             <button
@@ -111,7 +116,7 @@
     >
         <img
             src="/assets/darkpackLogo.png"
-            alt="dark pack logo"
+            :alt="t('mainMenu.darkPackLogo')"
         />
     </a>
 
@@ -153,6 +158,7 @@ import {
 import { hasWebGL } from '@/client/initClient.ts'
 
 import { InvalidDeck } from '@/shared/types/errors.ts'
+import { t, tWithError } from '@/client/i18n/index.ts'
 
 const core = useCoreStore()
 const bus = useBusStore()
@@ -214,7 +220,7 @@ async function startTrainGame() {
     }
 
     if (!core.selfDeck) {
-        bus.alertWarning('You must select a deck before starting a game')
+        bus.alertWarning(t('mainMenu.deckRequired'))
         return
     }
 
@@ -229,11 +235,7 @@ async function startTrainGame() {
         // Trigger first bot turn manually
         setTimeout(() => core.conductor?.runDecisionMaking(), 2000)
     } catch (error) {
-        let message = 'An error occurred while starting the game'
-        if (error instanceof Error) {
-            message = `${message} : ${error.message}`
-        }
-        bus.alertError(message)
+        bus.alertError(tWithError('mainMenu.startError', error))
         if (!(error instanceof InvalidDeck)) {
             logging.captureException(error)
         }
@@ -246,7 +248,7 @@ async function startDevFreeTableGame() {
     }
 
     if (!core.selfDeck) {
-        bus.alertWarning('You must select a deck before starting a game')
+        bus.alertWarning(t('mainMenu.deckRequired'))
         return
     }
 
@@ -254,11 +256,7 @@ async function startDevFreeTableGame() {
         setupFreeTableGame()
         startGame()
     } catch (error) {
-        let message = 'An error occurred while starting the game'
-        if (error instanceof Error) {
-            message = `${message} : ${error.message}`
-        }
-        bus.alertError(message)
+        bus.alertError(tWithError('mainMenu.startError', error))
         if (!(error instanceof InvalidDeck)) {
             logging.captureException(error)
         }
@@ -279,11 +277,7 @@ async function startPuppeteerGame() {
         setupPuppeteerGame(puppets)
         startGame()
     } catch (error) {
-        let message = 'An error occurred while starting the Puppeteer game'
-        if (error instanceof Error) {
-            message = `${message} : ${error.message}`
-        }
-        bus.alertError(message)
+        bus.alertError(tWithError('mainMenu.startPuppeteerError', error))
         if (!(error instanceof InvalidDeck)) {
             logging.captureException(error)
         }

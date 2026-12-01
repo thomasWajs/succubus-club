@@ -2,7 +2,6 @@ import { Card, Minion, PropertiesInPlay } from '@/shared/model/Card.ts'
 import {
     CARD_LOG_PLACEHOLDER,
     CONTROLLED_ZONE_HEIGHT,
-    COUNT_LOG_PLACEHOLDER,
     PLAY_AREA_WIDTH,
     TORPOR_ZONE_Y,
 } from '@/shared/const/game.ts'
@@ -22,13 +21,15 @@ import {
 } from '@/shared/types/multiplayer.ts'
 import { AnyCardRegion, CardOid } from '@/shared/types/model.ts'
 import { GameState } from '@/shared/state/gameState.ts'
+import { regionMessage } from '@/shared/i18n/gameMessages.ts'
+import { msg } from '@/shared/i18n/message.ts'
 import { rehydrateCard } from '@/shared/serialization.ts'
 import { LogGroup } from '@/shared/types/history.ts'
 import {
     ActionLineFold,
     logCard,
-    logPlayer,
     logRegion,
+    logRegionOf,
 } from '@/shared/state/history/mutationLog.ts'
 import {
     AnyGameMutation,
@@ -56,9 +57,7 @@ export class Discard extends CardMutation {
 
     getValidity() {
         // Cannot apply if target card is not in the hand
-        return this.params.card.isIn.hand ?
-                VALID
-            :   Invalid('Discarded card must come from the hand')
+        return this.params.card.isIn.hand ? VALID : Invalid('validity.discardFromHand')
     }
 
     protected updateGameState(gameState: GameState) {
@@ -68,7 +67,7 @@ export class Discard extends CardMutation {
     }
 
     formatForLog() {
-        return `Discard ${CARD_LOG_PLACEHOLDER}`
+        return msg('log.discard', { card: CARD_LOG_PLACEHOLDER })
     }
 
     formatLogDetails() {
@@ -99,9 +98,7 @@ export class DiscardAtRandom extends CardMutation {
 
     getValidity() {
         // Cannot apply if target card is not in the hand
-        return this.params.card.isIn.hand ?
-                VALID
-            :   Invalid('Discarded card must come from the hand')
+        return this.params.card.isIn.hand ? VALID : Invalid('validity.discardFromHand')
     }
 
     protected updateGameState(gameState: GameState) {
@@ -110,7 +107,7 @@ export class DiscardAtRandom extends CardMutation {
     }
 
     formatForLog() {
-        return `Discard at random ${CARD_LOG_PLACEHOLDER}`
+        return msg('log.discardAtRandom', { card: CARD_LOG_PLACEHOLDER })
     }
 
     formatLogDetails() {
@@ -145,7 +142,7 @@ export class DrawCrypt extends PlayerMutation {
 
     getValidity() {
         // Cannot apply if crypt is empty
-        return this.params.player.crypt.isEmpty ? Invalid('Cannot draw from an empty Crypt') : VALID
+        return this.params.player.crypt.isEmpty ? Invalid('validity.emptyCrypt') : VALID
     }
 
     protected updateGameState(gameState: GameState) {
@@ -157,13 +154,16 @@ export class DrawCrypt extends PlayerMutation {
     }
 
     formatForLog() {
-        return `Draw ${COUNT_LOG_PLACEHOLDER} from crypt`
+        return msg('log.drawCrypt', { count: 1 })
     }
 
     formatLogDetails() {
         return [
-            { label: 'uncontrolled', value: `${this.params.player.uncontrolled.length}` },
-            { label: 'crypt', value: `${this.params.player.crypt.length}` },
+            {
+                label: msg('log.detail.uncontrolled'),
+                value: `${this.params.player.uncontrolled.length}`,
+            },
+            { label: msg('log.detail.crypt'), value: `${this.params.player.crypt.length}` },
         ]
     }
 
@@ -201,9 +201,7 @@ export class DrawLibrary extends PlayerMutation {
 
     getValidity() {
         // Cannot apply if lib is empty
-        return this.params.player.library.isEmpty ?
-                Invalid('Cannot draw from an empty Library')
-            :   VALID
+        return this.params.player.library.isEmpty ? Invalid('validity.emptyLibrary') : VALID
     }
 
     protected updateGameState(gameState: GameState) {
@@ -213,7 +211,7 @@ export class DrawLibrary extends PlayerMutation {
     }
 
     formatForLog() {
-        return `Draw ${COUNT_LOG_PLACEHOLDER} from library`
+        return msg('log.drawLibrary', { count: 1 })
     }
 
     formatLogDetails() {
@@ -260,7 +258,7 @@ export class MoveCard extends GameMutation<MoveCardParams> {
 
     protected getStrictValidity(_gameState: GameState): Validity {
         if (!this.params.card.region.isControlledBy(this.author)) {
-            return Invalid(`Players can only move their own cards`)
+            return Invalid('validity.ownMove')
         }
 
         return VALID
@@ -288,7 +286,10 @@ export class MoveCard extends GameMutation<MoveCardParams> {
         if (this.params.card.isIn.hand || this.params.card.isIn.play) {
             return null
         }
-        return `Reorder ${CARD_LOG_PLACEHOLDER} in ${logRegion(this.params.card.region, this.author)}`
+        return msg('log.reorder', {
+            card: CARD_LOG_PLACEHOLDER,
+            region: logRegion(this.params.card.region, this.author),
+        })
     }
 
     formatLogDetails() {
@@ -298,7 +299,7 @@ export class MoveCard extends GameMutation<MoveCardParams> {
         const previousPosition = (this.previousState.position ?? 0) as number
         return [
             {
-                label: 'position',
+                label: msg('log.detail.position'),
                 from: `${previousPosition + 1}`,
                 value: `${this.params.card.position + 1}`,
             },
@@ -342,7 +343,9 @@ export class MoveCardToRegion extends GameMutation<MoveCardToRegionParams> {
     getValidity() {
         // Cannot apply if card is already there
         if (this.params.toCardRegion.oid == this.params.card.region.oid) {
-            return Invalid(`Card is already in ${this.params.toCardRegion.name}`)
+            return Invalid('validity.alreadyIn', {
+                region: regionMessage(this.params.toCardRegion.name),
+            })
         }
 
         // Can move only library cards to the hand and the library
@@ -350,12 +353,16 @@ export class MoveCardToRegion extends GameMutation<MoveCardToRegionParams> {
             (this.params.toCardRegion.is.hand || this.params.toCardRegion.is.library) &&
             this.params.card.isCrypt
         ) {
-            return Invalid(`Can move only library cards to ${this.params.toCardRegion.name}`)
+            return Invalid('validity.onlyLibraryCardsTo', {
+                region: regionMessage(this.params.toCardRegion.name),
+            })
         }
 
         // Can move only crypt cards to the crypt
         if (this.params.toCardRegion.is.crypt && !this.params.card.isCrypt) {
-            return Invalid(`Can move only crypt cards to ${this.params.toCardRegion.name}`)
+            return Invalid('validity.onlyCryptCardsTo', {
+                region: regionMessage(this.params.toCardRegion.name),
+            })
         }
 
         return validateCardMovement(this.params, this.params.toCardRegion)
@@ -366,7 +373,7 @@ export class MoveCardToRegion extends GameMutation<MoveCardToRegionParams> {
             this.params.card.controllerOid != this.author.oid &&
             !this.params.card.region.isControlledBy(this.author)
         ) {
-            return Invalid(`Players can only move their own cards`)
+            return Invalid('validity.ownMove')
         }
 
         return VALID
@@ -407,18 +414,23 @@ export class MoveCardToRegion extends GameMutation<MoveCardToRegionParams> {
             if (this.params.toCardRegion.is.ready) {
                 const byMinion = this.params.byMinion
                 if (!byMinion) {
-                    return `Play ${CARD_LOG_PLACEHOLDER}`
+                    return msg('log.play', { card: CARD_LOG_PLACEHOLDER })
                 }
-                return `${logCard(byMinion)} plays ${CARD_LOG_PLACEHOLDER}`
+                return msg('log.playBy', {
+                    minion: logCard(byMinion),
+                    card: CARD_LOG_PLACEHOLDER,
+                })
             }
             if (this.params.toCardRegion.is.ashHeap) {
-                return `Discard ${CARD_LOG_PLACEHOLDER}`
+                return msg('log.discard', { card: CARD_LOG_PLACEHOLDER })
             }
         }
 
-        const from = logRegion(this.params.fromCardRegion, this.author)
-        const to = logRegion(this.params.toCardRegion, this.author)
-        return `Move ${CARD_LOG_PLACEHOLDER} from ${from} to ${to}`
+        return msg('log.move', {
+            card: CARD_LOG_PLACEHOLDER,
+            from: logRegion(this.params.fromCardRegion, this.author),
+            to: logRegion(this.params.toCardRegion, this.author),
+        })
     }
 
     formatLogDetails() {
@@ -474,17 +486,21 @@ export class MoveToBottom extends GameMutation<MoveToBottomParams> {
         // Can only send to the bottom of library and crypt
 
         if (!(this.params.toCardRegion.is.library || this.params.toCardRegion.is.crypt)) {
-            return Invalid(`Can only move to the bottom of library or crypt`)
+            return Invalid('validity.bottomLibraryOrCrypt')
         }
 
         // Can move only library cards to the the library
         if (this.params.toCardRegion.is.library && this.params.card.isCrypt) {
-            return Invalid(`Can move only library cards to ${this.params.toCardRegion.name}`)
+            return Invalid('validity.onlyLibraryCardsTo', {
+                region: regionMessage(this.params.toCardRegion.name),
+            })
         }
 
         // Can move only crypt cards to the crypt
         if (this.params.toCardRegion.is.crypt && !this.params.card.isCrypt) {
-            return Invalid(`Can move only crypt cards to ${this.params.toCardRegion.name}`)
+            return Invalid('validity.onlyCryptCardsTo', {
+                region: regionMessage(this.params.toCardRegion.name),
+            })
         }
 
         return VALID
@@ -495,7 +511,7 @@ export class MoveToBottom extends GameMutation<MoveToBottomParams> {
             this.params.card.controllerOid != this.author.oid &&
             !this.params.card.region.isControlledBy(this.author)
         ) {
-            return Invalid(`Players can only move their own cards`)
+            return Invalid('validity.ownMove')
         }
 
         return VALID
@@ -526,7 +542,10 @@ export class MoveToBottom extends GameMutation<MoveToBottomParams> {
     }
 
     formatForLog() {
-        return `Move ${CARD_LOG_PLACEHOLDER} to the bottom of ${logRegion(this.params.toCardRegion, this.author)}`
+        return msg('log.moveBottom', {
+            card: CARD_LOG_PLACEHOLDER,
+            region: logRegion(this.params.toCardRegion, this.author),
+        })
     }
 
     get card() {
@@ -557,7 +576,7 @@ export class PlayFaceDown extends CardMutation {
 
     protected getStrictValidity(_gameState: GameState): Validity {
         if (this.params.card.ownerOid != this.author.oid) {
-            return Invalid(`Players can only play face down their own cards`)
+            return Invalid('validity.ownFaceDown')
         }
 
         return VALID
@@ -579,7 +598,7 @@ export class PlayFaceDown extends CardMutation {
     }
 
     formatForLog() {
-        return `Play ${CARD_LOG_PLACEHOLDER} Face Down`
+        return msg('log.playFaceDown', { card: CARD_LOG_PLACEHOLDER })
     }
 
     getCancelMutation(): AnyGameMutation {
@@ -627,7 +646,7 @@ export class Shuffle extends GameMutation<ShuffleParams> {
 
     protected getStrictValidity(_gameState: GameState): Validity {
         if (!this.params.cardRegion.isControlledBy(this.author)) {
-            return Invalid(`Players can only shuffle their own cards`)
+            return Invalid('validity.ownShuffle')
         }
 
         return VALID
@@ -656,7 +675,9 @@ export class Shuffle extends GameMutation<ShuffleParams> {
     }
 
     formatForLog() {
-        return `${this.cancelsMutationId ? 'Rewind shuffle' : 'Shuffle'} ${logPlayer(this.params.cardRegion.owner)}'s ${this.params.cardRegion.name}`
+        return msg(this.cancelsMutationId ? 'log.shuffleRewind' : 'log.shuffle', {
+            region: logRegionOf(this.params.cardRegion),
+        })
     }
 
     getCancelMutation(): AnyGameMutation {

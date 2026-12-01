@@ -1,3 +1,4 @@
+import { t } from '@/client/i18n/index.ts'
 import type { SeverityLevel } from '@sentry/vue'
 import * as Sentry from '@sentry/vue'
 import { App } from 'vue'
@@ -16,9 +17,7 @@ export function initGlobalErrorHandling() {
     window.addEventListener('unhandledrejection', event => {
         // Special handling for NotInAGameRoom errors
         if (event.reason instanceof NotInAGameRoom) {
-            useBusStore().alertError(
-                "Oops, looks like you've been disconnected. Refresh the page to reconnect.",
-            )
+            useBusStore().alertError(t('alerts.disconnected'))
             event.preventDefault() // prevents default browser error logging
         }
     })

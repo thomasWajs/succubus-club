@@ -3,7 +3,7 @@
         <div class="loading-symbol">
             <div class="vampiric-ankh">☥</div>
         </div>
-        <div class="loading-text">{{ label }}</div>
+        <div class="loading-text">{{ label ?? t('common.loading') }}</div>
         <div class="loading-ellipsis">
             <span>.</span>
             <span>.</span>
@@ -13,7 +13,9 @@
 </template>
 
 <script setup lang="ts">
-const { label = 'Loading' } = defineProps<{
+import { t } from '@/client/i18n/index.ts'
+
+defineProps<{
     label?: string
 }>()
 </script>

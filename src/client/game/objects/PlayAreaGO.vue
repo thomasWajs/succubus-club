@@ -179,7 +179,7 @@
             :originX="0.5"
             :x="PLAY_AREA_WIDTH / 2"
             :y="CONTROLLED_ZONE_HEIGHT / 2 - 40"
-            text="OUSTED"
+            :text="t('playArea.ousted')"
             :style="{
                 color: '#a63446',
                 fontSize: '52px',
@@ -195,7 +195,7 @@
             :y="CONTROLLED_ZONE_HEIGHT / 2 + 40"
             :width="200"
             :height="50"
-            text="Hide Play Area"
+            :text="t('playArea.hide')"
             :textStyle="{ fontSize: '20px' }"
             @click="players.toggleHidden(player.oid)"
         />
@@ -219,6 +219,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '@/client/i18n/index.ts'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import Phaser, { GameObjects } from 'phaser'
 import { Container, Rectangle, refObj, Text } from 'phavuer'
