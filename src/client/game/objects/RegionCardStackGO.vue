@@ -74,7 +74,15 @@
         @pointerover="topCardInteractions.onPointerOver"
         @pointerout="topCardInteractions.onPointerOut"
         @pointerdown="topCardInteractions.onPointerDown"
-    />
+    >
+        <FxGlow
+            v-if="searched || drawn"
+            :key="searched ? 'searched' : 'drawn'"
+            :color="searched ? Colors.CARD_GLOW_CANDIDATE.color : Colors.CARD_GLOW.color"
+            :outerStrength="CARD_IN_HAND_GLOW_OUTER_STRENGTH"
+            :innerStrength="CARD_IN_HAND_GLOW_INNER_STRENGTH"
+        />
+    </Image>
 
     <Rectangle
         ref="cardOutline"
@@ -102,14 +110,17 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import Phaser, { GameObjects } from 'phaser'
-import { Image, Rectangle, refObj, Text } from 'phavuer'
+import { FxGlow, Image, Rectangle, refObj, Text } from 'phavuer'
 import { Colors, regionNameColor } from '@/client/colors.ts'
 import {
+    CARD_IN_HAND_GLOW_INNER_STRENGTH,
+    CARD_IN_HAND_GLOW_OUTER_STRENGTH,
     CARD_IN_STACK_SCALE,
     CARD_OUTLINE_THICKNESS,
     DARK_PLAY_AREA_TEXT_COLOR,
     NUMBER_FONT_FAMILY,
 } from '@/shared/const/game.ts'
+import { drawnRegions, searchedRegions } from '@/client/engine/interaction.ts'
 import { isLightUi } from '@/client/gateway/uiTheme.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
@@ -134,6 +145,9 @@ const { color, cardRegion, draw } = defineProps<{
 
 const players = usePlayersStore()
 const gameBus = useGameBusStore()
+
+const searched = computed(() => searchedRegions.value.includes(cardRegion))
+const drawn = computed(() => drawnRegions.value.includes(cardRegion))
 
 const image = refObj<GameObjects.Image>()
 

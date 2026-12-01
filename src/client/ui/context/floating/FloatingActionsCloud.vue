@@ -30,9 +30,14 @@ import { Card, Minion } from '@/shared/model/Card.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import { selfCanAttemptBlock } from '@/client/state/self.ts'
 import { getBlockingDecision } from '@/shared/state/gameplay/actionState.ts'
+import { chooseEngineOption, engineCardOptions, engineOptionCards } from '@/client/engine/driver.ts'
+import { useEngineStore } from '@/client/store/engine.ts'
+import { minionMenuOptions, narrowStaging } from '@/client/engine/interaction.ts'
+import { useEngineMode } from '@/client/engine/mode.ts'
 
 const gameBus = useGameBusStore()
 const gameState = useGameStateStore()
+const { isEngine } = useEngineMode()
 const players = usePlayersStore()
 const { actionDeclarationEnabled } = useUIFeatures()
 const { singleCard, primedMinion } = useSelection(() => gameBus.selectedCards)
@@ -49,12 +54,16 @@ type FloatingActionData = {
 
 const CARD_ACTION_GAP = 10
 const CARD_ACTION_HEIGHT = 45
+const ENGINE_ACTION_HEIGHT = 26
 
 const focusedCard = computed(() => {
+    if (gameBus.contextMenu.show || gameBus.declaringTargetOrigin || gameBus.dragAttrs) {
+        return
+    }
+    if (isEngine.value && primedMinion.value) {
+        return primedMinion.value
+    }
     if (
-        gameBus.contextMenu.show ||
-        gameBus.declaringTargetOrigin ||
-        gameBus.dragAttrs ||
         gameState.action ||
         gameState.combat ||
         gameState.referendum ||
@@ -106,6 +115,9 @@ function readyToCallReferendum(card: Card): boolean {
 // block happens during another player's action, so it has its own gating.
 const blockingMinions = computed<Minion[]>(() => {
     const selfPlayer = players.selfPlayer
+    if (isEngine.value) {
+        return engineBlockers()
+    }
     if (
         gameBus.contextMenu.show ||
         gameBus.declaringTargetOrigin ||
@@ -131,7 +143,7 @@ const blockingMinions = computed<Minion[]>(() => {
 // set, it is the only minion that keeps a floating action ( to stop the block ).
 const selfBlockingMinion = computed<Minion | null>(() => {
     const selfPlayer = players.selfPlayer
-    if (!selfPlayer) {
+    if (!selfPlayer || isEngine.value) {
         return null
     }
     const decision = getBlockingDecision(gameState, selfPlayer)
@@ -143,7 +155,7 @@ const floatingActions = computed<FloatingActionData[]>(() => {
 
     const card = focusedCard.value
     if (card) {
-        if (canBecomeVampire(card)) {
+        if (canBecomeVampire(card) && !isEngine.value) {
             actions.push(...getEmbraceLikeActions(card))
         }
         // Only a primed minion gets the action buttons, and focusedCard returns
@@ -153,7 +165,7 @@ const floatingActions = computed<FloatingActionData[]>(() => {
         }
 
         // Comes on top of whatever the card can do otherwise, minion or not
-        if (readyToCallReferendum(card)) {
+        if (readyToCallReferendum(card) && !isEngine.value) {
             actions.push(...getCallReferendumActions(card))
         }
     }
@@ -173,8 +185,62 @@ const floatingActions = computed<FloatingActionData[]>(() => {
         }
     }
 
+    actions.push(...getEngineActions())
+
     return actions
 })
+
+function getEngineActions(): FloatingActionData[] {
+    if (
+        !isEngine.value ||
+        gameBus.contextMenu.show ||
+        gameBus.declaringTargetOrigin ||
+        gameBus.dragAttrs
+    ) {
+        return []
+    }
+    const actions: FloatingActionData[] = []
+    const stacked: Record<string, number> = {}
+    for (const { card, option, label } of engineCardOptions()) {
+        const positionning = getPositionning(card)
+        if (!positionning) {
+            continue
+        }
+        const { x, southActionsTop, cardActionGap } = positionning
+        const rank = stacked[card.oid] ?? 0
+        stacked[card.oid] = rank + 1
+        actions.push({
+            label,
+            left: x,
+            translate: 'translateX(-50%)',
+            top:
+                southActionsTop +
+                rank * (ENGINE_ACTION_HEIGHT * getScreenScale() + cardActionGap / 2),
+            small: true,
+            onClick: () => chooseEngineOption(option.index),
+        })
+    }
+    return actions
+}
+
+function engineBlockers(): Minion[] {
+    if (gameBus.contextMenu.show || gameBus.dragAttrs) {
+        return []
+    }
+    const seen = new Set<string>()
+    const blockers: Minion[] = []
+    for (const option of useEngineStore().pending?.options ?? []) {
+        if (option.kind != 'declare_block') {
+            continue
+        }
+        const card = engineOptionCards(option)[0]
+        if (card?.isMinion() && !seen.has(card.oid)) {
+            seen.add(card.oid)
+            blockers.push(card)
+        }
+    }
+    return blockers
+}
 
 function getPositionning(card: Card) {
     const scale = getScreenScale()
@@ -221,7 +287,7 @@ function getPositionning(card: Card) {
 }
 
 function getActingMinionActions(actingMinion: Minion): FloatingActionData[] {
-    if (!actionDeclarationEnabled.value) {
+    if (!actionDeclarationEnabled.value && !isEngine.value) {
         return []
     }
 
@@ -363,7 +429,37 @@ function getActingMinionActions(actingMinion: Minion): FloatingActionData[] {
         })
     }
 
-    return actions
+    return isEngine.value ? withEngineOptions(actingMinion, actions) : actions
+}
+
+function withEngineOptions(minion: Minion, actions: FloatingActionData[]): FloatingActionData[] {
+    const menu = minionMenuOptions(minion)
+    const positionning = getPositionning(minion)
+    if (!menu || !positionning || useEngineStore().staging) {
+        return []
+    }
+    const engineActions = actions.map((action): FloatingActionData => {
+        const options = menu[action.label] ?? []
+        return {
+            ...action,
+            disabled: options.length == 0,
+            onClick: () => narrowStaging(options),
+        }
+    })
+    const built = new Set(actions.map(action => action.label))
+    const other = Object.entries(menu)
+        .filter(([label]) => !built.has(label))
+        .flatMap(([, options]) => options)
+    if (other.length > 0) {
+        engineActions.push({
+            label: other.length == 1 ? (other[0].text ?? 'Other Actions') : 'Other Actions',
+            left: positionning.x,
+            translate: 'translateX(-50%)',
+            top: positionning.southActionsTop,
+            onClick: () => narrowStaging(other),
+        })
+    }
+    return engineActions
 }
 
 function getCallReferendumActions(card: Card): FloatingActionData[] {
@@ -389,7 +485,7 @@ function getCallReferendumActions(card: Card): FloatingActionData[] {
 }
 
 function getBlockActions(minion: Minion, isBlocking: boolean): FloatingActionData[] {
-    if (!actionDeclarationEnabled.value) {
+    if (!actionDeclarationEnabled.value && !isEngine.value) {
         return []
     }
 

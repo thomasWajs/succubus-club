@@ -33,7 +33,14 @@
             :origin="0.5"
             :x="x + width / 2"
             :y="y + height / 2 - DISC_OFFSET_Y"
-        />
+        >
+            <FxGlow
+                v-if="usable"
+                :color="Colors.CARD_GLOW.color"
+                :outerStrength="CARD_IN_HAND_GLOW_OUTER_STRENGTH"
+                :innerStrength="CARD_IN_HAND_GLOW_INNER_STRENGTH"
+            />
+        </Image>
 
         <Text
             ref="regionName"
@@ -52,10 +59,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import Phaser, { GameObjects } from 'phaser'
-import { Circle, Image, Rectangle, Text } from 'phavuer'
+import { Circle, FxGlow, Image, Rectangle, Text } from 'phavuer'
 import { Texture } from '@/client/resources/textures.ts'
 import { Colors, regionNameColor } from '@/client/colors.ts'
-import { THE_EDGE_IDLE_EMBLEM_ALPHA } from '@/shared/const/game.ts'
+import {
+    CARD_IN_HAND_GLOW_INNER_STRENGTH,
+    CARD_IN_HAND_GLOW_OUTER_STRENGTH,
+    THE_EDGE_IDLE_EMBLEM_ALPHA,
+} from '@/shared/const/game.ts'
+import { edgeOptions } from '@/client/engine/interaction.ts'
+import { usePlayersStore } from '@/client/state/players.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import { Player } from '@/shared/model/Player.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
@@ -70,6 +83,9 @@ const { color, player } = defineProps<{
 }>()
 
 const gameState = useGameStateStore()
+const players = usePlayersStore()
+
+const usable = computed(() => player == players.selfPlayer && edgeOptions.value.length > 0)
 
 const DISC_RADIUS = 24
 // How far above the zone's centre the disc sits, to leave room for the label below it
