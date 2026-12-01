@@ -30,6 +30,9 @@ import { getLogger } from '@/shared/registries.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { getShuffleSelection } from '@/client/utils.ts'
 import { NotInAGameRoom } from '@/client/types.ts'
+import { useEngineStore } from '@/client/store/engine.ts'
+import { engineGesture, isEngineProjecting } from '@/client/engine/driver.ts'
+import { isEngineGame } from '@/client/engine/mode.ts'
 
 /**
  * Apply the mutation locally, if it's valid.
@@ -40,6 +43,9 @@ export function applyMutationIfValid(gameMutation: AnyGameMutation) {
         gameMutation.apply()
 
         try {
+            if (isEngineGame()) {
+                gameMutation._isUserCancellable = false
+            }
             useHistoryStore().addGameMutation(gameMutation)
 
             // Special handlings
@@ -56,6 +62,8 @@ export function applyMutationIfValid(gameMutation: AnyGameMutation) {
         }
     }
 }
+
+const ENGINE_USER_MUTATIONS = /^(moveCard|UI_.*)$/
 
 /**
  * In multiplayer, apply immediately.
@@ -76,6 +84,14 @@ export function applyMutationLocally(gameMutation: AnyGameMutation) {
 export function dispatchMutation(gameMutation: AnyGameMutation) {
     const gameState = useGameStateStore()
     const bus = useBusStore()
+
+    if (isEngineGame() && !isEngineProjecting() && !ENGINE_USER_MUTATIONS.test(gameMutation.name)) {
+        const validity = engineGesture(gameMutation)
+        if (!validity.isValid) {
+            useEngineStore().tellNotice(validity.reason)
+        }
+        return validity
+    }
 
     const validity = gameMutation.canApply()
     if (!validity.isValid) {
