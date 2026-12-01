@@ -88,6 +88,13 @@
 
             <button
                 class="main-menu-button"
+                @click="startEngineGame()"
+            >
+                Play against Bots (rules engine)
+            </button>
+
+            <button
+                class="main-menu-button"
                 @click="bus.isSavedGamesPanelOpen = true"
             >
                 Load a saved game
@@ -119,6 +126,7 @@
     <ChangelogModal />
     <WelcomeModal />
     <TrainBotDisclaimer ref="trainBotDisclaimerRef" />
+    <EngineNotice ref="engineNoticeRef" />
     <PuppeteerModal ref="puppeteerModalRef" />
 </template>
 
@@ -130,6 +138,8 @@ import {
     setupTrainGame,
     startGame,
 } from '@/client/state/setup.ts'
+import { resumeEngineGame, setupEngineGame } from '@/client/engine/setup.ts'
+import { EngineGone, EngineTaken, savedEngineSeat } from '@/client/engine/host.ts'
 import { useRouter } from 'vue-router'
 import TopBar from '@/client/ui/components/TopBar.vue'
 import { waitUntil } from '@/shared/utils.ts'
@@ -138,6 +148,7 @@ import { ROUTES } from '@/client/ui/router.ts'
 import WelcomeModal from '@/client/ui/components/WelcomeModal.vue'
 import ChangelogModal from '@/client/ui/components/ChangelogModal.vue'
 import TrainBotDisclaimer from '@/client/ui/components/TrainBotDisclaimer.vue'
+import EngineNotice from '@/client/ui/components/EngineNotice.vue'
 import PuppeteerModal from '@/client/ui/components/PuppeteerModal.vue'
 import IdleModal from '@/client/ui/components/IdleModal.vue'
 import { computed, ref } from 'vue'
@@ -158,6 +169,7 @@ const core = useCoreStore()
 const bus = useBusStore()
 const router = useRouter()
 const trainBotDisclaimerRef = ref<InstanceType<typeof TrainBotDisclaimer> | null>(null)
+const engineNoticeRef = ref<InstanceType<typeof EngineNotice> | null>(null)
 const puppeteerModalRef = ref<InstanceType<typeof PuppeteerModal> | null>(null)
 
 const ENABLE_DEV_FREE_TABLE = import.meta.env.VITE_ENABLE_DEV_FREE_TABLE
@@ -288,6 +300,79 @@ async function startPuppeteerGame() {
             logging.captureException(error)
         }
     }
+}
+
+async function startEngineGame() {
+    if (core.gameIsStarted) {
+        throw new Error(`Game is already started`)
+    }
+    if (resuming) {
+        return
+    }
+
+    if (!core.selfDeck) {
+        bus.alertWarning('You must select a deck before starting a game')
+        return
+    }
+
+    if (engineNoticeRef.value) {
+        await engineNoticeRef.value.showNotice()
+    }
+
+    try {
+        const runEngine = await setupEngineGame()
+        startGame()
+        runEngine()
+    } catch (error) {
+        let message = 'An error occurred while starting the game'
+        if (error instanceof Error) {
+            message = `${message} : ${error.message}`
+        }
+        bus.alertError(message)
+        if (!(error instanceof InvalidDeck)) {
+            logging.captureException(error)
+        }
+    }
+}
+
+let resuming = false
+async function resumeEngine() {
+    if (core.gameIsStarted) {
+        return
+    }
+
+    resuming = true
+    try {
+        const runEngine = await resumeEngineGame()
+        if (!runEngine) {
+            return
+        }
+        startGame()
+        runEngine()
+    } catch (error) {
+        if (error instanceof EngineGone) {
+            bus.alertWarning('The engine game is over : the server no longer has it')
+            return
+        }
+        if (error instanceof EngineTaken) {
+            bus.alertWarning(error.message)
+            return
+        }
+        let message = 'An error occurred while joining the engine game again'
+        if (error instanceof Error) {
+            message = `${message} : ${error.message}`
+        }
+        bus.alertError(message)
+        logging.captureException(error)
+    } finally {
+        resuming = false
+    }
+}
+
+if (savedEngineSeat()) {
+    waitUntil(() => core.resourcesAreReady, 500).then(() => {
+        resumeEngine()
+    })
 }
 
 if (import.meta.env.VITE_FAST_TRACK_TRAIN_GAME) {

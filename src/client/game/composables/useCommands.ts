@@ -13,6 +13,10 @@ import { ALL_PLAYERS } from '@/shared/types/state.ts'
 import { startTargetDeclaration } from '@/client/game/declaration.ts'
 import { undoLastAction } from '@/client/state/gameMutations.ts'
 import { GRID_SIZE } from '@/shared/const/game.ts'
+import { useEngineStore } from '@/client/store/engine.ts'
+import { enginePassOption, passEngine, undoEngineStep } from '@/client/engine/driver.ts'
+import { useEngineMode } from '@/client/engine/mode.ts'
+import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import KeyCodes = Phaser.Input.Keyboard.KeyCodes
 
 const KEYCODE_EQUALS_PLUS_FIREFOX = 61
@@ -40,6 +44,8 @@ function createCommands(): Commands {
     const core = useCoreStore()
     const gameBus = useGameBusStore()
     const gameState = useGameStateStore()
+    const { isEngine } = useEngineMode()
+    const { manualControlsEnabled } = useUIFeatures()
     const players = usePlayersStore()
 
     // Initialize shortcuts object if it doesn't exist
@@ -143,7 +149,7 @@ function createCommands(): Commands {
             repr: index.toString(),
             keyCodes,
             isDisabled: () => {
-                return gameState.turnPhaseIndex == index
+                return !manualControlsEnabled.value || gameState.turnPhaseIndex == index
             },
             trigger: () => {
                 gameMutations.goToTurnPhase.actSelf({ index })
@@ -158,7 +164,7 @@ function createCommands(): Commands {
             repr: '↵',
             keyCodes: [KeyCodes.ENTER],
             isDisabled: () => {
-                return !!gameState.action || !!gameState.combat
+                return !manualControlsEnabled.value || !!gameState.action || !!gameState.combat
             },
             trigger: () => {
                 gameMutations.goToTurn.actSelf({ index: gameState.turnNumber + 1 })
@@ -166,7 +172,12 @@ function createCommands(): Commands {
         }),
         BackTurn: createCommand({
             isDisabled: () => {
-                return gameState.turnNumber == 1 || !!gameState.action || !!gameState.combat
+                return (
+                    !manualControlsEnabled.value ||
+                    gameState.turnNumber == 1 ||
+                    !!gameState.action ||
+                    !!gameState.combat
+                )
             },
             trigger: () => {
                 gameMutations.goToTurn.actSelf({ index: gameState.turnNumber - 1 })
@@ -179,6 +190,9 @@ function createCommands(): Commands {
             repr: '→',
             keyCodes: [KeyCodes.RIGHT, KeyCodes.SPACE],
             isDisabled: () => {
+                if (isEngine.value) {
+                    return !enginePassOption()
+                }
                 return (
                     gameState.turnPhaseIndex >= TurnSequence.length - 1 ||
                     !!gameState.action ||
@@ -186,6 +200,10 @@ function createCommands(): Commands {
                 )
             },
             trigger: () => {
+                if (isEngine.value) {
+                    passEngine()
+                    return
+                }
                 gameMutations.goToTurnPhase.actSelf({ index: gameState.turnPhaseIndex + 1 })
             },
         }),
@@ -195,7 +213,12 @@ function createCommands(): Commands {
             repr: '←',
             keyCodes: [KeyCodes.LEFT],
             isDisabled: () => {
-                return gameState.turnPhaseIndex == 0 || !!gameState.action || !!gameState.combat
+                return (
+                    !manualControlsEnabled.value ||
+                    gameState.turnPhaseIndex == 0 ||
+                    !!gameState.action ||
+                    !!gameState.combat
+                )
             },
             trigger: () => {
                 gameMutations.goToTurnPhase.actSelf({ index: gameState.turnPhaseIndex - 1 })
@@ -473,9 +496,18 @@ function createCommands(): Commands {
             repr: '⟵',
             keyCodes: [KeyCodes.BACKSPACE],
             isDisabled: () => {
+                if (isEngine.value) {
+                    return !useEngineStore().pending?.undo
+                }
                 return !useHistoryStore().nextCancellableMutation
             },
-            trigger: undoLastAction,
+            trigger: () => {
+                if (isEngine.value) {
+                    undoEngineStep()
+                    return
+                }
+                undoLastAction()
+            },
         }),
 
         MoveToAshHeap: createCardCommand({

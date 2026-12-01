@@ -8,7 +8,6 @@
             <CommandButton
                 class="is-danger cancel-button"
                 :command="commands.Cancel"
-                :disabled="!history.nextCancellableMutation"
             >
                 Undo
             </CommandButton>
@@ -54,31 +53,38 @@
                 label="Game"
             >
                 <button
+                    v-if="manualControlsEnabled"
                     class="game-button"
                     :disabled="!!gameState.referendum"
                     @click="callReferendum"
                 >
                     Call Referendum
                 </button>
-                <CommandButton :command="commands.DiscardAtRandom">
+                <CommandButton
+                    v-if="manualControlsEnabled"
+                    :command="commands.DiscardAtRandom"
+                >
                     Discard At Random
                 </CommandButton>
                 <CommandButton :command="commands.ClearDeclaredTargets">
                     Clear Targets
                 </CommandButton>
                 <button
+                    v-if="manualControlsEnabled"
                     class="game-button"
                     @click="rollRandomResult('coin')"
                 >
                     Flip A Coin
                 </button>
                 <button
+                    v-if="manualControlsEnabled"
                     class="game-button"
                     @click="rollRandomResult('d6')"
                 >
                     Roll A D6
                 </button>
                 <button
+                    v-if="manualControlsEnabled"
                     class="game-button"
                     @click="openSecretInterface"
                 >
@@ -90,11 +96,20 @@
         <!-- Right-anchored controls, aligned under the phases block -->
         <div class="right-controls">
             <CommandButton
-                v-if="players.isPlayer"
+                v-if="players.isPlayer && manualControlsEnabled"
                 class="unlock-all-button"
                 :command="commands.UnlockAll"
             >
                 Unlock All
+            </CommandButton>
+
+            <CommandButton
+                v-if="players.isPlayer && isEngine"
+                class="unlock-all-button"
+                :command="commands.AdvanceTurnPhase"
+                :title="passOption?.text ?? undefined"
+            >
+                {{ engine.pending?.decline ? 'Decline to block' : 'Pass' }}
             </CommandButton>
 
             <!-- Cards with an effect -->
@@ -113,7 +128,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
@@ -122,18 +137,22 @@ import { resetFreeTableCamera } from '@/client/game/camera.ts'
 import { useCommands } from '@/client/game/composables/useCommands.ts'
 import CommandButton from '@/client/ui/ingame/CommandButton.vue'
 import PopupMenu from '@/client/ui/components/PopupMenu.vue'
-import { useHistoryStore } from '@/client/store/history.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import { rollRandomResult } from '@/client/state/gameMutations.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
+import { useEngineMode } from '@/client/engine/mode.ts'
+import { useEngineStore } from '@/client/store/engine.ts'
+import { enginePassOption } from '@/client/engine/driver.ts'
 
 const gameState = useGameStateStore()
 const gameBus = useGameBusStore()
 const players = usePlayersStore()
-const history = useHistoryStore()
 const commands = useCommands()
+const { isEngine } = useEngineMode()
+const engine = useEngineStore()
+const passOption = computed(() => (isEngine.value ? enginePassOption() : undefined))
 
-const { glowInPlayEnabled } = useUIFeatures()
+const { glowInPlayEnabled, manualControlsEnabled } = useUIFeatures()
 
 const gameMenu = ref<InstanceType<typeof PopupMenu> | null>(null)
 

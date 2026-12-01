@@ -2,7 +2,7 @@
     <div class="turn-controls">
         <div class="turn">
             <CommandButton
-                v-if="players.isPlayer"
+                v-if="players.isPlayer && manualControlsEnabled"
                 :command="commands.BackTurn"
             >
                 &lt;
@@ -17,7 +17,7 @@
             </span>
 
             <CommandButton
-                v-if="players.isPlayer"
+                v-if="players.isPlayer && manualControlsEnabled"
                 :command="commands.AdvanceTurn"
             >
                 &gt;
@@ -30,7 +30,7 @@
 
         <div class="phases">
             <CommandButton
-                v-if="players.isPlayer"
+                v-if="players.isPlayer && manualControlsEnabled"
                 :command="commands.BackTurnPhase"
             />
 
@@ -46,7 +46,7 @@
                 <span
                     v-else
                     class="phase-box"
-                    @click="gameMutations.goToTurnPhase.actSelf({ index })"
+                    @click="manualControlsEnabled && gameMutations.goToTurnPhase.actSelf({ index })"
                 >
                     <!-- Disambiguate Master and Minion with the second letter -->
                     {{ phase.charAt(0).toUpperCase()
@@ -55,7 +55,7 @@
             </template>
 
             <CommandButton
-                v-if="players.isPlayer"
+                v-if="players.isPlayer && manualControlsEnabled"
                 :command="commands.AdvanceTurnPhase"
             />
         </div>
@@ -71,10 +71,12 @@ import { useCommands } from '@/client/game/composables/useCommands.ts'
 import CommandButton from '@/client/ui/ingame/CommandButton.vue'
 import TimerDisplay from '@/client/ui/ingame/topArea/TimerDisplay.vue'
 import { playerTagStyle } from '@/client/colors.ts'
+import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 
 const gameState = useGameStateStore()
 const players = usePlayersStore()
 const commands = useCommands()
+const { manualControlsEnabled } = useUIFeatures()
 </script>
 
 <style lang="scss">
