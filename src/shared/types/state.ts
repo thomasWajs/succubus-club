@@ -8,6 +8,7 @@ import { KrcgId } from '@/shared/types/gateway.ts'
 export enum GameType {
     Unset = 'Unset',
     TrainBot = 'TrainBot',
+    Engine = 'Engine',
     Multiplayer = 'Multiplayer',
     Puppeteer = 'Puppeteer',
 }
