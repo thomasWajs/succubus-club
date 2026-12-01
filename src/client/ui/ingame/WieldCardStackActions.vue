@@ -8,6 +8,15 @@
             <span>{{ cardRegion.name }}</span>
         </div>
 
+        <button
+            v-if="searchPass"
+            class="game-button search-pass"
+            :title="searchPass.text ?? undefined"
+            @click="passEngine"
+        >
+            Pass
+        </button>
+
         <input
             v-if="players.isPlayer"
             v-model="gameBus.wieldCardStack.searchString"
@@ -111,6 +120,8 @@ import { computed, CSSProperties, ref } from 'vue'
 import { AnyCardRegion } from '@/shared/types/model.ts'
 import { shuffleCardRegion } from '@/client/state/gameMutations.ts'
 import { getShuffleSelection } from '@/client/utils.ts'
+import { searchedRegions } from '@/client/engine/interaction.ts'
+import { enginePassOption, passEngine } from '@/client/engine/driver.ts'
 
 const { cardRegion } = defineProps<{
     cardRegion: AnyCardRegion
@@ -120,6 +131,12 @@ const { cardRegion } = defineProps<{
 const gameState = useGameStateStore()
 const players = usePlayersStore()
 const gameBus = useGameBusStore()
+
+const searchPass = computed(() =>
+    searchedRegions.value.some(region => region.oid == cardRegion.oid) ?
+        enginePassOption()
+    :   undefined,
+)
 
 const mode = ref<'reveal' | 'control'>('reveal')
 
@@ -181,7 +198,8 @@ const controlTargets = computed(() => {
     @include ui-input;
 }
 
-.shuffle-button {
+.shuffle-button,
+.search-pass {
     margin: 5px 0;
 }
 

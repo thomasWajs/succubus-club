@@ -10,6 +10,7 @@ interface ImportMetaEnv {
 
     readonly VITE_FAST_TRACK_MULTIPLAYER?: string
     readonly VITE_FAST_TRACK_TRAIN_GAME?: string
+    readonly VITE_ENGINE_SERVER?: string
 }
 
 interface ImportMeta {

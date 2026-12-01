@@ -30,7 +30,15 @@
         @dragend="onDragEndFromStack"
         @drop="onDrop"
         @wheel="(...args: [WheelEvent]) => emit('wheel', ...args)"
-    />
+    >
+        <FxGlow
+            v-if="engineGlowColor != null && !dragAttrs.isDragging"
+            :key="engineGlowColor"
+            :color="engineGlowColor"
+            :outerStrength="CARD_IN_HAND_GLOW_OUTER_STRENGTH"
+            :innerStrength="CARD_IN_HAND_GLOW_INNER_STRENGTH"
+        />
+    </Image>
 
     <Rectangle
         v-if="players.isPlayer"
@@ -143,11 +151,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, toRef } from 'vue'
 import Phaser, { GameObjects } from 'phaser'
-import { Image, Rectangle, refObj } from 'phavuer'
+import { FxGlow, Image, Rectangle, refObj } from 'phavuer'
 
 import {
     CARD_DRAGGING_ALPHA,
     CARD_HEIGHT,
+    CARD_IN_HAND_GLOW_INNER_STRENGTH,
+    CARD_IN_HAND_GLOW_OUTER_STRENGTH,
     CARD_OUTLINE_THICKNESS,
     CARD_WIDTH,
     WIELD_CARD_DISPLAY_WIDTH,
@@ -170,6 +180,7 @@ import { AnyCardRegion } from '@/shared/types/model.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import ButtonGO from '@/client/game/objects/ButtonGO.vue'
 import { playCard } from '@/client/game/declaration.ts'
+import { engineGlow } from '@/client/engine/interaction.ts'
 
 const STACK_CARD_Y = 15
 const BUTTON_HEIGHT = 24
@@ -185,6 +196,7 @@ const gameBus = useGameBusStore()
 const gameState = useGameStateStore()
 const players = usePlayersStore()
 const { displayedTexture } = useCardTexture(card)
+const engineGlowColor = computed(() => engineGlow(card))
 
 const image = refObj<GameObjects.Image>()
 const dragPlaceholder = refObj<GameObjects.Image>()

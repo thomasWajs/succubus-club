@@ -85,6 +85,7 @@
         <div class="action-properties">
             <span class="action-property">
                 <PropertyStepper
+                    :readOnly="!manualControlsEnabled"
                     :value="action.stealth"
                     label="Stealth"
                     @change="changeProperty(ActionProperty.Stealth, $event)"
@@ -97,6 +98,7 @@
             >
                 <PropertyStepper
                     v-if="actions.isBleed(action.minionAction)"
+                    :readOnly="!manualControlsEnabled"
                     :value="action.bleed"
                     label="Bleed"
                     @change="changeProperty(ActionProperty.Bleed, $event)"
@@ -104,6 +106,7 @@
 
                 <PropertyStepper
                     v-if="actions.isHunt(action.minionAction)"
+                    :readOnly="!manualControlsEnabled"
                     :value="action.hunt"
                     label="Hunt"
                     @change="changeProperty(ActionProperty.Hunt, $event)"
@@ -119,6 +122,7 @@
                 :style="{ visibility: hasBlockingMinion ? 'visible' : 'hidden' }"
             >
                 <PropertyStepper
+                    :readOnly="!manualControlsEnabled"
                     :value="action.intercept"
                     label="Intercept"
                     @change="changeProperty(ActionProperty.Intercept, $event)"
@@ -127,7 +131,10 @@
         </div>
 
         <div class="action-impulse">
-            <div class="action-buttons">
+            <div
+                v-if="manualControlsEnabled"
+                class="action-buttons"
+            >
                 <button
                     v-if="politicalActionCard"
                     class="game-button"
@@ -153,7 +160,28 @@
             </div>
 
             <div
-                v-if="botDisplay || selfCanAttemptBlock()"
+                v-if="isEngine"
+                class="impulse-decision"
+            >
+                <span class="impulse-player">
+                    Impulse
+                    <strong :style="{ color: playerNameRgba(action.impulsePlayer) }">
+                        {{ action.impulsePlayer?.shortName }}
+                    </strong>
+                </span>
+
+                <button
+                    v-for="option in engineActionButtons"
+                    :key="option.index"
+                    class="game-button"
+                    @click="chooseEngineOption(option.index)"
+                >
+                    {{ option.text }}
+                </button>
+            </div>
+
+            <div
+                v-else-if="botDisplay || selfCanAttemptBlock()"
                 class="impulse-decision"
             >
                 <span
@@ -222,6 +250,9 @@ import { useGameStateStore } from '@/client/store/gameState.ts'
 import { LibraryCard } from '@/shared/model/Card.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
+import { useEngineMode } from '@/client/engine/mode.ts'
+import { chooseEngineOption } from '@/client/engine/driver.ts'
+import { actionButtons as engineActionButtons } from '@/client/engine/interaction.ts'
 
 const props = defineProps<{
     action: ActionState
@@ -230,7 +261,8 @@ const props = defineProps<{
 const gameState = useGameStateStore()
 const players = usePlayersStore()
 const gameBus = useGameBusStore()
-const { automaticCostPaymentEnabled } = useUIFeatures()
+const { automaticCostPaymentEnabled, manualControlsEnabled } = useUIFeatures()
+const { isEngine } = useEngineMode()
 
 function changeProperty(propertyName: ActionProperty, amount: number) {
     gameMutations.ACTION_changeProperty.actSelf({ propertyName, amount })

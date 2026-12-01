@@ -33,8 +33,13 @@
         <!-- Glow effect for "isDuringCurrentPhase" -->
         <FxGlow
             v-if="showGlowEffect"
-            :color="Colors.CARD_GLOW.color"
-            :outerStrength="CARD_IN_PLAY_GLOW_OUTER_STRENGTH"
+            :key="`${glowColor}-${engineActor}`"
+            :color="glowColor"
+            :outerStrength="
+                engineActor ?
+                    CARD_IN_PLAY_GLOW_ACTOR_OUTER_STRENGTH
+                :   CARD_IN_PLAY_GLOW_OUTER_STRENGTH
+            "
             :innerStrength="CARD_IN_PLAY_GLOW_INNER_STRENGTH"
         />
 
@@ -61,7 +66,11 @@
         "
         :texture="displayedTexture.textureName"
         :frame="displayedTexture.frameName"
-        :alpha="dragAttrs.isDragging ? CARD_DRAGGING_ALPHA : 1"
+        :alpha="
+            dragAttrs.isDragging ? CARD_DRAGGING_ALPHA
+            : inLimbo ? LIMBO_ALPHA
+            : 1
+        "
         :scale="dragAttrs.isDragging ? dragAttrs.cardScale : cardAttrs.scale"
         :rotation="cardAttrs.rotation"
         :tween="rotationTween"
@@ -97,15 +106,15 @@
         v-if="players.isPlayer"
         ref="cardOutline"
         :key="key + 'cardOutline'"
-        :visible="!!getCardOutlineColor"
+        :visible="!!outlineColor"
         :origin="0.5"
         :x="cardAttrs.x"
         :y="cardAttrs.y"
         :width="displaySize.width"
         :height="displaySize.height"
         :rotation="cardAttrs.rotation"
-        :lineWidth="CARD_OUTLINE_THICKNESS"
-        :strokeColor="getCardOutlineColor"
+        :lineWidth="outlineThickness"
+        :strokeColor="outlineColor"
         :tween="rotationTween"
     />
 
@@ -200,6 +209,18 @@
         :rotation="ownerFacingRotation"
     />
 
+    <EngineCardChipsGO
+        v-if="isEngine"
+        ref="engineChips"
+        :key="key + 'engineChips'"
+        :card="card"
+        :pivot="cardAttrs"
+        :scale="scale"
+        :rotation="ownerFacingRotation"
+        @pointerover="onPointerOver"
+        @pointerout="onPointerOut"
+    />
+
     <!-- Floating cost indicator ( automatic cost payment ) -->
     <FxCardCost
         v-if="cardCost"
@@ -214,13 +235,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue'
-import { GameObjects } from 'phaser'
+import { computed, onBeforeUnmount, onMounted, ref, toRef, watch, watchEffect } from 'vue'
+import Phaser, { GameObjects } from 'phaser'
 import { FxGlow, Image, Rectangle, refObj } from 'phavuer'
 import { Colors } from '@/client/colors.ts'
 import {
     CARD_DRAGGING_ALPHA,
     CARD_HEIGHT,
+    CARD_IN_PLAY_GLOW_ACTOR_OUTER_STRENGTH,
     CARD_IN_PLAY_GLOW_INNER_STRENGTH,
     CARD_IN_PLAY_GLOW_OUTER_STRENGTH,
     CARD_OUTLINE_THICKNESS,
@@ -237,12 +259,16 @@ import CardCounterGO from '@/client/game/objects/CardCounterGO.vue'
 import CardHoverButtonsGO from '@/client/game/objects/CardHoverButtonsGO.vue'
 import CardMarkersGO from '@/client/game/objects/CardMarkersGO.vue'
 import CardMoveToReadyGO from '@/client/game/objects/CardMoveToReadyGO.vue'
+import EngineCardChipsGO from '@/client/game/objects/EngineCardChipsGO.vue'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { useCardDragDrop } from '@/client/game/composables/useCardDragDrop.ts'
 import FxPingCard from './FxPingCard.vue'
 import FxCardCost from './FxCardCost.vue'
 import { useCardTexture } from '@/client/game/composables/useCardTexture.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
+import { useEngineMode } from '@/client/engine/mode.ts'
+import { engineClaims, engineGlow, engineHighlight } from '@/client/engine/interaction.ts'
+import { useEngineStore } from '@/client/store/engine.ts'
 
 const { card, regionName } = defineProps<{
     card: Card
@@ -251,6 +277,7 @@ const { card, regionName } = defineProps<{
 
 const key = computed(() => regionName + card.oid.toString())
 
+const { isEngine } = useEngineMode()
 const players = usePlayersStore()
 const gameBus = useGameBusStore()
 const { displayedTexture } = useCardTexture(card)
@@ -266,6 +293,7 @@ const greenCounter = ref<typeof CardCounterGO>()
 const orangeCounter = ref<typeof CardCounterGO>()
 const purpleCounter = ref<typeof CardCounterGO>()
 const markers = ref<typeof CardMarkersGO>()
+const engineChips = ref<typeof EngineCardChipsGO>()
 
 const hoverButtons = ref<typeof CardHoverButtonsGO>()
 const moveToReady = ref<typeof CardMoveToReadyGO>()
@@ -347,9 +375,19 @@ function startRotationTween(newAttrs: CardAttrs, oldAttrs: CardAttrs) {
  * Glow effect on usable card, depending on the phase of the turn.
  */
 
+const engineGlowColor = computed(() => engineGlow(card))
+const LIMBO_ALPHA = 0.6
+const inLimbo = computed(() => isEngine.value && useEngineStore().limbo.includes(card.oid))
+
 const showGlowEffect = computed(
-    () => glowInPlayEnabled.value && card.isDuringCurrentPhase() && !dragAttrs.isDragging,
+    () =>
+        !dragAttrs.isDragging &&
+        (engineGlowColor.value !== undefined ?
+            engineGlowColor.value !== null
+        :   glowInPlayEnabled.value && card.isDuringCurrentPhase()),
 )
+
+const glowColor = computed(() => engineGlowColor.value ?? Colors.CARD_GLOW.color)
 
 /**
  * Ping
@@ -383,6 +421,7 @@ function bringToTop() {
     hoverButtons.value?.bringToTop()
     moveToReady.value?.bringToTop()
     markers.value?.bringToTop()
+    engineChips.value?.bringToTop()
 
     // If the player is ousted, the ousted overlay always takes precedence
     const bringOustedToTop = container.getData(PhaserDataKey.BringOustedToTop)
@@ -393,11 +432,34 @@ function bringToTop() {
  * Overlay ( counters & buttons )
  */
 
-const showBloodCounter = computed(() => card.blood > 0 || (card.isMinion() && !isTweening.value))
+const showBloodCounter = computed(
+    () => card.blood > 0 || (card.isMinion() && !isTweening.value && !inLimbo.value),
+)
+
+const engineCandidate = computed(() => engineHighlight(card) == 'candidate')
+const engineActor = computed(() => engineHighlight(card) == 'actor')
+const engineChoosing = computed(() => {
+    const highlight = engineHighlight(card)
+    return highlight == 'candidate' || highlight == 'staged'
+})
+
+const ENGINE_CANDIDATE_HIT_PADDING = 6
+const engineClaimed = computed(() => isEngine.value && engineClaims(card))
+watchEffect(() => {
+    const img = image.value
+    if (!img?.input || !isEngine.value) {
+        return
+    }
+    img.scene.input.setDraggable(img, !engineClaimed.value)
+    const pad = engineCandidate.value ? ENGINE_CANDIDATE_HIT_PADDING / Math.abs(img.scaleX) : 0
+    const hitArea = img.input.hitArea as Phaser.Geom.Rectangle
+    hitArea.setTo(-pad, -pad, img.frame.width + 2 * pad, img.frame.height + 2 * pad)
+})
 
 const showOverlay = computed(() => {
     return (
         showOverlayButtons.value &&
+        !engineChoosing.value &&
         gameBus.selectedCards.length <= 1 &&
         players.isPlayer &&
         !dragAttrs.isDragging &&
@@ -428,6 +490,17 @@ const {
     toRef(() => card),
     image,
     true,
+)
+
+const outlineColor = computed(
+    () =>
+        getCardOutlineColor.value ??
+        (engineCandidate.value ? Colors.CARD_GLOW_CANDIDATE.color : undefined),
+)
+const outlineThickness = computed(() =>
+    !getCardOutlineColor.value && engineCandidate.value ?
+        2 * CARD_OUTLINE_THICKNESS
+    :   CARD_OUTLINE_THICKNESS,
 )
 
 function onPointerOver() {

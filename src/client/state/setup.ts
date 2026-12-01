@@ -24,12 +24,14 @@ import { Puppet } from '@/client/types.ts'
 import { CardRegionVisibility, RegionName } from '@/shared/const/model.ts'
 import { CardRegion } from '@/shared/model/CardRegion.ts'
 import { computePerimeterLayout, PLAY_AREA_CENTER } from '@/shared/state/freeTableLayout.ts'
+import { stopEngine } from '@/client/engine/driver.ts'
 
 export function resetState() {
     const core = useCoreStore()
     const gameState = useGameStateStore()
 
     resetSync()
+    stopEngine()
 
     if (hasGameState(gameState.gameId)) {
         useTimer(gameState.gameId).resetTimer()

@@ -52,6 +52,9 @@ export const CARD_OUTLINE_COLOR_HOVER = HIGHLIGHT_YELLOW
 export const CARD_OUTLINE_COLOR_SELECTED = 'rgb(140,70,255)'
 export const CARD_OUTLINE_COLOR_INDIRECT_HOVER = 'rgb(255, 228, 169)'
 export const ACTION_DECLARATION_OUTLINE_COLOR = 'rgb(70,150,255)'
+export const CARD_GLOW_CANDIDATE_COLOR = ACTION_DECLARATION_OUTLINE_COLOR
+export const CARD_GLOW_STAGED_COLOR = WHITE
+export const CARD_IN_PLAY_GLOW_ACTOR_OUTER_STRENGTH = 1.5
 
 export const CARD_GLOW_COLOR = 'rgb(180,90,40)'
 export const CARD_IN_HAND_GLOW_INNER_STRENGTH = 0
@@ -315,6 +318,20 @@ export const MARKERS_TEXT_STYLE = {
     color: 'black',
     fontSize: '10px',
 }
+
+export const CHIP_RADIUS = 10
+export const CHIP_GAP = 2
+export const CHIP_TEXT_STYLE = {
+    color: 'black',
+    fontFamily: NUMBER_FONT_FAMILY,
+    fontStyle: 'bold',
+    fontSize: '14px',
+}
+export const HOSTAGE_CHIP_FILL_COLOR = 'rgb(90,160,230)'
+export const NIGHTMARE_CHIP_FILL_COLOR = 'rgb(175,120,230)'
+export const TORTURE_CHIP_FILL_COLOR = 'rgb(230,130,175)'
+export const EFFECT_CHIP_FILL_COLOR = 'rgb(200,200,200)'
+export const VANDAL_CHIP_FILL_COLOR = 'rgb(230,170,80)'
 
 /**
  * Wield Card Stack

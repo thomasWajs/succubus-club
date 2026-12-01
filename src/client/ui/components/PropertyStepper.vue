@@ -1,5 +1,6 @@
 <template>
     <button
+        v-if="!readOnly"
         class="game-button small"
         @click="emit('change', -1)"
     >
@@ -8,6 +9,7 @@
     </button>
     <strong>{{ label ? `${value} ${label}` : value }}</strong>
     <button
+        v-if="!readOnly"
         class="game-button small"
         @click="emit('change', +1)"
     >
@@ -32,6 +34,7 @@ defineProps<{
     label?: string
     decreaseKey?: string
     increaseKey?: string
+    readOnly?: boolean
 }>()
 
 /**

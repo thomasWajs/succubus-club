@@ -7,6 +7,7 @@ import { useGameBusStore } from '@/client/store/bus.ts'
 import { CommunicationMode, EMPTY_SEATING } from '@/shared/types/multiplayer.ts'
 import { GameType } from '@/shared/types/state.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
+import { isEngineGame } from '@/client/engine/mode.ts'
 
 const MAX_AUTO_SAVED_GAMES = 5
 const AUTO_SAVE_INTERVAL = 1000 * 60 * 2 // 1000 miliseconds * 60 seconds * 2 = 2 minutes
@@ -116,8 +117,8 @@ async function autoSaveGame() {
 let intervalId: ReturnType<typeof setInterval> | null = null
 
 export function initAutoSaveGame() {
-    // Disable saving on SCS for now
-    if (isScsGame()) {
+    // Disable saving on SCS and engine games
+    if (isScsGame() || isEngineGame()) {
         return
     }
     intervalId = setInterval(autoSaveGame, AUTO_SAVE_INTERVAL)

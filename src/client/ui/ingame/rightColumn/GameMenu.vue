@@ -8,6 +8,7 @@
             <h3>Menu</h3>
 
             <button
+                v-if="manualControlsEnabled"
                 class="menu-button"
                 :disabled="gameBus.savingState != SavingState.None"
                 @click="saveGame(false)"
@@ -136,11 +137,13 @@ import { useGameStateStore } from '@/client/store/gameState.ts'
 import { useMultiplayerStore } from '@/client/store/multiplayer.ts'
 import { leaveGame } from '@/client/state/setup.ts'
 import { isFeedbackAvailable, openFeedbackForm } from '@/client/logging.ts'
+import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 
 const gameState = useGameStateStore()
 const bus = useBusStore()
 const gameBus = useGameBusStore()
 const multiplayer = useMultiplayerStore()
+const { manualControlsEnabled } = useUIFeatures()
 
 const menuDialog = ref<HTMLDialogElement>()
 const leaveDialog = ref<HTMLDialogElement>()
