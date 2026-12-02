@@ -87,7 +87,7 @@
                     Cancel
                 </button>
                 <button
-                    class="game-button"
+                    class="game-button is-highlighted"
                     @click="leaveGame(true)"
                 >
                     Leave
@@ -115,7 +115,7 @@
                     Cancel
                 </button>
                 <button
-                    class="game-button"
+                    class="game-button is-highlighted"
                     @click="confirmNewTable"
                 >
                     New table

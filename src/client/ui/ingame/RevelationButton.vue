@@ -1,7 +1,7 @@
 <template>
     <button
         class="game-button"
-        :class="{ 'is-muted': !isActive }"
+        :class="{ 'is-muted': !isActive, 'is-highlighted': isActive }"
         @click="reveal()"
     >
         <template v-if="viewer == ALL_PLAYERS">ALL</template>

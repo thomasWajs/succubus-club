@@ -31,14 +31,14 @@
         >
             <button
                 class="game-button"
-                :class="{ 'is-muted': mode != 'reveal' }"
+                :class="{ 'is-muted': mode != 'reveal', 'is-highlighted': mode == 'reveal' }"
                 @click="mode = 'reveal'"
             >
                 Reveal
             </button>
             <button
                 class="game-button"
-                :class="{ 'is-muted': mode != 'control' }"
+                :class="{ 'is-muted': mode != 'control', 'is-highlighted': mode == 'control' }"
                 @click="mode = 'control'"
             >
                 Control

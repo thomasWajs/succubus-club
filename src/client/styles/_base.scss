@@ -231,6 +231,15 @@ select {
         border-color: var(--ui-button-muted-border);
     }
 
+    // Dark theme only : the selected button of a toggle group takes the purple of the current
+    // turn phase, the others keep the normal button look ( light theme dims the muted ones instead )
+    &.is-highlighted {
+        @include dark-ui {
+            background: var(--ui-current-bg);
+            color: var(--ui-contrast-text);
+        }
+    }
+
     &.is-danger {
         background: var(--ui-button-danger-bg);
         border-color: var(--ui-button-danger-border);
