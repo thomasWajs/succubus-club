@@ -1,5 +1,10 @@
 import { CardMovement, gameMutations } from '@/shared/state/gameMutations.ts'
-import { MinionAction, MinionActionNames, MinionActionType } from '@/shared/types/state.ts'
+import {
+    GameType,
+    MinionAction,
+    MinionActionNames,
+    MinionActionType,
+} from '@/shared/types/state.ts'
 import { Player } from '@/shared/model/Player.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { useBusStore, useGameBusStore } from '@/client/store/bus.ts'
@@ -87,19 +92,22 @@ function applyAutomaticCost(card: Card, byMinion: Minion | undefined) {
 function applyAutoReplace(card: Card, wasInHand: boolean) {
     const players = usePlayersStore()
     const { autoReplaceCardsEnabled } = useUIFeatures()
+    // In Puppeteer mode the local user plays for every player
+    const isPuppeteer = useGameStateStore().gameType === GameType.Puppeteer
 
     if (
         !autoReplaceCardsEnabled.value ||
         !wasInHand ||
         !(card instanceof LibraryCard) ||
-        card.controller.oid != players.selfPlayerOid ||
+        !(isPuppeteer || card.controller.oid == players.selfPlayerOid) ||
         card.hasDoNotReplaceClause ||
         card.controller.library.isEmpty
     ) {
         return
     }
 
-    gameMutations.drawLibrary.actSelf({ player: card.controller })
+    // Use .act instead of .actSelf so the log display the correct author in puppeteer mode
+    gameMutations.drawLibrary.act(card.controller, { player: card.controller })
 }
 
 export function playCard({
