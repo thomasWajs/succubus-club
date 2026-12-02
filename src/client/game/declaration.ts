@@ -34,11 +34,13 @@ function applyAutomaticCost(card: Card, byMinion: Minion | undefined) {
     const players = usePlayersStore()
     const gameBus = useGameBusStore()
     const { automaticCostPaymentEnabled } = useUIFeatures()
+    // In Puppeteer mode the local user plays for every player
+    const isPuppeteer = useGameStateStore().gameType === GameType.Puppeteer
 
     if (
         !automaticCostPaymentEnabled.value ||
         !(card instanceof LibraryCard) ||
-        card.controller.oid != players.selfPlayerOid
+        !(isPuppeteer || card.controller.oid == players.selfPlayerOid)
     ) {
         return
     }
@@ -49,7 +51,8 @@ function applyAutomaticCost(card: Card, byMinion: Minion | undefined) {
     if (card.isType.master) {
         const poolCost = resolveCost(card.poolCost)
         if (poolCost > 0) {
-            const paid = gameMutations.changePool.actSelf({
+            // Use .act instead of .actSelf so the log display the correct author in puppeteer mode
+            const paid = gameMutations.changePool.act(card.controller, {
                 player: card.controller,
                 amount: -poolCost,
             })
@@ -69,12 +72,16 @@ function applyAutomaticCost(card: Card, byMinion: Minion | undefined) {
         // A variable "X" cost has no declared value here, so it resolves to 0.
         const bloodCost = resolveCost(card.bloodCost)
         const poolCost = resolveCost(card.poolCost)
+        // Use .act instead of .actSelf so the log display the correct author in puppeteer mode
         const bloodPaid =
             bloodCost > 0 &&
-            gameMutations.changeBlood.actSelf({ card: byMinion, amount: -bloodCost }).isValid
+            gameMutations.changeBlood.act(byMinion.controller, {
+                card: byMinion,
+                amount: -bloodCost,
+            }).isValid
         const poolPaid =
             poolCost > 0 &&
-            gameMutations.changePool.actSelf({
+            gameMutations.changePool.act(byMinion.controller, {
                 player: byMinion.controller,
                 amount: -poolCost,
             }).isValid
