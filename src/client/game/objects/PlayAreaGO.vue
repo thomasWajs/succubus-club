@@ -112,7 +112,7 @@
             :color="playerColor"
             :dropColor="dropColor"
             :cardRegion="player.library"
-            :showTopCard="player == players.selfPlayer"
+            :showTopCard="showDrawStackTopCard"
             draw="library"
         />
         <RegionCardStackGo
@@ -124,7 +124,7 @@
             :color="playerColor"
             :dropColor="dropColor"
             :cardRegion="player.crypt"
-            :showTopCard="player == players.selfPlayer"
+            :showTopCard="showDrawStackTopCard"
             draw="crypt"
         />
         <RegionCardStackGo
@@ -246,6 +246,8 @@ import PlayerBarGo from '@/client/game/objects/PlayerBarGo.vue'
 import { PhaserDataKey } from '@/client/game/types.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
+import { useGameStateStore } from '@/client/store/gameState.ts'
+import { GameType } from '@/shared/types/state.ts'
 import CardGroupGO from '@/client/game/objects/CardGroupGO.vue'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import { Snap } from '@/shared/utils.ts'
@@ -258,6 +260,13 @@ const { player } = defineProps<{
 
 const gameBus = useGameBusStore()
 const players = usePlayersStore()
+const gameState = useGameStateStore()
+
+// Other players' library and crypt show their card back only in Puppeteer mode,
+// where the user can make anyone draw
+const showDrawStackTopCard = computed(
+    () => player == players.selfPlayer || gameState.gameType === GameType.Puppeteer,
+)
 
 const oustedOverlay = refObj<GameObjects.Rectangle>()
 const oustedText = refObj<GameObjects.Text>()
