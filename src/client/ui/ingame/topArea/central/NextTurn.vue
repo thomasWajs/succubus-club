@@ -24,7 +24,6 @@ const commands = useCommands()
 
     kbd {
         font-size: 18px;
-        margin-right: 8px;
     }
 }
 </style>

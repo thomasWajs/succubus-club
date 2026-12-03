@@ -102,18 +102,7 @@
                 {{ t('commands.unlockAll') }}
             </CommandButton>
 
-            <!-- Cards with an effect -->
-            <div
-                class="cards-during-current-phase"
-                :class="{
-                    'has-effect': gameState.cardsDuringCurrentPhase.length > 0,
-                    'is-hidden': !glowInPlayEnabled,
-                }"
-                :style="{ fontSize: `${cardsWithEffectFontPercent}%` }"
-                @click="pingCardsDuringCurrentPhase"
-            >
-                {{ cardsWithEffectText }}
-            </div>
+            <CardsWithEffect v-if="glowInPlayEnabled" />
         </div>
     </div>
 </template>
@@ -130,6 +119,7 @@ import { resetFreeTableCamera } from '@/client/game/camera.ts'
 import { useCommands } from '@/client/game/composables/useCommands.ts'
 import CommandButton from '@/client/ui/ingame/CommandButton.vue'
 import PopupMenu from '@/client/ui/components/PopupMenu.vue'
+import CardsWithEffect from '@/client/ui/ingame/topArea/CardsWithEffect.vue'
 import { useHistoryStore } from '@/client/store/history.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import { rollRandomResult } from '@/client/state/gameMutations.ts'
@@ -144,26 +134,6 @@ const commands = useCommands()
 const { glowInPlayEnabled } = useUIFeatures()
 
 const gameMenu = ref<InstanceType<typeof PopupMenu> | null>(null)
-
-/**
- * The cards indicator shares its row with Unlock All, so the longer the button label, the less
- * room is left : the indicator keeps its size up to 23 characters when the label is as short as
- * the English one ( 10 ), and gives back a little more than one character per extra character
- * of the label
- */
-const UNLOCK_ALL_REFERENCE_CHARS = 10
-const CARDS_WITH_EFFECT_REFERENCE_CHARS = 23
-
-const cardsWithEffectText = computed(() =>
-    t('gameControls.cardsWithEffect', { count: gameState.cardsDuringCurrentPhase.length }),
-)
-
-const cardsWithEffectFontPercent = computed(() => {
-    const unlockAllChars = players.isPlayer ? t('commands.unlockAll').length : 0
-    const extraChars = Math.max(0, unlockAllChars - UNLOCK_ALL_REFERENCE_CHARS)
-    const maxChars = CARDS_WITH_EFFECT_REFERENCE_CHARS - extraChars * 1.25
-    return fittedFontSize(cardsWithEffectText.value, 100, maxChars)
-})
 
 // The scale label shrinks with its length, but never below a readable size : what is still too
 // long for its room wraps on a second line ( see .scale-label )
@@ -182,18 +152,6 @@ function callReferendum() {
     gameMenu.value?.close()
     gameMutations.REFERENDUM_call.actSelf({})
 }
-
-/**
- * Cards during current phase
- */
-
-function pingCardsDuringCurrentPhase() {
-    for (const card of gameState.cardsDuringCurrentPhase) {
-        // We ping directly through the game bus, and not through a gameMutation
-        // because we don't want to spam other players.
-        gameBus.pingCard(card.oid)
-    }
-}
 </script>
 
 <style lang="scss">
@@ -206,48 +164,23 @@ function pingCardsDuringCurrentPhase() {
 .right-controls {
     display: flex;
     align-items: stretch;
-    gap: 5px;
     // Anchor the group to the right so it stays in place even when
     // .game-mutations is hidden (non-player view).
     margin-left: auto;
-    // Keep the contents right-anchored inside the fixed width. A no-op while the
-    // flex:1 Unlock All button fills the row, but for spectators ( button hidden
-    // via v-if ) it pushes the lone cards indicator to the right edge.
-    justify-content: flex-end;
-    // Match the fixed width of .phases (2 nav buttons + 5 phase boxes) so the
-    // group's left edge lines up with the left edge of the phases block above.
+    // Match the fixed width of .phases (2 nav buttons + 5 phase boxes) : Unlock All
+    // lines up with its left edge, the cards indicator with its right edge.
     width: $right-controls-width;
 
     .unlock-all-button {
-        // Grow to fill the space left of the cards indicator, so the button's
-        // left edge aligns with .phases while staying adjacent to the cards.
-        flex: 1;
-        white-space: nowrap;
-    }
-}
-
-.cards-during-current-phase {
-    display: flex;
-    align-items: center;
-    background-color: light-dark($pale-grey, $dusk-grey-3);
-    border: solid 1px var(--ui-subtle-border);
-    color: var(--ui-panel-text-muted);
-    padding: 0 5px;
-    // The text is fitted to the room, never wrapped : a second line makes the whole row taller
-    white-space: nowrap;
-
-    &.has-effect {
-        background-color: darken(desaturate(rgba(180, 90, 40, 0.8), 15%), 5%);
-        border-color: $mist-grey;
-        color: var(--ui-panel-text);
-        transition: background-color 0.4s linear;
-        cursor: pointer;
+        // Fits the label of every language
+        width: 125px;
+        padding-left: 2px;
+        padding-right: 2px;
     }
 
-    // Keeps its footprint so Unlock All has the same width in every mode.
-    &.is-hidden {
-        visibility: hidden;
-        pointer-events: none;
+    .cards-with-effect {
+        // On the right even when Unlock All is hidden (non-player view)
+        margin-left: auto;
     }
 }
 

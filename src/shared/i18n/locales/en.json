@@ -568,7 +568,8 @@
         "flipCoin": "Flip A Coin",
         "rollD6": "Roll A D6",
         "secretChoice": "Secret Choice",
-        "cardsWithEffect": "{count} card with an effect | {count} cards with an effect",
+        "cardsWithEffect": "{count} card with an effect in {phase} | {count} cards with an effect in {phase}",
+        "pingCardsWithEffect": "Click to ping it | Click to ping them",
         "showControls": "Show game controls",
         "hideControls": "Hide game controls"
     },
@@ -580,6 +581,13 @@
             "minion": "Mi",
             "influence": "I",
             "discard": "D"
+        },
+        "phaseInSentence": {
+            "unlock": "the unlock phase",
+            "master": "the master phase",
+            "minion": "the minion phase",
+            "influence": "the influence phase",
+            "discard": "the discard phase"
         }
     },
     "actionName": {

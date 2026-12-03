@@ -568,7 +568,8 @@
         "flipCoin": "Jogar uma moeda",
         "rollD6": "Rolar um d6",
         "secretChoice": "Escolha secreta",
-        "cardsWithEffect": "{count} carta com um efeito | {count} cartas com um efeito",
+        "cardsWithEffect": "{count} carta com um efeito durante {phase} | {count} cartas com um efeito durante {phase}",
+        "pingCardsWithEffect": "Clique para sinalizá-la | Clique para sinalizá-las",
         "showControls": "Mostrar os controles da partida",
         "hideControls": "Ocultar os controles da partida"
     },
@@ -580,6 +581,13 @@
             "minion": "S",
             "influence": "I",
             "discard": "D"
+        },
+        "phaseInSentence": {
+            "unlock": "a fase de destravar",
+            "master": "a fase mestra",
+            "minion": "a fase de servo",
+            "influence": "a fase de influência",
+            "discard": "a fase de descarte"
         }
     },
     "actionName": {

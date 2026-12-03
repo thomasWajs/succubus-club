@@ -568,7 +568,8 @@
         "flipCoin": "Lancer une pièce",
         "rollD6": "Lancer un d6",
         "secretChoice": "Choix secret",
-        "cardsWithEffect": "{count} carte avec un effet | {count} cartes avec un effet",
+        "cardsWithEffect": "{count} carte avec un effet pendant {phase} | {count} cartes avec un effet pendant {phase}",
+        "pingCardsWithEffect": "Cliquez pour la signaler | Cliquez pour les signaler",
         "showControls": "Afficher les contrôles de jeu",
         "hideControls": "Masquer les contrôles de jeu"
     },
@@ -580,6 +581,13 @@
             "minion": "S",
             "influence": "I",
             "discard": "D"
+        },
+        "phaseInSentence": {
+            "unlock": "la phase de redressement",
+            "master": "la phase de maître",
+            "minion": "la phase de serviteur",
+            "influence": "la phase d'influence",
+            "discard": "la phase de défausse"
         }
     },
     "actionName": {
