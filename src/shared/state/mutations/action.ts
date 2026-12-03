@@ -6,6 +6,7 @@ import { signedAmount } from '@/shared/state/history/logEntries.ts'
 import {
     ActionModifier,
     ActionProperty,
+    ActionState,
     ANY_PLAYER,
     Invalid,
     LibraryCardUsage,
@@ -14,6 +15,7 @@ import {
     NO_ACTION_MODIFIER,
     NO_BLOCK,
     NO_REACTION,
+    TargetDeclaration,
     VALID,
 } from '@/shared/types/state.ts'
 import { MutationSyncMode } from '@/shared/types/multiplayer.ts'
@@ -277,8 +279,9 @@ interface DeclareBlockParams extends GameMutationParams {
 }
 
 export class DeclareBlock extends GameMutation<DeclareBlockParams> {
-    _isUserCancellable = false
     readonly syncMode = MutationSyncMode.Exclusive
+    // The decision of the blocking player before this one, null when they had none
+    declare public previousState: { block: Minion | typeof NO_BLOCK | null }
 
     get allowedPlayer() {
         // Relax the rules here, we don't handle impulse in multiplayer
@@ -300,6 +303,7 @@ export class DeclareBlock extends GameMutation<DeclareBlockParams> {
 
         const decisions = gameState.action.blockingDecisions
         const index = decisions.findIndex(decision => decision.player.oid == blockingPLayer.oid)
+        this.previousState.block = index >= 0 ? decisions[index].block : null
 
         if (block === null) {
             // End block : drop this player's decision entirely.
@@ -336,6 +340,14 @@ export class DeclareBlock extends GameMutation<DeclareBlockParams> {
 
     get card() {
         return this.params.block instanceof Card ? this.params.block : null
+    }
+
+    // Declares the previous decision again : the intercept is derived from it the same way.
+    // Without a previous decision, null drops the decision of the player.
+    getCancelMutation(): AnyGameMutation {
+        return gameMutations.ACTION_declareBlock.createCancelMutation(this, {
+            block: this.previousState.block,
+        })
     }
 }
 
@@ -386,9 +398,13 @@ export class DeclareReaction extends GameMutation<DeclareReactionParams> {
  */
 
 export class EndAction extends GameMutation<EmptyParams> {
-    _isUserCancellable = false
     readonly syncMode = MutationSyncMode.Merge
-    declare public previousState: { actionName: Message | string }
+    // The action and its target arrows are kept to bring them back on cancel
+    declare public previousState: {
+        actionName: Message | string
+        action: ActionState
+        targetDeclarations: TargetDeclaration[]
+    }
 
     getValidity(gameState: GameState) {
         return gameState.action ? VALID : Invalid('validity.duringAction')
@@ -398,6 +414,8 @@ export class EndAction extends GameMutation<EmptyParams> {
         // Store for use formatForLog()
         if (gameState.action) {
             this.previousState.actionName = logActionName(gameState.action.minionAction)
+            this.previousState.action = gameState.action
+            this.previousState.targetDeclarations = gameState.targetDeclarations
         }
 
         endAction(gameState)
@@ -405,6 +423,40 @@ export class EndAction extends GameMutation<EmptyParams> {
 
     formatForLog() {
         return msg('log.endAction', { action: this.previousState.actionName })
+    }
+
+    getCancelMutation(): AnyGameMutation {
+        return gameMutations.ACTION_endActionInverse.createCancelMutation(this, {
+            action: this.previousState.action,
+            targetDeclarations: this.previousState.targetDeclarations,
+        })
+    }
+}
+
+// This is only for cancel : the action comes back as it was ( stealth, bleed, blocks... ),
+// which declaring it again would not
+interface EndActionInverseParams extends GameMutationParams {
+    action: ActionState
+    targetDeclarations: TargetDeclaration[]
+}
+
+export class EndActionInverse extends GameMutation<EndActionInverseParams> {
+    readonly syncMode = MutationSyncMode.Merge
+
+    getValidity(gameState: GameState) {
+        return gameState.action ? Invalid('validity.actionInProgress') : VALID
+    }
+
+    protected updateGameState(gameState: GameState) {
+        const action = this.params.action
+        gameState.action = { ...action, blockingDecisions: [...action.blockingDecisions] }
+        gameState.targetDeclarations = [...this.params.targetDeclarations]
+    }
+
+    formatForLog() {
+        return msg('log.resumeAction', {
+            action: logActionName(this.params.action.minionAction),
+        })
     }
 }
 

@@ -55,16 +55,19 @@ import {
     DeclareBlock,
     DeclareReaction,
     EndAction,
+    EndActionInverse,
     ResolveAction,
     ResolveBlock,
     UpdateActionUsage,
 } from '@/shared/state/mutations/action.ts'
 import {
     CallReferendum,
+    CallReferendumInverse,
     CastReferendumVote,
     ChangePlayerVotes,
     ChangeReferendumVotes,
     CloseReferendum,
+    CloseReferendumInverse,
     InterruptReferendumLastCall,
     StartReferendumLastCall,
 } from '@/shared/state/mutations/referendum.ts'
@@ -200,6 +203,7 @@ export const gameMutations = {
     ACTION_declareBlock: defineMutation(DeclareBlock),
     ACTION_declareReaction: defineMutation(DeclareReaction),
     ACTION_endAction: defineMutation(EndAction),
+    ACTION_endActionInverse: defineMutation(EndActionInverse),
     ACTION_resolveAction: defineMutation(ResolveAction),
     ACTION_resolveBlock: defineMutation(ResolveBlock),
 
@@ -207,7 +211,9 @@ export const gameMutations = {
      * Referendum mutations
      */
     REFERENDUM_call: defineMutation(CallReferendum),
+    REFERENDUM_callInverse: defineMutation(CallReferendumInverse),
     REFERENDUM_close: defineMutation(CloseReferendum),
+    REFERENDUM_closeInverse: defineMutation(CloseReferendumInverse),
     REFERENDUM_castVote: defineMutation(CastReferendumVote),
     REFERENDUM_changeVotes: defineMutation(ChangeReferendumVotes),
     REFERENDUM_changePlayerVotes: defineMutation(ChangePlayerVotes),
