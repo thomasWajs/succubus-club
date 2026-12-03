@@ -11,7 +11,7 @@
             ref="input"
             v-model="typed"
             type="text"
-            :placeholder="failed ? 'The cards cannot be fetched' : 'Name a card'"
+            :placeholder="failed ? t('engine.nameCard.failed') : t('engine.nameCard.placeholder')"
             :disabled="failed"
             @keydown.enter="name(matches[0])"
         />
@@ -22,7 +22,7 @@
                 class="game-button small"
                 @click="name(card)"
             >
-                {{ card.name }}
+                {{ card.shown }}
             </button>
         </div>
     </div>
@@ -30,16 +30,19 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { t } from '@/client/i18n/index.ts'
 import { engineLibraryCards } from '@/client/engine/host.ts'
 import { chooseEngineOption } from '@/client/engine/driver.ts'
 import * as logging from '@/client/logging.ts'
+import { getCardTranslation } from '@/shared/registries.ts'
 import type { OptionView } from '@/client/engine/api.ts'
 
 const props = defineProps<{ option: OptionView }>()
 
 const MAX_MATCHES = 8
 
-const cards = ref<{ id: number; name: string; key: string }[]>([])
+// A card is found by its English name or by its name in the language of the reader
+const cards = ref<{ id: number; shown: string; keys: string[] }[]>([])
 const failed = ref(false)
 const typed = ref('')
 const input = useTemplateRef('input')
@@ -47,10 +50,14 @@ const input = useTemplateRef('input')
 onMounted(async () => {
     input.value?.focus()
     try {
-        cards.value = (await engineLibraryCards()).map(card => ({
-            ...card,
-            key: simple(card.name),
-        }))
+        cards.value = (await engineLibraryCards()).map(card => {
+            const shown = getCardTranslation(String(card.id))?.name || card.name
+            return {
+                id: card.id,
+                shown,
+                keys: [...new Set([simple(card.name), simple(shown)])],
+            }
+        })
     } catch (error) {
         failed.value = true
         logging.captureException(error)
@@ -71,9 +78,9 @@ const matches = computed(() => {
     if (!key) {
         return []
     }
-    const starting = cards.value.filter(card => card.key.startsWith(key))
+    const starting = cards.value.filter(card => card.keys.some(k => k.startsWith(key)))
     const containing = cards.value.filter(
-        card => !card.key.startsWith(key) && card.key.includes(key),
+        card => !card.keys.some(k => k.startsWith(key)) && card.keys.some(k => k.includes(key)),
     )
     return [...starting, ...containing].slice(0, MAX_MATCHES)
 })

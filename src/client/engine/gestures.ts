@@ -9,6 +9,7 @@
  * The move itself is never applied : the engine's answer moves the table.
  */
 
+import { t } from '@/client/i18n/index.ts'
 import { AnyGameMutation } from '@/shared/state/gameMutations.ts'
 import { Card } from '@/shared/model/Card.ts'
 import { Player } from '@/shared/model/Player.ts'
@@ -298,21 +299,21 @@ export function matchGesture(
 // card or minion in play can be made to do ( picks glow instead : engine/interaction.ts ). The
 // label is short : the button sits under the card.
 const ON_CARD: Record<string, (option: OptionView) => string> = {
-    resolve_rider: () => 'Resolve',
-    resolve_printed: () => 'Resolve',
-    burn_blood_from: () => 'Burn 1 blood',
-    burn_blood_for_intercept: () => '+1 intercept',
-    unlock_for_blood: () => 'Burn blood to unlock',
-    burn_corruption_to_fail: () => 'Block fails',
-    burn_corruption_to_unlock: () => 'Unlock',
-    draw_stored: option => option.text ?? 'Draw',
-    burn_weapon_strike: () => 'Burn to strike',
+    resolve_rider: () => t('engine.onCard.resolve'),
+    resolve_printed: () => t('engine.onCard.resolve'),
+    burn_blood_from: () => t('engine.onCard.burnBlood'),
+    burn_blood_for_intercept: () => t('engine.onCard.plusIntercept'),
+    unlock_for_blood: () => t('engine.onCard.burnBloodToUnlock'),
+    burn_corruption_to_fail: () => t('engine.onCard.blockFails'),
+    burn_corruption_to_unlock: () => t('engine.onCard.unlock'),
+    draw_stored: option => option.text ?? t('engine.onCard.draw'),
+    burn_weapon_strike: () => t('engine.onCard.burnToStrike'),
     // A contest, under the card or minion contested
-    pay_contest: () => 'Pay to contest',
-    yield_contest: () => 'Yield',
+    pay_contest: () => t('engine.onCard.payToContest'),
+    yield_contest: () => t('engine.onCard.yield'),
     // A card in play burned to pay ( Spectral Servitor, a Blood Doll )
-    burn_in_play: () => 'Burn',
-    unlock_infernal: () => 'Unlock ( 1 pool )',
+    burn_in_play: () => t('engine.onCard.burn'),
+    unlock_infernal: () => t('engine.onCard.unlockInfernal'),
 }
 
 /**

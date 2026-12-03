@@ -4,6 +4,7 @@ import { KrcgId } from '@/shared/types/gateway.ts'
 import { gameResources } from '@/shared/registries.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
+import { cardDisplayName } from '@/client/engine/labels.ts'
 
 export type TextSegment = { text: string; krcgId?: KrcgId; isCrypt?: boolean }
 
@@ -49,7 +50,7 @@ export function cardSegments(text: string): TextSegment[] {
         if (match.index > last) {
             segments.push({ text: text.slice(last, match.index) })
         }
-        segments.push({ text: match[0], krcgId, isCrypt: isCryptId(krcgId) })
+        segments.push({ text: cardDisplayName(krcgId), krcgId, isCrypt: isCryptId(krcgId) })
         last = match.index + match[0].length
     }
     if (last < text.length) {

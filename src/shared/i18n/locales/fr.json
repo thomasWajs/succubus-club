@@ -342,6 +342,8 @@
         "loadSavedGame": "Charger une partie sauvegardée",
         "darkPackLogo": "logo du Dark Pack",
         "deckRequired": "Vous devez choisir un deck avant de lancer une partie",
+        "startEngine": "Jouer contre des bots (moteur de règles)",
+        "engineResumeError": "Une erreur s'est produite en rejoignant à nouveau la partie du moteur",
         "startError": "Une erreur s'est produite au démarrage de la partie",
         "startPuppeteerError": "Une erreur s'est produite au démarrage de la partie Marionnettiste"
     },
@@ -378,6 +380,13 @@
         "combat": "les mécanismes de combat ne sont pas gérés",
         "purpose": "Utilisez ce mode d'entraînement uniquement pour vous exercer aux mécanismes de base du jeu et à la construction de deck.",
         "dontShowAgain": "Ne plus afficher",
+        "understood": "Compris"
+    },
+    "engineNotice": {
+        "title": "Jouer contre le moteur de règles",
+        "intro": "La partie tourne sur le moteur zero-vtes, sur {site} : il applique les règles et joue les bots. Vos coups sur la table sont lus comme ses décisions ; ce que la table ne peut pas exprimer est proposé dans la boîte centrale.",
+        "recording": "Chaque partie est {recorded}, pour entraîner et tester le moteur : les decks et chaque décision, sans votre nom.",
+        "recorded": "enregistrée, de façon anonyme, et conservée 2 ans",
         "understood": "Compris"
     },
     "about": {
@@ -682,7 +691,8 @@
         "votes": "voix",
         "ballots": "bulletins",
         "badgeVotes": "{count} voix | {count} voix",
-        "badgeBallots": "{count} bulletin | {count} bulletins"
+        "badgeBallots": "{count} bulletin | {count} bulletins",
+        "votesAndBallot": "{count} voix + 1 bulletin | {count} voix + 1 bulletin"
     },
     "cameraControls": {
         "title": "Contrôles de la caméra",
@@ -981,6 +991,258 @@
         "spectator": "Les spectateurs ne peuvent pas agir sur la partie",
         "noSelfPlayer": "Impossible d'agir sans joueur propre"
     },
+    "engine": {
+        "windows": {
+            "unlockAbilities": "Phase de redressement",
+            "masterPhase": "Phase de maître",
+            "playTerms": "Conditions du jeu",
+            "riderTerms": "Paiement d'un effet",
+            "phaseImpulse": "Fin de phase",
+            "cardAsPlayed": "Au moment où la carte est jouée",
+            "minionPhase": "Phase de serviteur",
+            "actionAsAnnounced": "Au moment où l'action est annoncée",
+            "actionBlock": "Tentatives de blocage",
+            "actionAfterResolution": "Après la résolution",
+            "actionWouldBeSuccessful": "L'action réussirait",
+            "actionBlocksDeclined": "Blocages refusés",
+            "actionBlocked": "Action bloquée",
+            "actionAfterCombat": "Après le combat",
+            "torporBlock": "Sortie de torpeur bloquée",
+            "rescueCost": "Coût du secours",
+            "entryEffect": "Entrée en jeu",
+            "resolutionChoice": "Résolution d'un effet",
+            "blockToll": "Péage du blocage",
+            "distribution": "Répartition du sang",
+            "bloodHuntPolling": "Chasse au sang",
+            "referendumTerms": "Termes du référendum",
+            "referendumPolling": "Référendum",
+            "discardDown": "Défausse jusqu'à la taille de main",
+            "actionTerms": "Conditions de l'action",
+            "librarySearch": "Recherche dans la bibliothèque",
+            "actionExchange": "Échange",
+            "draw": "Pioche",
+            "bottomCards": "Cartes au fond de la bibliothèque",
+            "influenceTransfers": "Phase d'influence",
+            "discardPhase": "Phase de défausse",
+            "combatBeforeRange": "Combat : avant la portée",
+            "combatDetermineRange": "Combat : portée",
+            "combatBeforeStrikes": "Combat : avant les frappes",
+            "combatStrike": "Combat : frappe",
+            "combatBeforeResolution": "Combat : avant la résolution",
+            "combatPrevention": "Combat : prévention des dégâts",
+            "combatPreventionAllocation": "Combat : dégâts aggravés prévenus",
+            "combatAdditionalStrikes": "Combat : frappes supplémentaires",
+            "combatPress": "Combat : poursuite",
+            "combatEndOfRound": "Combat : fin du round"
+        },
+        "actions": {
+            "bleed": "mordre",
+            "hunt": "chasser",
+            "leaveTorpor": "sortir de torpeur",
+            "rescue": "secourir",
+            "diablerie": "diablerie",
+            "employ": "employer",
+            "recruit": "recruter",
+            "political": "action politique",
+            "action": "action",
+            "burnCard": "brûler une carte",
+            "stealCard": "voler une carte",
+            "equip": "équiper",
+            "equipFrom": "équiper depuis un serviteur",
+            "equipFound": "équiper depuis la bibliothèque",
+            "becomeAnarch": "devenir Anarch",
+            "redListHunt": "engager le combat avec un serviteur de la Liste Rouge",
+            "power": "obtenir un Pouvoir",
+            "burnImbued": "brûler un Imbu"
+        },
+        "strikes": {
+            "hand": "mains",
+            "melee": "arme",
+            "dodge": "esquive",
+            "combatEnds": "fin du combat",
+            "damage": "dégâts",
+            "stealBlood": "vol de sang",
+            "torporOrBurn": "torpeur ou destruction",
+            "torpor": "torpeur",
+            "burnWeapon": "destruction d'arme",
+            "burnEquipment": "destruction d'équipement",
+            "rangedBurnEquipment": "destruction d'équipement",
+            "corrupt": "corruption",
+            "cardEffect": "frappe",
+            "stealWeapon": "vol d'arme",
+            "burnLife": "destruction de vie",
+            "stealEquipment": "vol d'équipement",
+            "stealMinion": "vol de serviteur",
+            "unknown": "frappe"
+        },
+        "strikeDeals": {
+            "aggravated": "aggr.",
+            "ranged": "à distance"
+        },
+        "effects": {
+            "pool": "réserve",
+            "blood": "sang",
+            "counters": "marqueurs",
+            "transfers": "transferts",
+            "damage": "dégâts",
+            "strength": "force",
+            "stealth": "discrétion",
+            "intercept": "interception",
+            "bleed": "morsure",
+            "prevent": "prévention",
+            "press": "poursuite",
+            "maneuver": "manœuvre",
+            "range": "portée",
+            "endCombat": "termine le combat",
+            "enterCombat": "entre en combat",
+            "burn": "brûler",
+            "burnAllBoons": "brûler toutes les faveurs",
+            "lock": "incliner",
+            "unlock": "redresser",
+            "steal": "voler",
+            "draw": "pioche",
+            "discard": "défausse",
+            "search": "chercher",
+            "votes": "votes",
+            "cancel": "annuler",
+            "handSize": "taille de main",
+            "corruption": "corruption",
+            "life": "vie",
+            "immune": "immunité",
+            "move": "déplacer",
+            "fails": "échoue",
+            "hunt": "chasser",
+            "endPhase": "fin de phase",
+            "block": "bloquer",
+            "unknown": "inconnu"
+        },
+        "abilityN": "Capacité {n}",
+        "looked": {
+            "own": {
+                "hand": "Votre main",
+                "library": "Le dessus de votre bibliothèque",
+                "crypt": "Le dessus de votre crypte",
+                "uncontrolled": "Votre région incontrôlée"
+            },
+            "other": {
+                "hand": "La main de P{seat}",
+                "library": "Le dessus de la bibliothèque de P{seat}",
+                "crypt": "Le dessus de la crypte de P{seat}",
+                "uncontrolled": "La région incontrôlée de P{seat}"
+            },
+            "title": "{zone} : ce que vous avez regardé",
+            "noCard": "Aucune carte",
+            "unknownCard": "une carte"
+        },
+        "gameOver": "Partie terminée",
+        "pass": "Passer",
+        "declineBlock": "Renoncer à bloquer",
+        "errors": {
+            "unreachable": "Le serveur du moteur est injoignable",
+            "unreachableStatus": "Le serveur du moteur est injoignable : {status}",
+            "refused": "Le serveur du moteur a refusé la partie : {text}",
+            "noSeat": "Le serveur du moteur n'a renvoyé aucune place",
+            "claimRefused": "Le serveur du moteur a refusé la place : {status}",
+            "serverRefused": "Le serveur du moteur a refusé : {error}",
+            "gone": "La partie du moteur est terminée : le serveur ne l'a plus",
+            "taken": "La partie a été ouverte dans un autre onglet : elle s'y joue maintenant"
+        },
+        "state": {
+            "turn": "{player} : {window}",
+            "stopped": "Le moteur s'est arrêté : {reason}"
+        },
+        "notices": {
+            "capacity": "Au-delà de sa capacité ( {capacity} ) : l'excédent se perd quand il est influencé",
+            "passed": "Passé, maintenant {window} : refaites ce geste"
+        },
+        "playerPoints": "{player} : {points} PV",
+        "ranges": {
+            "close": "contact",
+            "long": "distance",
+            "unknown": "portée inconnue"
+        },
+        "levels": {
+            "superior": "supérieur",
+            "inferior": "inférieur"
+        },
+        "header": {
+            "bleed": "Morsure {amount}",
+            "transfersLeft": "{count} transfert restant | {count} transferts restants",
+            "mustHunt": "{minions} doit chasser d'abord | {minions} doivent chasser d'abord",
+            "rejoining": "Connexion perdue : retour dans la partie…",
+            "yourDecision": "Votre décision : {window}"
+        },
+        "played": {
+            "title": "Joué pendant l'action",
+            "plays": "{who} joue {card}"
+        },
+        "nameCard": {
+            "placeholder": "Nommer une carte",
+            "failed": "Les cartes n'ont pas pu être récupérées"
+        },
+        "staging": {
+            "yourChoice": "Votre choix",
+            "pickOrChoose": "Cliquez sur une carte lumineuse, ou :",
+            "confirm": "Confirmer :",
+            "askCard": "Quelle carte ? Cliquez dessus sur la table, ou :",
+            "askAbility": "Quelle capacité ?",
+            "askActor": "Qui la joue ? Cliquez sur un serviteur lumineux",
+            "askMode": "Disciplines :",
+            "askTarget": "Sur quoi ? Cliquez sur une carte lumineuse",
+            "askOption": "Lequel ?",
+            "targetLock": "Le {clan} à incliner",
+            "targetPut": "Le {clan} sur qui poser cette carte",
+            "targetLockMinion": "Le serviteur à incliner",
+            "targetPutMinion": "Le serviteur sur qui poser cette carte"
+        },
+        "choices": {
+            "allocate": "Répartir {count} point | Répartir {count} points",
+            "allocateAmong": "Répartir {count} point entre {min} ou plus | Répartir {count} points entre {min} ou plus",
+            "allocateButton": "Répartir",
+            "pointsLeft": "{count} point restant | {count} points restants",
+            "pointsMin": "Des points à {min} d'entre eux au moins",
+            "allVotesFor": "Tous mes votes pour ( {votes} )",
+            "allVotesAgainst": "Tous mes votes contre ( {votes} )",
+            "playCardsFirst": "Jouez d'abord vos cartes : les votes bonus d'un vampire ne comptent qu'avant son vote.",
+            "chooseX": "Choisir X",
+            "afterBlock": "Après le blocage",
+            "combatTitle": "{first} contre {second} — round {round}, {range}",
+            "strikeHint": "Les cartes de frappe et les manœuvres de votre main sont lumineuses : cliquez dessus ou faites-les glisser."
+        },
+        "combat": {
+            "choosing": "choisit…",
+            "unknownMinion": "un serviteur",
+            "beside": "{name} à côté :",
+            "maneuvers": "{count} manœuvre | {count} manœuvres",
+            "presses": "{count} poursuite | {count} poursuites"
+        },
+        "terms": {
+            "calledBy": "appelé par {card}",
+            "methuselahs": "Mathusalem : {names} | Mathusalems : {names}",
+            "minions": "Serviteur : {names} | Serviteurs : {names}",
+            "clan": "Clan : {clan}",
+            "cards": "Carte : {names} | Cartes : {names}",
+            "points": "Points : {points}"
+        },
+        "vandalCounters": "{count} marqueur de vandalisme | {count} marqueurs de vandalisme",
+        "yourMethuselah": "Votre Mathusalem",
+        "playCard": "Jouer {card}",
+        "useCard": "Utiliser {card}",
+        "onCard": {
+            "resolve": "Résoudre",
+            "burnBlood": "Brûler 1 sang",
+            "plusIntercept": "+1 interception",
+            "burnBloodToUnlock": "Brûler du sang pour redresser",
+            "blockFails": "Le blocage échoue",
+            "unlock": "Redresser",
+            "draw": "Piocher",
+            "burnToStrike": "Brûler pour frapper",
+            "payToContest": "Payer pour disputer",
+            "yield": "Céder",
+            "burn": "Brûler",
+            "unlockInfernal": "Redresser ( 1 réserve )"
+        }
+    },
     "log": {
         "raw": "{text}",
         "hiddenCard": "carte cachée",
@@ -1192,9 +1454,12 @@
         },
         "trait": {
             "black_hand": "Main Noire",
+            "incapacitated": "Incapacité",
             "infernal": "Infernal",
             "red_list": "Liste rouge",
-            "seraph": "Séraphin"
+            "research": "Recherche",
+            "seraph": "Séraphin",
+            "training": "Entraînement"
         },
         "path": {
             "path_of_caine": "Voie de Caïn",

@@ -6,6 +6,7 @@
 import type {
     ActionKind,
     Effect,
+    EffectKind,
     Marker,
     Mode,
     Strike,
@@ -13,104 +14,198 @@ import type {
     Window,
     Zone,
 } from '@/client/engine/api.ts'
-import { gameResources } from '@/shared/registries.ts'
+import { t, translate } from '@/client/i18n/index.ts'
+import { term } from '@/client/i18n/terms.ts'
+import { type Message, type MessageId, msg } from '@/shared/i18n/message.ts'
+import { gameResources, getCardTranslation } from '@/shared/registries.ts'
+import type { KrcgId } from '@/shared/types/gateway.ts'
+
+// What the engine names with an id the catalog doesn't know ( a kind added by a newer server ) is shown
+// as its id, without the underscores
+const spaced = (id: string) => id.replace(/_/g, ' ')
+
+// The name of a card, in the language of the reader
+export function cardDisplayName(krcgId: KrcgId): string {
+    return getCardTranslation(krcgId)?.name || gameResources.cardbase[krcgId]?.name || krcgId
+}
+
+// A clan the engine names by a snake_case id ( banu_haqim ) : the catalog knows it by its English name
+export function clanName(clan: string): string {
+    return term(
+        'clan',
+        clan
+            .split('_')
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(' '),
+    )
+}
 
 // A window's name
-const WINDOWS: Partial<Record<Window, string>> = {
-    unlock_abilities: 'Unlock phase',
-    master_phase: 'Master phase',
-    play_terms: 'Terms of the play',
-    rider_terms: 'Paying an effect',
-    phase_impulse: 'End of phase',
-    card_as_played: 'As the card is played',
-    minion_phase: 'Minion phase',
-    action_as_announced: 'As the action is announced',
-    action_block: 'Block attempts',
-    action_after_resolution: 'After resolution',
-    action_would_be_successful: 'Action would be successful',
-    action_blocks_declined: 'Blocks declined',
-    action_blocked: 'Action blocked',
-    action_after_combat: 'After combat',
-    torpor_block: 'Blocked leave torpor',
-    rescue_cost: 'Rescue cost',
-    entry_effect: 'Entering play',
-    resolution_choice: 'Resolving an effect',
-    block_toll: 'Block toll',
-    distribution: 'Distributing blood',
-    blood_hunt_polling: 'Blood hunt',
-    referendum_terms: 'Referendum terms',
-    referendum_polling: 'Referendum',
-    discard_down: 'Discard down to hand size',
-    action_terms: 'Terms of the action',
-    library_search: 'Library search',
-    action_exchange: 'Exchange',
-    draw: 'Draw',
-    bottom_cards: "Cards to the library's bottom",
-    influence_transfers: 'Influence phase',
-    discard_phase: 'Discard phase',
-    combat_before_range: 'Combat: before range',
-    combat_determine_range: 'Combat: range',
-    combat_before_strikes: 'Combat: before strikes',
-    combat_strike: 'Combat: strike',
-    combat_before_resolution: 'Combat: before resolution',
-    combat_prevention: 'Combat: damage prevention',
-    combat_prevention_allocation: 'Combat: aggravated damage prevented',
-    combat_additional_strikes: 'Combat: additional strikes',
-    combat_press: 'Combat: press',
-    combat_end_of_round: 'Combat: end of round',
+const WINDOWS: Partial<Record<Window, MessageId>> = {
+    unlock_abilities: 'engine.windows.unlockAbilities',
+    master_phase: 'engine.windows.masterPhase',
+    play_terms: 'engine.windows.playTerms',
+    rider_terms: 'engine.windows.riderTerms',
+    phase_impulse: 'engine.windows.phaseImpulse',
+    card_as_played: 'engine.windows.cardAsPlayed',
+    minion_phase: 'engine.windows.minionPhase',
+    action_as_announced: 'engine.windows.actionAsAnnounced',
+    action_block: 'engine.windows.actionBlock',
+    action_after_resolution: 'engine.windows.actionAfterResolution',
+    action_would_be_successful: 'engine.windows.actionWouldBeSuccessful',
+    action_blocks_declined: 'engine.windows.actionBlocksDeclined',
+    action_blocked: 'engine.windows.actionBlocked',
+    action_after_combat: 'engine.windows.actionAfterCombat',
+    torpor_block: 'engine.windows.torporBlock',
+    rescue_cost: 'engine.windows.rescueCost',
+    entry_effect: 'engine.windows.entryEffect',
+    resolution_choice: 'engine.windows.resolutionChoice',
+    block_toll: 'engine.windows.blockToll',
+    distribution: 'engine.windows.distribution',
+    blood_hunt_polling: 'engine.windows.bloodHuntPolling',
+    referendum_terms: 'engine.windows.referendumTerms',
+    referendum_polling: 'engine.windows.referendumPolling',
+    discard_down: 'engine.windows.discardDown',
+    action_terms: 'engine.windows.actionTerms',
+    library_search: 'engine.windows.librarySearch',
+    action_exchange: 'engine.windows.actionExchange',
+    draw: 'engine.windows.draw',
+    bottom_cards: 'engine.windows.bottomCards',
+    influence_transfers: 'engine.windows.influenceTransfers',
+    discard_phase: 'engine.windows.discardPhase',
+    combat_before_range: 'engine.windows.combatBeforeRange',
+    combat_determine_range: 'engine.windows.combatDetermineRange',
+    combat_before_strikes: 'engine.windows.combatBeforeStrikes',
+    combat_strike: 'engine.windows.combatStrike',
+    combat_before_resolution: 'engine.windows.combatBeforeResolution',
+    combat_prevention: 'engine.windows.combatPrevention',
+    combat_prevention_allocation: 'engine.windows.combatPreventionAllocation',
+    combat_additional_strikes: 'engine.windows.combatAdditionalStrikes',
+    combat_press: 'engine.windows.combatPress',
+    combat_end_of_round: 'engine.windows.combatEndOfRound',
 }
 
 // An action's name
-const ACTIONS: Partial<Record<ActionKind, string>> = {
-    bleed: 'bleed',
-    hunt: 'hunt',
-    leave_torpor: 'leave torpor',
-    rescue: 'rescue',
-    diablerie: 'diablerie',
-    employ: 'employ',
-    recruit: 'recruit',
-    political: 'political action',
-    card: 'action',
-    burn_card: 'burn card',
-    steal_card: 'steal card',
-    equip: 'equip',
-    equip_from: 'equip from a minion',
-    equip_found: 'equip from the library',
-    ability: 'action',
-    become_anarch: 'become Anarch',
-    red_list_hunt: 'enter combat with a Red List minion',
-    power: 'get a Power',
-    burn_imbued: 'burn an Imbued',
+const ACTIONS: Partial<Record<ActionKind, MessageId>> = {
+    bleed: 'engine.actions.bleed',
+    hunt: 'engine.actions.hunt',
+    leave_torpor: 'engine.actions.leaveTorpor',
+    rescue: 'engine.actions.rescue',
+    diablerie: 'engine.actions.diablerie',
+    employ: 'engine.actions.employ',
+    recruit: 'engine.actions.recruit',
+    political: 'engine.actions.political',
+    card: 'engine.actions.action',
+    burn_card: 'engine.actions.burnCard',
+    steal_card: 'engine.actions.stealCard',
+    equip: 'engine.actions.equip',
+    equip_from: 'engine.actions.equipFrom',
+    equip_found: 'engine.actions.equipFound',
+    ability: 'engine.actions.action',
+    become_anarch: 'engine.actions.becomeAnarch',
+    red_list_hunt: 'engine.actions.redListHunt',
+    power: 'engine.actions.power',
+    burn_imbued: 'engine.actions.burnImbued',
 }
 
-export const windowName = (w: Window) => WINDOWS[w] ?? w.replace(/_/g, ' ')
-export const actionName = (a: ActionKind) => ACTIONS[a] ?? a.replace(/_/g, ' ')
+// As a message, for what is kept and shown later : the language may change meanwhile
+export function windowMessage(w: Window): Message {
+    const id = WINDOWS[w]
+    return id ? msg(id) : msg('log.raw', { text: spaced(w) })
+}
+
+export function windowName(w: Window): string {
+    return translate(windowMessage(w))
+}
+
+export function actionName(a: ActionKind): string {
+    const id = ACTIONS[a]
+    return id ? t(id) : spaced(a)
+}
 
 // A strike's name
-const STRIKES: Partial<Record<StrikeKind, string>> = {
-    hand: 'hands',
-    melee: 'weapon',
-    ranged_burn_equipment: 'burn equipment',
-    corrupt: 'corruption',
-    card_effect: 'strike',
-    unknown: 'strike',
+const STRIKES: Partial<Record<StrikeKind, MessageId>> = {
+    hand: 'engine.strikes.hand',
+    melee: 'engine.strikes.melee',
+    dodge: 'engine.strikes.dodge',
+    combat_ends: 'engine.strikes.combatEnds',
+    damage: 'engine.strikes.damage',
+    steal_blood: 'engine.strikes.stealBlood',
+    torpor_or_burn: 'engine.strikes.torporOrBurn',
+    torpor: 'engine.strikes.torpor',
+    burn_weapon: 'engine.strikes.burnWeapon',
+    burn_equipment: 'engine.strikes.burnEquipment',
+    ranged_burn_equipment: 'engine.strikes.rangedBurnEquipment',
+    corrupt: 'engine.strikes.corrupt',
+    card_effect: 'engine.strikes.cardEffect',
+    steal_weapon: 'engine.strikes.stealWeapon',
+    burn_life: 'engine.strikes.burnLife',
+    steal_equipment: 'engine.strikes.stealEquipment',
+    steal_minion: 'engine.strikes.stealMinion',
+    unknown: 'engine.strikes.unknown',
 }
 
 // A declared strike as the combat panel shows it : its card ( a weapon ) or kind, then what it
 // deals ( 'hands (3)', 'hands (1 agg)', 'Sniper Rifle (2 ranged)' )
 export function strikeName(strike: Strike): string {
-    const card = strike.card != null ? gameResources.cardbase[strike.card]?.name : undefined
-    const name = card ?? STRIKES[strike.kind] ?? strike.kind.replace(/_/g, ' ')
+    const kindId = STRIKES[strike.kind]
+    const card = strike.card != null ? String(strike.card) : undefined
+    const name =
+        (card && gameResources.cardbase[card] ? cardDisplayName(card) : undefined) ??
+        (kindId ? t(kindId) : spaced(strike.kind))
     const deals = [
         strike.n != null ? `${strike.n}` : undefined,
-        strike.aggravated ? 'agg' : undefined,
-        strike.ranged ? 'ranged' : undefined,
+        strike.aggravated ? t('engine.strikeDeals.aggravated') : undefined,
+        strike.ranged ? t('engine.strikeDeals.ranged') : undefined,
     ].filter(part => part != undefined)
     return deals.length > 0 ? `${name} (${deals.join(' ')})` : name
 }
 
+// What an effect is called, once it is told by its amount ( "+1 stealth" ) or alone ( "lock" )
+const EFFECTS: Partial<Record<EffectKind, MessageId>> = {
+    pool: 'engine.effects.pool',
+    blood: 'engine.effects.blood',
+    counters: 'engine.effects.counters',
+    transfers: 'engine.effects.transfers',
+    damage: 'engine.effects.damage',
+    strength: 'engine.effects.strength',
+    stealth: 'engine.effects.stealth',
+    intercept: 'engine.effects.intercept',
+    bleed: 'engine.effects.bleed',
+    prevent: 'engine.effects.prevent',
+    press: 'engine.effects.press',
+    maneuver: 'engine.effects.maneuver',
+    range: 'engine.effects.range',
+    end_combat: 'engine.effects.endCombat',
+    enter_combat: 'engine.effects.enterCombat',
+    burn: 'engine.effects.burn',
+    lock: 'engine.effects.lock',
+    unlock: 'engine.effects.unlock',
+    steal: 'engine.effects.steal',
+    draw: 'engine.effects.draw',
+    discard: 'engine.effects.discard',
+    search: 'engine.effects.search',
+    votes: 'engine.effects.votes',
+    cancel: 'engine.effects.cancel',
+    hand_size: 'engine.effects.handSize',
+    corruption: 'engine.effects.corruption',
+    life: 'engine.effects.life',
+    immune: 'engine.effects.immune',
+    move: 'engine.effects.move',
+    fails: 'engine.effects.fails',
+    hunt: 'engine.effects.hunt',
+    end_phase: 'engine.effects.endPhase',
+    block: 'engine.effects.block',
+    unknown: 'engine.effects.unknown',
+}
+
+function effectName(kind: EffectKind): string {
+    const id = EFFECTS[kind]
+    return id ? t(id) : spaced(kind)
+}
+
 // The effects told by their amount ( "+1 stealth", "−1 blood" )
-const COUNTED = new Set([
+const COUNTED = new Set<EffectKind>([
     'stealth',
     'intercept',
     'bleed',
@@ -141,12 +236,9 @@ export function effectsText(effects: Effect[] | null | undefined): string {
     return (effects ?? [])
         .filter(effect => !effect.cost && !UNTOLD.has(effect.kind))
         .map(effect => {
-            const name = effect.kind.replace(/_/g, ' ')
-            if (effect.kind == 'end_combat') {
-                return 'ends combat'
-            }
+            const name = effectName(effect.kind)
             if (effect.kind == 'burn' && effect.detail == 'all_boons') {
-                return 'burn every boon'
+                return t('engine.effects.burnAllBoons')
             }
             if (COUNTED.has(effect.kind) && effect.n != null) {
                 return `${effect.x ? `${signed(effect.n)}X` : signed(effect.n)} ${name}`
@@ -165,7 +257,12 @@ export function modeTags(mode: Mode | null | undefined): string[] {
         d.superior ? d.discipline.toUpperCase() : d.discipline,
     )
     if (mode?.card_type) {
-        tags.push(mode.card_type.replace(/_/g, '').toUpperCase())
+        const type = term('cardType', mode.card_type)
+        tags.push(
+            type == mode.card_type ?
+                mode.card_type.replace(/_/g, '').toUpperCase()
+            :   type.toUpperCase(),
+        )
     }
     return tags
 }
@@ -212,24 +309,26 @@ export function minionMarkers(markers: Marker[]): { chips: EngineChip[]; labels:
     return { chips, labels }
 }
 
-// A zone looked at ( a `looked` event ), around its Methuselah : "the top of " P2 "'s library" ; no
-// zone, the hand
-function lookedZone(zone: Zone | null | undefined): [string, string] {
-    switch (zone) {
-        case 'library':
-            return ['the top of ', "'s library"]
-        case 'crypt':
-            return ['the top of ', "'s crypt"]
-        case 'uncontrolled':
-            return ['', "'s uncontrolled region"]
-        default:
-            return ['', "'s hand"]
-    }
+// A zone looked at ( a `looked` event ) : the title says whose it is, a whole sentence each ; no zone,
+// the hand
+const LOOKED: Record<
+    'hand' | 'library' | 'crypt' | 'uncontrolled',
+    { own: MessageId; other: MessageId }
+> = {
+    hand: { own: 'engine.looked.own.hand', other: 'engine.looked.other.hand' },
+    library: { own: 'engine.looked.own.library', other: 'engine.looked.other.library' },
+    crypt: { own: 'engine.looked.own.crypt', other: 'engine.looked.other.crypt' },
+    uncontrolled: {
+        own: 'engine.looked.own.uncontrolled',
+        other: 'engine.looked.other.uncontrolled',
+    },
 }
 
 // The look shown until closed, as a title : "The top of P2's library", "Your hand"
 export function lookedName(looked: { seat: number; zone: Zone | null; own: boolean }): string {
-    const [before, after] = lookedZone(looked.zone)
-    const name = `${before}${looked.own ? `your${after.slice(2)}` : `P${looked.seat + 1}${after}`}`
-    return name.charAt(0).toUpperCase() + name.slice(1)
+    const zone =
+        looked.zone == 'library' || looked.zone == 'crypt' || looked.zone == 'uncontrolled' ?
+            looked.zone
+        :   'hand'
+    return looked.own ? t(LOOKED[zone].own) : t(LOOKED[zone].other, { seat: looked.seat + 1 })
 }

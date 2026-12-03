@@ -48,7 +48,8 @@ import {
     VoteSide,
 } from '@/shared/types/state.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
-import { type EngineChip, minionMarkers } from '@/client/engine/labels.ts'
+import { clanName, type EngineChip, minionMarkers } from '@/client/engine/labels.ts'
+import { t } from '@/client/i18n/index.ts'
 import { nextTick } from 'vue'
 import Phaser from 'phaser'
 import type {
@@ -1014,33 +1015,45 @@ export class Projection {
         const calling = this.card(referendum.calling)
         if (card || calling) {
             lines.push(
-                [card?.name, calling && `called by ${calling.name}`].filter(Boolean).join(', '),
+                [
+                    card?.displayName,
+                    calling && t('engine.terms.calledBy', { card: calling.displayName }),
+                ]
+                    .filter(Boolean)
+                    .join(', '),
             )
         }
         const terms = referendum.terms
         const seat = (s: number) => this.player(s).name
         const chosen = terms.seats ?? []
         if (chosen.length > 0) {
-            lines.push(`Methuselah${chosen.length > 1 ? 's' : ''} : ${chosen.map(seat).join(', ')}`)
+            lines.push(
+                t('engine.terms.methuselahs', {
+                    count: chosen.length,
+                    names: chosen.map(seat).join(', '),
+                }),
+            )
         }
         const named = (terms.cards ?? []).map(c => this.card(c))
-        const minions = named.filter(c => c?.isMinion()).map(c => c?.name ?? '?')
+        const minions = named.filter(c => c?.isMinion()).map(c => c?.displayName ?? '?')
         if (minions.length > 0) {
-            lines.push(`Minion${minions.length > 1 ? 's' : ''} : ${minions.join(', ')}`)
+            lines.push(
+                t('engine.terms.minions', { count: minions.length, names: minions.join(', ') }),
+            )
         }
         if (terms.clan) {
-            lines.push(`Clan : ${terms.clan}`)
+            lines.push(t('engine.terms.clan', { clan: clanName(terms.clan) }))
         }
-        const cards = named.filter(c => !c?.isMinion()).map(c => c?.name ?? '?')
+        const cards = named.filter(c => !c?.isMinion()).map(c => c?.displayName ?? '?')
         if (cards.length > 0) {
-            lines.push(`Card${cards.length > 1 ? 's' : ''} : ${cards.join(', ')}`)
+            lines.push(t('engine.terms.cards', { count: cards.length, names: cards.join(', ') }))
         }
         const points = (terms.allocated ?? []).map(
             a =>
-                `${a.to.kind == 'seat' ? seat(a.to.seat) : (this.card(a.to.copy)?.name ?? '?')} ${a.points}`,
+                `${a.to.kind == 'seat' ? seat(a.to.seat) : (this.card(a.to.copy)?.displayName ?? '?')} ${a.points}`,
         )
         if (points.length > 0) {
-            lines.push(`Points : ${points.join(', ')}`)
+            lines.push(t('engine.terms.points', { points: points.join(', ') }))
         }
         return lines
     }
@@ -1085,7 +1098,7 @@ export class Projection {
 }
 
 function vandalChip(n: number): EngineChip {
-    return { kind: 'vandal', n, name: `${n} vandal counter${n > 1 ? 's' : ''}` }
+    return { kind: 'vandal', n, name: t('engine.vandalCounters', { count: n }) }
 }
 
 // A mode's Disciplines as SC's uses ( level inferior or superior )

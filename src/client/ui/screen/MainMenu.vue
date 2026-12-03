@@ -95,7 +95,7 @@
                 class="main-menu-button"
                 @click="startEngineGame()"
             >
-                Play against Bots (rules engine)
+                {{ t('mainMenu.startEngine') }}
             </button>
 
             <button
@@ -169,7 +169,7 @@ import {
 import { hasWebGL } from '@/client/initClient.ts'
 
 import { InvalidDeck } from '@/shared/types/errors.ts'
-import { t, tWithError } from '@/client/i18n/index.ts'
+import { t, translate, tWithError } from '@/client/i18n/index.ts'
 
 const core = useCoreStore()
 const bus = useBusStore()
@@ -305,7 +305,7 @@ async function startEngineGame() {
     }
 
     if (!core.selfDeck) {
-        bus.alertWarning('You must select a deck before starting a game')
+        bus.alertWarning(t('mainMenu.deckRequired'))
         return
     }
 
@@ -318,11 +318,7 @@ async function startEngineGame() {
         startGame()
         runEngine()
     } catch (error) {
-        let message = 'An error occurred while starting the game'
-        if (error instanceof Error) {
-            message = `${message} : ${error.message}`
-        }
-        bus.alertError(message)
+        bus.alertError(tWithError('mainMenu.startError', error))
         if (!(error instanceof InvalidDeck)) {
             logging.captureException(error)
         }
@@ -344,19 +340,11 @@ async function resumeEngine() {
         startGame()
         runEngine()
     } catch (error) {
-        if (error instanceof EngineGone) {
-            bus.alertWarning('The engine game is over : the server no longer has it')
+        if (error instanceof EngineGone || error instanceof EngineTaken) {
+            bus.alertWarning(translate(error.descriptor))
             return
         }
-        if (error instanceof EngineTaken) {
-            bus.alertWarning(error.message)
-            return
-        }
-        let message = 'An error occurred while joining the engine game again'
-        if (error instanceof Error) {
-            message = `${message} : ${error.message}`
-        }
-        bus.alertError(message)
+        bus.alertError(tWithError('mainMenu.engineResumeError', error))
         logging.captureException(error)
     } finally {
         resuming = false

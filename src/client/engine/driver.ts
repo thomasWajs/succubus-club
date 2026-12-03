@@ -2,7 +2,9 @@ import { EngineHost, EngineTaken } from '@/client/engine/host.ts'
 import { Projection, Roles } from '@/client/engine/projection.ts'
 import type { OptionView, TableView, Target, Window, ZoneRef } from '@/client/engine/api.ts'
 import { Player } from '@/shared/model/Player.ts'
-import { strikeName, windowName } from '@/client/engine/labels.ts'
+import { strikeName, windowMessage } from '@/client/engine/labels.ts'
+import { t } from '@/client/i18n/index.ts'
+import { MessageError, msg } from '@/shared/i18n/message.ts'
 import type { EngineOut } from '@/client/engine/host.ts'
 import { AnyCardRegion } from '@/shared/types/model.ts'
 import { EngineCombat, useEngineStore } from '@/client/store/engine.ts'
@@ -131,7 +133,10 @@ function combatOf(view: TableView, seat: number): EngineCombat | null {
         ...seat.torpor,
         ...(seat.incapacitated ?? []),
     ])
-    const name = (id: number) => minions.find(m => m.card.copy == id)?.name ?? 'a minion'
+    const name = (id: number) =>
+        engineCard(id)?.displayName ??
+        minions.find(m => m.card.copy == id)?.name ??
+        t('engine.combat.unknownMinion')
     const own = (id: number) =>
         view.seats.some(
             other =>
@@ -179,7 +184,7 @@ export function engineGesture(gameMutation: AnyGameMutation): Validity {
             chooseEngineOption(pass.index)
             return VALID
         }
-        return Invalid('validity.engineNotPossibleNow', { window: windowName(pending.window) })
+        return Invalid('validity.engineNotPossibleNow', { window: windowMessage(pending.window) })
     }
     if (matches.length == 1 || matches.every(option => option.text == matches[0].text)) {
         const amount = Math.abs((gameMutation.params.amount as number | undefined) ?? 1)
@@ -193,9 +198,7 @@ export function engineGesture(gameMutation: AnyGameMutation): Validity {
             attrs.capacity > 0 &&
             card.blood + amount > attrs.capacity
         ) {
-            engine.tellNotice(
-                `Past its capacity ( ${attrs.capacity} ) : the excess drains as it is influenced out`,
-            )
+            engine.tellNotice(msg('engine.notices.capacity', { capacity: attrs.capacity }))
         }
         running.repeat =
             amount > 1 ?
@@ -374,19 +377,22 @@ export async function runEngine(host: EngineHost, projection: Projection) {
 
             if (out.type == 'over') {
                 engine.result = out.vps
-                engine.status = 'Game over'
+                engine.status = msg('engine.gameOver')
                 return
             }
 
             if (out.type == 'decided') {
-                engine.status = `${projection.player(out.seat).name} : ${windowName(out.window)}`
+                engine.status = msg('engine.state.turn', {
+                    player: projection.player(out.seat).name,
+                    window: windowMessage(out.window),
+                })
                 narrate(current, out)
                 showSearch(current)
                 await sleep(out.choice.kind == 'pass' ? BOT_PASS_PAUSE : BOT_DECISION_PAUSE)
                 continue
             }
 
-            engine.status = ''
+            engine.status = null
             engine.staging = null
             engine.played = engine.played.filter(p => p.decision < out.decision)
             engine.pending = {
@@ -414,7 +420,9 @@ export async function runEngine(host: EngineHost, projection: Projection) {
             const deferred = current.deferred
             current.deferred = null
             if (deferred && deferred.window != out.window) {
-                engine.tellNotice(`Passed, now ${windowName(out.window)} : make that move again`)
+                engine.tellNotice(
+                    msg('engine.notices.passed', { window: windowMessage(out.window) }),
+                )
             }
             const answer = await new Promise<Answer>(resolve => {
                 current.answer = resolve
@@ -423,8 +431,8 @@ export async function runEngine(host: EngineHost, projection: Projection) {
                 }
                 if (deferred && deferred.window == out.window) {
                     const validity = engineGesture(deferred.gameMutation)
-                    if (!validity.isValid) {
-                        engine.tellNotice(validity.reason)
+                    if (validity.message) {
+                        engine.tellNotice(validity.message)
                     }
                 }
             })
@@ -457,10 +465,15 @@ export async function runEngine(host: EngineHost, projection: Projection) {
         engine.pending = null
         engine.rejoining = false
         if (error instanceof EngineTaken) {
-            engine.status = error.message
+            engine.status = error.descriptor
             return
         }
-        engine.status = `The engine stopped : ${error instanceof Error ? error.message : error}`
+        engine.status = msg('engine.state.stopped', {
+            reason:
+                error instanceof MessageError ? error.descriptor
+                : error instanceof Error ? error.message
+                : String(error),
+        })
         logging.captureException(error)
     }
 }

@@ -21,6 +21,7 @@ import type {
     Window,
 } from '@/client/engine/api.ts'
 import { isCryptId } from '@/shared/model/Card.ts'
+import { MessageError, msg } from '@/shared/i18n/message.ts'
 
 type DecidedOut = {
     type: 'decided'
@@ -51,11 +52,24 @@ export type EngineOut =
 // The engine server : engine.krcg.org, or another one in development ( a local zvtes-server )
 const ENGINE_SERVER = import.meta.env.VITE_ENGINE_SERVER ?? 'https://engine.krcg.org'
 
+// The server unreachable, or answering with an error status
+function unreachable(status?: number): MessageError {
+    return status === undefined ?
+            new MessageError(
+                msg('engine.errors.unreachable'),
+                'The engine server cannot be reached',
+            )
+        :   new MessageError(
+                msg('engine.errors.unreachableStatus', { status }),
+                `The engine server cannot be reached : ${status}`,
+            )
+}
+
 // The decks the engine ships, each with what it is ( a preconstructed deck, a tournament winner )
 export async function engineCatalog(): Promise<CatalogDeck[]> {
     const res = await fetch(`${ENGINE_SERVER}/catalog/decks`)
     if (!res.ok) {
-        throw new Error(`The engine server cannot be reached : ${res.status}`)
+        throw unreachable(res.status)
     }
     return res.json()
 }
@@ -66,7 +80,7 @@ let libraryCards: Promise<{ id: number; name: string }[]> | null = null
 export function engineLibraryCards(): Promise<{ id: number; name: string }[]> {
     libraryCards ??= fetch(`${ENGINE_SERVER}/cards`).then(async res => {
         if (!res.ok) {
-            throw new Error(`The engine server cannot be reached : ${res.status}`)
+            throw unreachable(res.status)
         }
         const cards: [number, string][] = await res.json()
         return cards.filter(([id]) => !isCryptId(id)).map(([id, name]) => ({ id, name }))
@@ -76,27 +90,30 @@ export function engineLibraryCards(): Promise<{ id: number; name: string }[]> {
 }
 
 // A game the server refuses to create ( a deck it cannot play... )
-export class EngineRefused extends Error {
+export class EngineRefused extends MessageError {
     constructor(
         public refusal: SpecError | null,
-        message: string,
+        text: string,
     ) {
-        super(message)
+        super(
+            msg('engine.errors.refused', { text }),
+            `The engine server refused the game : ${text}`,
+        )
     }
 }
 
 // The game the server no longer holds ( it ended a while ago, or the server restarted )
-export class EngineGone extends Error {
+export class EngineGone extends MessageError {
     constructor() {
-        super('The engine server ended the game')
+        super(msg('engine.errors.gone'), 'The engine server ended the game')
     }
 }
 
 // The seat joined from another tab ( a duplicated tab shares its seat ) : the game plays there now,
 // never joined again from here ; a refresh takes it back
-export class EngineTaken extends Error {
+export class EngineTaken extends MessageError {
     constructor() {
-        super('The game was opened in another tab : it plays there now')
+        super(msg('engine.errors.taken'), 'The game was opened in another tab : it plays there now')
     }
 }
 
@@ -198,12 +215,15 @@ export class EngineHost {
             } catch {
                 // Not a spec refused : the server is full, too many games this hour
             }
-            throw new EngineRefused(refusal, `The engine server refused the game : ${text}`)
+            throw new EngineRefused(refusal, text)
         }
         const created: CreatedGame = await res.json()
         const seatClaim = created.seats[0]
         if (!seatClaim) {
-            throw new Error('The engine server returned no seat claim')
+            throw new MessageError(
+                msg('engine.errors.noSeat'),
+                'The engine server returned no seat claim',
+            )
         }
         const claimRes = await fetch(`${ENGINE_SERVER}/games/${created.game}/claim`, {
             method: 'POST',
@@ -211,7 +231,10 @@ export class EngineHost {
             body: JSON.stringify({ claim: seatClaim.claim }),
         })
         if (!claimRes.ok) {
-            throw new Error(`The engine server refused the seat claim : ${claimRes.status}`)
+            throw new MessageError(
+                msg('engine.errors.claimRefused', { status: claimRes.status }),
+                `The engine server refused the seat claim : ${claimRes.status}`,
+            )
         }
         const { token }: ClaimResponse = await claimRes.json()
         const ws = await EngineHost.open(created.game)
@@ -272,7 +295,7 @@ export class EngineHost {
         const ws = new WebSocket(`${ENGINE_SERVER.replace(/^http/, 'ws')}/games/${game}/ws`)
         await new Promise<void>((resolve, reject) => {
             ws.onopen = () => resolve()
-            ws.onerror = () => reject(new Error('The engine server cannot be reached'))
+            ws.onerror = () => reject(unreachable())
         })
         return ws
     }
@@ -296,7 +319,7 @@ export class EngineHost {
         // ( a new game's first join is retried as any other )
         if (this.resuming && !this.joined) {
             this.unreachable = true
-            this.fail(new Error('The engine server cannot be reached'))
+            this.fail(unreachable())
             return
         }
         this.onConnection?.(true)
@@ -330,7 +353,7 @@ export class EngineHost {
             this.onConnection?.(false)
             return
         }
-        this.fail(new Error('The engine server cannot be reached'))
+        this.fail(unreachable())
     }
 
     private fail(error: Error) {
@@ -461,7 +484,12 @@ export class EngineHost {
                     this.fail(new EngineGone())
                     break
                 }
-                this.fail(new Error(`The engine server refused : ${m.error}`))
+                this.fail(
+                    new MessageError(
+                        msg('engine.errors.serverRefused', { error: m.error }),
+                        `The engine server refused : ${m.error}`,
+                    ),
+                )
                 break
         }
     }

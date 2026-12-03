@@ -2,7 +2,7 @@
     <CentralPanel
         v-if="engine.played.length > 0"
         class="engine-played"
-        title="Played during the action"
+        :title="t('engine.played.title')"
         :style="{ minHeight: minHeight }"
     >
         <div
@@ -37,6 +37,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { t } from '@/client/i18n/index.ts'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
 import { useEngineStore } from '@/client/store/engine.ts'
 import { engineCard, engineOptionCards } from '@/client/engine/driver.ts'
@@ -46,6 +47,7 @@ import DisciplineIcon from '@/client/ui/components/DisciplineIcon.vue'
 import { gameResources } from '@/shared/registries.ts'
 import { type Discipline, DisciplineLevel } from '@/shared/const/model.ts'
 import { disciplineUses } from '@/client/engine/projection.ts'
+import { cardDisplayName } from '@/client/engine/labels.ts'
 import type { OptionView } from '@/client/engine/api.ts'
 
 const engine = useEngineStore()
@@ -98,7 +100,8 @@ function short(
     option: OptionView,
     player: string,
 ): { text: string; icons: { discipline: Discipline; level: DisciplineLevel }[] } | null {
-    const card = option.card?.id ? gameResources.cardbase[option.card.id]?.name : undefined
+    const id = option.card?.id
+    const card = id && gameResources.cardbase[id] ? cardDisplayName(String(id)) : undefined
     if (option.kind != 'play' || !card) {
         return null
     }
@@ -107,12 +110,11 @@ function short(
     if (!who) {
         return null
     }
-    return { text: `${who} plays ${card}`, icons: disciplineUses(option.mode) }
+    return { text: t('engine.played.plays', { who, card }), icons: disciplineUses(option.mode) }
 }
 
 function engineActor(option: OptionView): string | undefined {
-    const krcgId = engineCard(option.actor)?.krcgId
-    return krcgId ? gameResources.cardbase[krcgId]?.name : undefined
+    return engineCard(option.actor)?.displayName
 }
 </script>
 

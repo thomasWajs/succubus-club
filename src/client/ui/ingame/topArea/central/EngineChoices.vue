@@ -3,7 +3,7 @@
         <CentralPanel
             v-if="allocation"
             class="engine-choices"
-            title="Referendum terms"
+            :title="t('engine.windows.referendumTerms')"
         >
             <div
                 v-if="pending.prompt"
@@ -12,8 +12,13 @@
                 <EngineText :text="pending.prompt" />
             </div>
             <div class="engine-choices-hint">
-                Allocate {{ allocation.points }} points{{
-                    allocation.min_nonzero > 1 ? ` among ${allocation.min_nonzero} or more` : ''
+                {{
+                    allocation.min_nonzero > 1 ?
+                        t('engine.choices.allocateAmong', {
+                            count: allocation.points,
+                            min: allocation.min_nonzero,
+                        })
+                    :   t('engine.choices.allocate', { count: allocation.points })
                 }}
             </div>
             <div
@@ -45,7 +50,7 @@
                 :disabled="!!allocationProblem"
                 @click="allocate()"
             >
-                {{ allocationProblem || 'Allocate' }}
+                {{ allocationProblem || t('engine.choices.allocateButton') }}
             </button>
         </CentralPanel>
 
@@ -62,14 +67,14 @@
                     class="game-button"
                     @click="voteAllEngine(true)"
                 >
-                    All my votes in favour ( {{ pending.votes.favor }} )
+                    {{ t('engine.choices.allVotesFor', { votes: pending.votes.favor }) }}
                 </button>
                 <button
                     v-if="pending.votes.against > 0"
                     class="game-button"
                     @click="voteAllEngine(false)"
                 >
-                    All my votes against ( {{ pending.votes.against }} )
+                    {{ t('engine.choices.allVotesAgainst', { votes: pending.votes.against }) }}
                 </button>
             </div>
             <div
@@ -89,14 +94,14 @@
                 v-if="pending.votes"
                 class="engine-choices-hint"
             >
-                Play cards first : a vampire's bonus votes count only before it votes.
+                {{ t('engine.choices.playCardsFirst') }}
             </div>
         </CentralPanel>
 
         <CentralPanel
             v-if="xValues.length > 0"
             class="engine-choices"
-            :title="pending.prompt ? windowName(pending.window) : 'Choose X'"
+            :title="pending.prompt ? windowName(pending.window) : t('engine.choices.chooseX')"
         >
             <div
                 v-if="pending.prompt"
@@ -153,13 +158,13 @@
                     <span
                         v-else
                         class="engine-combat-choosing"
-                        >choosing…</span
+                        >{{ t('engine.combat.choosing') }}</span
                     >
                     <span
                         v-if="side.second"
                         class="engine-combat-second"
                     >
-                        {{ side.second }} beside:
+                        {{ t('engine.combat.beside', { name: side.second }) }}
                         <span
                             v-if="side.secondStrike"
                             class="engine-combat-strike"
@@ -168,7 +173,7 @@
                         <span
                             v-else
                             class="engine-combat-choosing"
-                            >choosing…</span
+                            >{{ t('engine.combat.choosing') }}</span
                         >
                     </span>
                     <span
@@ -205,7 +210,7 @@
                 v-if="pending.combat && cards.length > 0"
                 class="engine-choices-hint"
             >
-                Strike cards and maneuvers from your hand glow : click or drag them.
+                {{ t('engine.choices.strikeHint') }}
             </div>
         </CentralPanel>
 
@@ -262,6 +267,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { t } from '@/client/i18n/index.ts'
 import { windowName } from '@/client/engine/labels.ts'
 import { hoverEngineCard } from '@/client/engine/cardNames.ts'
 import EngineText from '@/client/ui/ingame/EngineText.vue'
@@ -313,11 +319,11 @@ const allocationProblem = computed(() => {
         return ''
     }
     if (left.value > 0) {
-        return `${left.value} ${left.value == 1 ? 'point' : 'points'} left`
+        return t('engine.choices.pointsLeft', { count: left.value })
     }
     const given = amounts.value.filter(n => n > 0).length
     if (given < current.min_nonzero) {
-        return `Points to ${current.min_nonzero} of them at least`
+        return t('engine.choices.pointsMin', { min: current.min_nonzero })
     }
     return ''
 })
@@ -330,7 +336,8 @@ function allocate() {
 }
 
 function recipientName(to: Target): string {
-    return engineTarget(to)?.name ?? ''
+    const target = engineTarget(to)
+    return target instanceof Card ? target.displayName : (target?.name ?? '')
 }
 
 function hoverRecipient(i: number) {
@@ -347,19 +354,32 @@ const combatOptions = computed(() => combatOf(pending.value?.options ?? []))
 function banked(side: EngineCombatSideView): string {
     const parts = []
     if (side.maneuvers > 0) {
-        parts.push(`${side.maneuvers} maneuver${side.maneuvers > 1 ? 's' : ''}`)
+        parts.push(t('engine.combat.maneuvers', { count: side.maneuvers }))
     }
     if (side.presses > 0) {
-        parts.push(`${side.presses} press${side.presses > 1 ? 'es' : ''}`)
+        parts.push(t('engine.combat.presses', { count: side.presses }))
     }
     return parts.join(', ')
+}
+
+function rangeName(range: string): string {
+    return (
+        range == 'close' ? t('engine.ranges.close')
+        : range == 'long' ? t('engine.ranges.long')
+        : t('engine.ranges.unknown')
+    )
 }
 
 const combatTitle = computed(() => {
     const combat = pending.value?.combat
     return combat ?
-            `${combat.minions[0]} vs ${combat.minions[1]} — round ${combat.round}, ${combat.range} range`
-        :   'After the block'
+            t('engine.choices.combatTitle', {
+                first: combat.minions[0],
+                second: combat.minions[1],
+                round: combat.round,
+                range: rangeName(combat.range),
+            })
+        :   t('engine.choices.afterBlock')
 })
 
 const cards = computed(() => cardChoices(pending.value?.options ?? []))

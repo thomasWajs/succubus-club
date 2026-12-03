@@ -5,16 +5,25 @@
         @close="onClose"
     >
         <div class="modal-content">
-            <h2>Playing against the rules engine</h2>
-            <p>
-                The game runs on the zero-vtes engine, at <strong>engine.krcg.org</strong> : it
-                enforces the rules and plays the bots. Your moves on the table are read as its
-                decisions ; what the table can't express is offered in the central box.
-            </p>
-            <p>
-                Every game is <strong>recorded, anonymously, and kept for 2 years</strong>, to train
-                and test the engine : the decks and every decision, without your name.
-            </p>
+            <h2>{{ t('engineNotice.title') }}</h2>
+            <I18nT
+                keypath="engineNotice.intro"
+                scope="global"
+                tag="p"
+            >
+                <template #site>
+                    <strong>engine.krcg.org</strong>
+                </template>
+            </I18nT>
+            <I18nT
+                keypath="engineNotice.recording"
+                scope="global"
+                tag="p"
+            >
+                <template #recorded>
+                    <strong>{{ t('engineNotice.recorded') }}</strong>
+                </template>
+            </I18nT>
 
             <div class="modal-footer">
                 <label class="dont-show-again">
@@ -22,14 +31,14 @@
                         v-model="dontShowAgain"
                         type="checkbox"
                     />
-                    Don't show again
+                    {{ t('common.dontShowAgain') }}
                 </label>
 
                 <button
                     class="understood-button"
                     @click="closeModal"
                 >
-                    Understood
+                    {{ t('engineNotice.understood') }}
                 </button>
             </div>
         </div>
@@ -38,6 +47,8 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { I18nT } from 'vue-i18n'
+import { t } from '@/client/i18n/index.ts'
 
 const dialogRef = ref<HTMLDialogElement | null>(null)
 const dontShowAgain = ref(false)

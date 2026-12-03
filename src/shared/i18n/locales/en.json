@@ -342,6 +342,8 @@
         "loadSavedGame": "Load a saved game",
         "darkPackLogo": "dark pack logo",
         "deckRequired": "You must select a deck before starting a game",
+        "startEngine": "Play against Bots (rules engine)",
+        "engineResumeError": "An error occurred while joining the engine game again",
         "startError": "An error occurred while starting the game",
         "startPuppeteerError": "An error occurred while starting the Puppeteer game"
     },
@@ -378,6 +380,13 @@
         "combat": "combat mechanics are not handled",
         "purpose": "Use this training mode to practice basic game mechanics and deck building only.",
         "dontShowAgain": "Don't show again",
+        "understood": "Understood"
+    },
+    "engineNotice": {
+        "title": "Playing against the rules engine",
+        "intro": "The game runs on the zero-vtes engine, at {site} : it enforces the rules and plays the bots. Your moves on the table are read as its decisions ; what the table can't express is offered in the central box.",
+        "recording": "Every game is {recorded}, to train and test the engine : the decks and every decision, without your name.",
+        "recorded": "recorded, anonymously, and kept for 2 years",
         "understood": "Understood"
     },
     "about": {
@@ -682,7 +691,8 @@
         "votes": "votes",
         "ballots": "ballots",
         "badgeVotes": "{count} vote | {count} votes",
-        "badgeBallots": "{count} ballot | {count} ballots"
+        "badgeBallots": "{count} ballot | {count} ballots",
+        "votesAndBallot": "{count} vote + 1 ballot | {count} votes + 1 ballot"
     },
     "cameraControls": {
         "title": "Camera controls",
@@ -981,6 +991,258 @@
         "spectator": "Spectators can't act on the game",
         "noSelfPlayer": "Cannot act without a self player"
     },
+    "engine": {
+        "windows": {
+            "unlockAbilities": "Unlock phase",
+            "masterPhase": "Master phase",
+            "playTerms": "Terms of the play",
+            "riderTerms": "Paying an effect",
+            "phaseImpulse": "End of phase",
+            "cardAsPlayed": "As the card is played",
+            "minionPhase": "Minion phase",
+            "actionAsAnnounced": "As the action is announced",
+            "actionBlock": "Block attempts",
+            "actionAfterResolution": "After resolution",
+            "actionWouldBeSuccessful": "Action would be successful",
+            "actionBlocksDeclined": "Blocks declined",
+            "actionBlocked": "Action blocked",
+            "actionAfterCombat": "After combat",
+            "torporBlock": "Blocked leave torpor",
+            "rescueCost": "Rescue cost",
+            "entryEffect": "Entering play",
+            "resolutionChoice": "Resolving an effect",
+            "blockToll": "Block toll",
+            "distribution": "Distributing blood",
+            "bloodHuntPolling": "Blood hunt",
+            "referendumTerms": "Referendum terms",
+            "referendumPolling": "Referendum",
+            "discardDown": "Discard down to hand size",
+            "actionTerms": "Terms of the action",
+            "librarySearch": "Library search",
+            "actionExchange": "Exchange",
+            "draw": "Draw",
+            "bottomCards": "Cards to the library's bottom",
+            "influenceTransfers": "Influence phase",
+            "discardPhase": "Discard phase",
+            "combatBeforeRange": "Combat: before range",
+            "combatDetermineRange": "Combat: range",
+            "combatBeforeStrikes": "Combat: before strikes",
+            "combatStrike": "Combat: strike",
+            "combatBeforeResolution": "Combat: before resolution",
+            "combatPrevention": "Combat: damage prevention",
+            "combatPreventionAllocation": "Combat: aggravated damage prevented",
+            "combatAdditionalStrikes": "Combat: additional strikes",
+            "combatPress": "Combat: press",
+            "combatEndOfRound": "Combat: end of round"
+        },
+        "actions": {
+            "bleed": "bleed",
+            "hunt": "hunt",
+            "leaveTorpor": "leave torpor",
+            "rescue": "rescue",
+            "diablerie": "diablerie",
+            "employ": "employ",
+            "recruit": "recruit",
+            "political": "political action",
+            "action": "action",
+            "burnCard": "burn card",
+            "stealCard": "steal card",
+            "equip": "equip",
+            "equipFrom": "equip from a minion",
+            "equipFound": "equip from the library",
+            "becomeAnarch": "become Anarch",
+            "redListHunt": "enter combat with a Red List minion",
+            "power": "get a Power",
+            "burnImbued": "burn an Imbued"
+        },
+        "strikes": {
+            "hand": "hands",
+            "melee": "weapon",
+            "dodge": "dodge",
+            "combatEnds": "combat ends",
+            "damage": "damage",
+            "stealBlood": "steal blood",
+            "torporOrBurn": "torpor or burn",
+            "torpor": "torpor",
+            "burnWeapon": "burn weapon",
+            "burnEquipment": "burn equipment",
+            "rangedBurnEquipment": "burn equipment",
+            "corrupt": "corruption",
+            "cardEffect": "strike",
+            "stealWeapon": "steal weapon",
+            "burnLife": "burn life",
+            "stealEquipment": "steal equipment",
+            "stealMinion": "steal minion",
+            "unknown": "strike"
+        },
+        "strikeDeals": {
+            "aggravated": "agg",
+            "ranged": "ranged"
+        },
+        "effects": {
+            "pool": "pool",
+            "blood": "blood",
+            "counters": "counters",
+            "transfers": "transfers",
+            "damage": "damage",
+            "strength": "strength",
+            "stealth": "stealth",
+            "intercept": "intercept",
+            "bleed": "bleed",
+            "prevent": "prevent",
+            "press": "press",
+            "maneuver": "maneuver",
+            "range": "range",
+            "endCombat": "ends combat",
+            "enterCombat": "enter combat",
+            "burn": "burn",
+            "burnAllBoons": "burn every boon",
+            "lock": "lock",
+            "unlock": "unlock",
+            "steal": "steal",
+            "draw": "draw",
+            "discard": "discard",
+            "search": "search",
+            "votes": "votes",
+            "cancel": "cancel",
+            "handSize": "hand size",
+            "corruption": "corruption",
+            "life": "life",
+            "immune": "immune",
+            "move": "move",
+            "fails": "fails",
+            "hunt": "hunt",
+            "endPhase": "end phase",
+            "block": "block",
+            "unknown": "unknown"
+        },
+        "abilityN": "Ability {n}",
+        "looked": {
+            "own": {
+                "hand": "Your hand",
+                "library": "The top of your library",
+                "crypt": "The top of your crypt",
+                "uncontrolled": "Your uncontrolled region"
+            },
+            "other": {
+                "hand": "P{seat}'s hand",
+                "library": "The top of P{seat}'s library",
+                "crypt": "The top of P{seat}'s crypt",
+                "uncontrolled": "P{seat}'s uncontrolled region"
+            },
+            "title": "{zone}, as you looked at it",
+            "noCard": "No card",
+            "unknownCard": "a card"
+        },
+        "gameOver": "Game over",
+        "pass": "Pass",
+        "declineBlock": "Decline to block",
+        "errors": {
+            "unreachable": "The engine server cannot be reached",
+            "unreachableStatus": "The engine server cannot be reached : {status}",
+            "refused": "The engine server refused the game : {text}",
+            "noSeat": "The engine server returned no seat claim",
+            "claimRefused": "The engine server refused the seat claim : {status}",
+            "serverRefused": "The engine server refused : {error}",
+            "gone": "The engine game is over : the server no longer has it",
+            "taken": "The game was opened in another tab : it plays there now"
+        },
+        "state": {
+            "turn": "{player} : {window}",
+            "stopped": "The engine stopped : {reason}"
+        },
+        "notices": {
+            "capacity": "Past its capacity ( {capacity} ) : the excess drains as it is influenced out",
+            "passed": "Passed, now {window} : make that move again"
+        },
+        "playerPoints": "{player} : {points} VP",
+        "ranges": {
+            "close": "close range",
+            "long": "long range",
+            "unknown": "unknown range"
+        },
+        "levels": {
+            "superior": "superior",
+            "inferior": "inferior"
+        },
+        "header": {
+            "bleed": "Bleed {amount}",
+            "transfersLeft": "{count} transfer left | {count} transfers left",
+            "mustHunt": "{minions} must hunt first | {minions} must hunt first",
+            "rejoining": "Connection lost : joining the game again…",
+            "yourDecision": "Your decision : {window}"
+        },
+        "played": {
+            "title": "Played during the action",
+            "plays": "{who} plays {card}"
+        },
+        "nameCard": {
+            "placeholder": "Name a card",
+            "failed": "The cards cannot be fetched"
+        },
+        "staging": {
+            "yourChoice": "Your choice",
+            "pickOrChoose": "Click a glowing card, or :",
+            "confirm": "Confirm :",
+            "askCard": "Which card ? Click it on the table, or :",
+            "askAbility": "Which ability ?",
+            "askActor": "Who plays it ? Click a glowing minion",
+            "askMode": "Disciplines :",
+            "askTarget": "On what ? Click a glowing card",
+            "askOption": "Which one ?",
+            "targetLock": "The {clan} to lock",
+            "targetPut": "The {clan} to put this card on",
+            "targetLockMinion": "The minion to lock",
+            "targetPutMinion": "The minion to put this card on"
+        },
+        "choices": {
+            "allocate": "Allocate {count} point | Allocate {count} points",
+            "allocateAmong": "Allocate {count} point among {min} or more | Allocate {count} points among {min} or more",
+            "allocateButton": "Allocate",
+            "pointsLeft": "{count} point left | {count} points left",
+            "pointsMin": "Points to {min} of them at least",
+            "allVotesFor": "All my votes in favour ( {votes} )",
+            "allVotesAgainst": "All my votes against ( {votes} )",
+            "playCardsFirst": "Play cards first : a vampire's bonus votes count only before it votes.",
+            "chooseX": "Choose X",
+            "afterBlock": "After the block",
+            "combatTitle": "{first} vs {second} — round {round}, {range}",
+            "strikeHint": "Strike cards and maneuvers from your hand glow : click or drag them."
+        },
+        "combat": {
+            "choosing": "choosing…",
+            "unknownMinion": "a minion",
+            "beside": "{name} beside:",
+            "maneuvers": "{count} maneuver | {count} maneuvers",
+            "presses": "{count} press | {count} presses"
+        },
+        "terms": {
+            "calledBy": "called by {card}",
+            "methuselahs": "Methuselah : {names} | Methuselahs : {names}",
+            "minions": "Minion : {names} | Minions : {names}",
+            "clan": "Clan : {clan}",
+            "cards": "Card : {names} | Cards : {names}",
+            "points": "Points : {points}"
+        },
+        "vandalCounters": "{count} vandal counter | {count} vandal counters",
+        "yourMethuselah": "Your Methuselah",
+        "playCard": "Play {card}",
+        "useCard": "Use {card}",
+        "onCard": {
+            "resolve": "Resolve",
+            "burnBlood": "Burn 1 blood",
+            "plusIntercept": "+1 intercept",
+            "burnBloodToUnlock": "Burn blood to unlock",
+            "blockFails": "Block fails",
+            "unlock": "Unlock",
+            "draw": "Draw",
+            "burnToStrike": "Burn to strike",
+            "payToContest": "Pay to contest",
+            "yield": "Yield",
+            "burn": "Burn",
+            "unlockInfernal": "Unlock ( 1 pool )"
+        }
+    },
     "log": {
         "raw": "{text}",
         "hiddenCard": "hidden card",
@@ -1192,9 +1454,12 @@
         },
         "trait": {
             "black_hand": "Black Hand",
+            "incapacitated": "Incapacitated",
             "infernal": "Infernal",
             "red_list": "Red List",
-            "seraph": "Seraph"
+            "research": "Research",
+            "seraph": "Seraph",
+            "training": "Training"
         },
         "path": {
             "path_of_caine": "Path Of Caine",

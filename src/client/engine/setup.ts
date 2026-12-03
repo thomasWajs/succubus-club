@@ -3,16 +3,16 @@ import { useGameStateStore } from '@/client/store/gameState.ts'
 import { resetState } from '@/client/state/setup.ts'
 import { GameType } from '@/shared/types/state.ts'
 import { generateGameId } from '@/shared/state/ids.ts'
-import { gameResources, getCardTranslation, registerGameState } from '@/shared/registries.ts'
+import { registerGameState } from '@/shared/registries.ts'
 import { englishText } from '@/shared/i18n/english.ts'
-import { type Message, msg } from '@/shared/i18n/message.ts'
+import { type Message, MessageError, msg } from '@/shared/i18n/message.ts'
 import { ORDERED_PLAYER_COLORS } from '@/shared/const/game.ts'
 import { BOT_NAME, BOT_PERM_ID } from '@/shared/const/bot.ts'
 import { InvalidDeck } from '@/shared/types/errors.ts'
 import { PlayerOid } from '@/shared/types/model.ts'
-import { KrcgId } from '@/shared/types/gateway.ts'
 import { GameSpec, SpecError } from '@/client/engine/api.ts'
 import { EngineHost, engineCatalog, EngineRefused, savedEngineSeat } from '@/client/engine/host.ts'
+import { cardDisplayName } from '@/client/engine/labels.ts'
 import { Projection } from '@/client/engine/projection.ts'
 import { runEngine } from '@/client/engine/driver.ts'
 
@@ -25,10 +25,6 @@ function botOf(seat: number, selfSeat: number): number {
 
 const UNSUPPORTED_SHOWN = 8
 
-function cardNameOf(id: KrcgId): string {
-    return getCardTranslation(id)?.name || gameResources.cardbase[id]?.name || id
-}
-
 function deckErrorMessage(error: SpecError): Message | null {
     switch (error.error) {
         case 'deck_size':
@@ -37,9 +33,9 @@ function deckErrorMessage(error: SpecError): Message | null {
                 library: error.library,
             })
         case 'unknown_card':
-            return msg('deck.errors.engineUnknownCard', { card: cardNameOf(error.id) })
+            return msg('deck.errors.engineUnknownCard', { card: cardDisplayName(error.id) })
         case 'unsupported': {
-            const names = error.cards.map(cardNameOf)
+            const names = error.cards.map(cardDisplayName)
             const cards = names.slice(0, UNSUPPORTED_SHOWN).join(', ')
             return names.length > UNSUPPORTED_SHOWN ?
                     msg('deck.errors.engineUnsupportedMore', {
@@ -58,7 +54,7 @@ export async function setupEngineGame(): Promise<() => void> {
     const core = useCoreStore()
 
     if (!core.selfDeck) {
-        throw new Error(`No deck list`)
+        throw new MessageError(msg('mainMenu.deckRequired'), 'No deck list')
     }
 
     const selfCards = core.selfDeck.cards

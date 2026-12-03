@@ -115,7 +115,7 @@
                 :command="commands.AdvanceTurnPhase"
                 :title="passOption?.text ?? undefined"
             >
-                {{ engine.pending?.decline ? 'Decline to block' : 'Pass' }}
+                {{ engine.pending?.decline ? t('engine.declineBlock') : t('engine.pass') }}
             </CommandButton>
 
             <CardsWithEffect v-if="glowInPlayEnabled" />

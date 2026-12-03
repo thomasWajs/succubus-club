@@ -88,8 +88,8 @@ export function dispatchMutation(gameMutation: AnyGameMutation) {
 
     if (isEngineGame() && !isEngineProjecting() && !ENGINE_USER_MUTATIONS.test(gameMutation.name)) {
         const validity = engineGesture(gameMutation)
-        if (!validity.isValid) {
-            useEngineStore().tellNotice(validity.reason)
+        if (validity.message) {
+            useEngineStore().tellNotice(validity.message)
         }
         return validity
     }

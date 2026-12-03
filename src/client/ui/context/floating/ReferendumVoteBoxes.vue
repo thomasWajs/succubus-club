@@ -212,9 +212,11 @@ const voteBoxes = computed<VoteBoxData[]>(() => {
 function engineAmount(voteBox: VoteBoxData): string {
     const votes = voteBox.castVote.amount
     if (!voteBox.isBallot) {
-        return `${votes} votes`
+        return t('voteBox.badgeVotes', { count: votes })
     }
-    return votes > 0 ? `${votes} votes + 1 ballot` : '1 ballot'
+    return votes > 0 ?
+            t('voteBox.votesAndBallot', { count: votes })
+        :   t('voteBox.badgeBallots', { count: 1 })
 }
 
 function castVote(vampire: Vampire, side: VoteSide) {

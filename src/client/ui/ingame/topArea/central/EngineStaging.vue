@@ -2,7 +2,7 @@
     <CentralPanel
         v-if="current"
         class="engine-staging"
-        :title="current.card ? current.card.name : 'Your choice'"
+        :title="current.card ? current.card.displayName : t('engine.staging.yourChoice')"
     >
         <div class="engine-staging-prompt">{{ prompt(current.step) }}</div>
 
@@ -34,7 +34,7 @@
                 class="game-button small is-danger"
                 @click="cancelStaging()"
             >
-                Cancel
+                {{ t('common.cancel') }}
             </button>
         </div>
     </CentralPanel>
@@ -50,7 +50,7 @@
         >
             <EngineText :text="engine.pending.prompt" />
         </div>
-        <div class="engine-staging-prompt">Click a glowing card, or :</div>
+        <div class="engine-staging-prompt">{{ t('engine.staging.pickOrChoose') }}</div>
         <div class="engine-staging-choices">
             <button
                 v-for="option in picks"
@@ -68,7 +68,9 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted } from 'vue'
-import { windowName } from '@/client/engine/labels.ts'
+import { t } from '@/client/i18n/index.ts'
+import type { MessageId } from '@/shared/i18n/message.ts'
+import { clanName, windowName } from '@/client/engine/labels.ts'
 import { hoverEngineCard } from '@/client/engine/cardNames.ts'
 import EngineText from '@/client/ui/ingame/EngineText.vue'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
@@ -97,22 +99,22 @@ function pick(option: OptionView) {
     chooseEngineOption(option.index)
 }
 
-const PROMPTS: Record<StagingStep['ask'], string> = {
-    card: 'Which card ? Click it on the table, or :',
-    ability: 'Which ability ?',
-    actor: 'Who plays it ? Click a glowing minion',
-    mode: 'Disciplines :',
-    target: 'On what ? Click a glowing card',
-    option: 'Which one ?',
+const PROMPTS: Record<StagingStep['ask'], MessageId> = {
+    card: 'engine.staging.askCard',
+    ability: 'engine.staging.askAbility',
+    actor: 'engine.staging.askActor',
+    mode: 'engine.staging.askMode',
+    target: 'engine.staging.askTarget',
+    option: 'engine.staging.askOption',
 }
 
 const current = staging
 
 function prompt(step: StagingStep): string {
     if (step.ask == 'option' && step.choices.length == 1) {
-        return 'Confirm :'
+        return t('engine.staging.confirm')
     }
-    return (step.ask == 'target' && targetPrompt(step)) || PROMPTS[step.ask]
+    return (step.ask == 'target' && targetPrompt(step)) || t(PROMPTS[step.ask])
 }
 
 function targetPrompt(step: StagingStep): string | undefined {
@@ -121,22 +123,17 @@ function targetPrompt(step: StagingStep): string | undefined {
     )
     const lock = effects.find(effect => effect.kind == 'lock')
     const put = effects.find(effect => effect.kind == 'move' && effect.to == 'in_play')
-    const what =
-        lock ? 'to lock'
-        : put ? 'to put this card on'
-        : undefined
-    if (!what) {
+    const effect = lock ?? put
+    if (!effect) {
         return undefined
     }
-    const clan = (lock ?? put)?.clan
-    return `The ${clan ? clanName(clan) : 'minion'} ${what}`
-}
-
-function clanName(clan: string): string {
-    return clan
-        .split('_')
-        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-        .join(' ')
+    const clan = effect.clan ? clanName(effect.clan) : undefined
+    if (lock) {
+        return clan ?
+                t('engine.staging.targetLock', { clan })
+            :   t('engine.staging.targetLockMinion')
+    }
+    return clan ? t('engine.staging.targetPut', { clan }) : t('engine.staging.targetPutMinion')
 }
 
 const buttons = computed(
@@ -156,8 +153,8 @@ function levelName(choice: StagingChoice): string {
     const levels = new Set(icons(choice).map(icon => icon.level))
     return (
         levels.size != 1 ? ''
-        : levels.has(DisciplineLevel.SUPERIOR) ? 'superior'
-        : 'inferior'
+        : levels.has(DisciplineLevel.SUPERIOR) ? t('engine.levels.superior')
+        : t('engine.levels.inferior')
     )
 }
 

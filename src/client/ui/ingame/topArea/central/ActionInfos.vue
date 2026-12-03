@@ -165,7 +165,7 @@
                 class="impulse-decision"
             >
                 <span class="impulse-player">
-                    Impulse
+                    {{ t('actionInfos.impulse') }}
                     <strong :style="{ color: playerNameRgba(action.impulsePlayer) }">
                         {{ action.impulsePlayer?.shortName }}
                     </strong>

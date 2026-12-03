@@ -2,30 +2,31 @@
     <CentralPanel
         v-if="engine.looked"
         class="engine-looked"
-        :title="`${lookedName(engine.looked)}, as you looked at it`"
+        :title="t('engine.looked.title', { zone: lookedName(engine.looked) })"
     >
         <div class="engine-looked-cards">
             <EngineText :pieces="cards" />
-            <template v-if="cards.length == 0">No card</template>
+            <template v-if="cards.length == 0">{{ t('engine.looked.noCard') }}</template>
         </div>
         <button
             class="game-button"
             @click="engine.looked = null"
         >
-            Close
+            {{ t('common.close') }}
         </button>
     </CentralPanel>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { t } from '@/client/i18n/index.ts'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
 import EngineText from '@/client/ui/ingame/EngineText.vue'
 import { useEngineStore } from '@/client/store/engine.ts'
 import type { TextSegment } from '@/client/engine/cardNames.ts'
 import { gameResources } from '@/shared/registries.ts'
 import { isCryptId } from '@/shared/model/Card.ts'
-import { lookedName } from '@/client/engine/labels.ts'
+import { cardDisplayName, lookedName } from '@/client/engine/labels.ts'
 
 const engine = useEngineStore()
 
@@ -33,7 +34,10 @@ const cards = computed<TextSegment[]>(() =>
     (engine.looked?.cards ?? []).flatMap((id, i) => [
         ...(i > 0 ? [{ text: ', ' }] : []),
         {
-            text: gameResources.cardbase[String(id)]?.name ?? 'a card',
+            text:
+                gameResources.cardbase[String(id)] ?
+                    cardDisplayName(String(id))
+                :   t('engine.looked.unknownCard'),
             krcgId: String(id),
             isCrypt: isCryptId(id),
         },

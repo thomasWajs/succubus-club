@@ -14,7 +14,7 @@
             :title="searchPass.text ?? undefined"
             @click="passEngine"
         >
-            Pass
+            {{ t('engine.pass') }}
         </button>
 
         <input

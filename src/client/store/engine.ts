@@ -1,6 +1,7 @@
 import { acceptHMRUpdate, defineStore } from 'pinia'
 import type { Allocation, OptionView, VoteTotals, Window, Zone } from '@/client/engine/api.ts'
 import type { EngineChip } from '@/client/engine/labels.ts'
+import type { Message } from '@/shared/i18n/message.ts'
 
 type EngineDecision = {
     decision: number
@@ -39,7 +40,8 @@ let noticeTimeout: ReturnType<typeof setTimeout> | undefined
 export const useEngineStore = defineStore('engine', {
     state: () => ({
         pending: null as EngineDecision | null,
-        status: '',
+        // A message, not its text : the language can change while it stays on screen
+        status: null as Message | null,
         rejoining: false,
         staging: null as number[] | null,
         result: null as number[] | null,
@@ -57,13 +59,13 @@ export const useEngineStore = defineStore('engine', {
         bleed: null as number | null,
         transfers: null as number | null,
         inCombat: false,
-        notice: '',
+        notice: null as Message | null,
     }),
     actions: {
-        tellNotice(message: string) {
+        tellNotice(message: Message) {
             this.notice = message
             clearTimeout(noticeTimeout)
-            noticeTimeout = setTimeout(() => (this.notice = ''), NOTICE_DURATION)
+            noticeTimeout = setTimeout(() => (this.notice = null), NOTICE_DURATION)
         },
     },
 })

@@ -39,19 +39,22 @@
         <CentralPanel
             v-if="engine.result"
             class="engine-result"
-            title="Game over"
+            :title="t('engine.gameOver')"
         >
             <div
                 v-for="player in players.orderedPlayers"
                 :key="player.oid"
             >
-                {{ player.name }} : {{ player.victoryPoints }} VP
+                {{
+                    t('engine.playerPoints', { player: player.name, points: player.victoryPoints })
+                }}
             </div>
         </CentralPanel>
     </div>
 </template>
 
 <script setup lang="ts">
+import { t } from '@/client/i18n/index.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 import { usePlayersStore } from '@/client/state/players.ts'

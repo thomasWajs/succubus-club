@@ -4,21 +4,21 @@
             v-if="!gameState.turnPhase"
             class="engine-header-over"
         >
-            Game over
+            {{ t('engine.gameOver') }}
         </span>
 
         <span
             v-if="bleed !== null && !engine.result"
             class="engine-header-bleed"
         >
-            Bleed {{ bleed }}
+            {{ t('engine.header.bleed', { amount: bleed }) }}
         </span>
 
         <span
             v-if="engine.transfers !== null"
             class="engine-header-bleed"
         >
-            {{ engine.transfers }} {{ engine.transfers == 1 ? 'transfer' : 'transfers' }} left
+            {{ t('engine.header.transfersLeft', { count: engine.transfers }) }}
         </span>
 
         <span
@@ -32,7 +32,7 @@
             v-if="engine.notice"
             class="engine-header-notice"
         >
-            {{ engine.notice }}
+            {{ translate(engine.notice) }}
         </span>
 
         <span
@@ -40,9 +40,11 @@
             :class="{ yours: !!engine.pending && !engine.rejoining }"
         >
             {{
-                engine.rejoining ? 'Connection lost : joining the game again…'
-                : engine.pending ? `Your decision : ${windowName(engine.pending.window)}`
-                : engine.status
+                engine.rejoining ? t('engine.header.rejoining')
+                : engine.pending ?
+                    t('engine.header.yourDecision', { window: windowName(engine.pending.window) })
+                : engine.status ? translate(engine.status)
+                : ''
             }}
         </span>
     </div>
@@ -50,6 +52,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { currentLanguage, t, translate } from '@/client/i18n/index.ts'
 import { windowName } from '@/client/engine/labels.ts'
 import { engineCard } from '@/client/engine/driver.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
@@ -68,10 +71,13 @@ const mustHunt = computed(() => {
     const names = new Set(
         pending.options
             .filter(o => o.kind == 'take_action' && o.action == 'hunt')
-            .map(o => engineCard(o.actor)?.name)
-            .filter(name => !!name),
+            .flatMap(o => engineCard(o.actor)?.displayName ?? []),
     )
-    return names.size > 0 ? `${[...names].join(' and ')} must hunt first` : null
+    if (names.size == 0) {
+        return null
+    }
+    const minions = new Intl.ListFormat(currentLanguage(), { type: 'conjunction' }).format(names)
+    return t('engine.header.mustHunt', { minions, count: names.size })
 })
 </script>
 

@@ -19,6 +19,7 @@ import { computed } from 'vue'
 import { Card } from '@/shared/model/Card.ts'
 import type { ActionKind, OptionView, Target } from '@/client/engine/api.ts'
 import { actionName, effectsText, modeTags } from '@/client/engine/labels.ts'
+import { t } from '@/client/i18n/index.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 import {
     chooseEngineOption,
@@ -216,7 +217,8 @@ function abilityLabel(option: OptionView): string {
     const apart = option.apart ?? []
     const action = apart.find(effect => effect.kind == 'action' && !!effect.action)?.action
     return (
-        effectsText(apart) || (action ? actionName(action) : `Ability ${(option.ability ?? 0) + 1}`)
+        effectsText(apart) ||
+        (action ? actionName(action) : t('engine.abilityN', { n: (option.ability ?? 0) + 1 }))
     )
 }
 
@@ -243,7 +245,7 @@ function stagingStep(options: OptionView[]): StagingStep {
         option => cardOf(option)?.oid ?? 'none',
         option => {
             const card = cardOf(option)
-            return { card, label: card?.name ?? option.text ?? '' }
+            return { card, label: card?.displayName ?? option.text ?? '' }
         },
     )
     if (cards.length > 1) {
@@ -264,7 +266,7 @@ function stagingStep(options: OptionView[]): StagingStep {
         option => String(option.actor ?? 'none'),
         option => {
             const card = engineCard(option.actor)
-            return { card, label: card?.name ?? 'Your Methuselah' }
+            return { card, label: card?.displayName ?? t('engine.yourMethuselah') }
         },
     )
     if (actors.length > 1) {
@@ -555,14 +557,14 @@ export function cardChoices(options: OptionView[]): StagingChoice[] {
         option => cardOf(option)?.oid ?? `option:${option.index}`,
         option => {
             const card = cardOf(option)
-            return { card, label: card?.name ?? option.text ?? '' }
+            return { card, label: card?.displayName ?? option.text ?? '' }
         },
     ).map(choice => ({
         ...choice,
         label:
             choice.options.length == 1 ? (choice.options[0].text ?? '')
-            : choice.options[0].kind == 'play' ? `Play ${choice.label}`
-            : `Use ${choice.label}`,
+            : choice.options[0].kind == 'play' ? t('engine.playCard', { card: choice.label })
+            : t('engine.useCard', { card: choice.label }),
     }))
 }
 
