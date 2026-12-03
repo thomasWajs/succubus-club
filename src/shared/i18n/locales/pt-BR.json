@@ -351,8 +351,8 @@
     "translationNotice": {
         "title": "Sobre esta tradução",
         "aiGenerated": "Esta tradução foi gerada por IA, porque o autor do jogo não fala português. Ela pode conter erros.",
-        "feedback": "Seu feedback é bem-vindo: se encontrar algo incorreto, avise-nos pelas {link}.",
-        "review": "Se o português é a sua língua materna e você gostaria de revisar a tradução completa, sua ajuda será muito bem-vinda.",
+        "feedback": "Seu feedback é bem-vindo: se encontrar algo incorreto, avise-nos pelas {github} ou no {discord}.",
+        "review": "Se o português é a sua língua materna e você quiser dar uma mãozinha, mesmo que só com alguns textos, sua ajuda é mais que bem-vinda.",
         "understood": "Entendi"
     },
     "updateModal": {

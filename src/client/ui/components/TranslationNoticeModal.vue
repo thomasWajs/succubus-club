@@ -12,12 +12,20 @@
                 scope="global"
                 tag="p"
             >
-                <template #link>
+                <template #github>
                     <a
                         href="https://github.com/thomasWajs/succubus-club/issues/"
                         target="_blank"
                     >
                         {{ t('about.contribute.githubIssues') }}
+                    </a>
+                </template>
+                <template #discord>
+                    <a
+                        href="https://discord.com/users/502548674547810366"
+                        target="_blank"
+                    >
+                        Discord
                     </a>
                 </template>
             </I18nT>
