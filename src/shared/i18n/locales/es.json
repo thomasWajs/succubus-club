@@ -24,7 +24,11 @@
             "krcgInvalid": "La API de KRCG devolvió una respuesta no válida.",
             "krcgEmpty": "La API de KRCG devolvió una respuesta vacía.",
             "krcgEmptyDeck": "La API de KRCG devolvió un mazo vacío",
-            "refresh": "Error al actualizar el mazo"
+            "refresh": "Error al actualizar el mazo",
+            "engineDeckSize": "El mazo es demasiado pequeño ( {crypt} cartas de cripta, {library} cartas de biblioteca )",
+            "engineUnknownCard": "El motor de reglas no conoce la carta {card}",
+            "engineUnsupported": "El motor de reglas no conoce {count} carta de este mazo : {cards} | El motor de reglas no conoce {count} cartas de este mazo : {cards}",
+            "engineUnsupportedMore": "El motor de reglas no conoce {count} cartas de este mazo : {cards} y {more} más"
         },
         "warnings": {
             "cryptMin": "La cripta debe tener al menos {min} cartas (se encontraron {got})",
@@ -815,6 +819,7 @@
         "rescue": "Rescatar",
         "cardInHand": "Carta en la mano",
         "cardInPlay": "Carta en juego",
+        "otherActions": "Otras acciones",
         "leaveTorpor": "Salir del letargo",
         "startReferendum": "Iniciar el referéndum",
         "endBlock": "Terminar el bloqueo",
@@ -903,6 +908,9 @@
         "connectionOtherUser": "La conexión ya está asignada a otro usuario: {user}"
     },
     "validity": {
+        "engineNotYourDecision": "No es tu decisión",
+        "engineNotYourDecisionStatus": "No es tu decisión: {status}",
+        "engineNotPossibleNow": "No es posible ahora ( {window} )",
         "bloodName": {
             "blood": "sangre",
             "life": "vida"

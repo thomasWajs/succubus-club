@@ -311,12 +311,23 @@ export const staging = computed(() => {
     return { card: same ? card : undefined, step: stagingStep(options) }
 })
 
+// The entries of SC's menu of actions for a minion, by identifier ( the label shown is translated )
+export type MinionMenuEntry =
+    | 'bleed'
+    | 'hunt'
+    | 'diablerize'
+    | 'rescue'
+    | 'leaveTorpor'
+    | 'cardInHand'
+    | 'cardInPlay'
+    | 'other'
+
 /**
  * The options SC's menu of actions offers for a minion, by entry ( see
  * FloatingActionsCloud ) : the actions it can take, the cards it can play
  * from hand, the abilities it can use. Null when it can take no action.
  */
-export function minionMenuOptions(minion: Card): Record<string, OptionView[]> | null {
+export function minionMenuOptions(minion: Card): Record<MinionMenuEntry, OptionView[]> | null {
     const options = pendingOptions()
     // The minion taking an action : the option's actor
     const actions = options.filter(o => o.kind == 'take_action' && is(engineCard(o.actor), minion))
@@ -326,17 +337,17 @@ export function minionMenuOptions(minion: Card): Record<string, OptionView[]> | 
     const named: ActionKind[] = ['bleed', 'hunt', 'diablerie', 'rescue', 'leave_torpor']
     const by = (kind: ActionKind) => actions.filter(o => o.action == kind)
     return {
-        Bleed: by('bleed'),
-        Hunt: by('hunt'),
-        Diablerize: by('diablerie'),
-        Rescue: by('rescue'),
-        'Leave Torpor': by('leave_torpor'),
-        'Card In Hand': options.filter(o => o.kind == 'play' && is(actorOf(o), minion)),
+        bleed: by('bleed'),
+        hunt: by('hunt'),
+        diablerize: by('diablerie'),
+        rescue: by('rescue'),
+        leaveTorpor: by('leave_torpor'),
+        cardInHand: options.filter(o => o.kind == 'play' && is(actorOf(o), minion)),
         // Its own card's too ( an ally's Ⓓ action : Freakish Conglomeration )
-        'Card In Play': options.filter(
+        cardInPlay: options.filter(
             o => o.kind == 'use_ability' && (is(actorOf(o), minion) || is(cardOf(o), minion)),
         ),
-        'Other Actions': actions.filter(o => !o.action || !named.includes(o.action)),
+        other: actions.filter(o => !o.action || !named.includes(o.action)),
     }
 }
 

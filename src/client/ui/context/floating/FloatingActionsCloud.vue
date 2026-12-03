@@ -33,7 +33,11 @@ import { selfCanAttemptBlock } from '@/client/state/self.ts'
 import { getBlockingDecision } from '@/shared/state/gameplay/actionState.ts'
 import { chooseEngineOption, engineCardOptions, engineOptionCards } from '@/client/engine/driver.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
-import { minionMenuOptions, narrowStaging } from '@/client/engine/interaction.ts'
+import {
+    minionMenuOptions,
+    narrowStaging,
+    type MinionMenuEntry,
+} from '@/client/engine/interaction.ts'
 import { useEngineMode } from '@/client/engine/mode.ts'
 
 const gameBus = useGameBusStore()
@@ -45,6 +49,8 @@ const { singleCard, primedMinion } = useSelection(() => gameBus.selectedCards)
 
 type FloatingActionData = {
     label: string
+    // The entry of the engine's menu this button stands for ( engine games )
+    entry?: MinionMenuEntry
     top: number
     left: number
     translate?: string
@@ -319,6 +325,7 @@ function getActingMinionActions(actingMinion: Minion): FloatingActionData[] {
         if (prey) {
             actions.push({
                 label: t('actionName.bleed'),
+                entry: 'bleed',
                 left: x - cardActionGap,
                 top: northActionsTop,
                 translate: 'translateX(-100%)',
@@ -335,6 +342,7 @@ function getActingMinionActions(actingMinion: Minion): FloatingActionData[] {
         if (actingMinion.isVampire()) {
             actions.push({
                 label: t('actionName.hunt'),
+                entry: 'hunt',
                 left: x,
                 top: northActionsTop,
                 onClick: () => {
@@ -347,6 +355,7 @@ function getActingMinionActions(actingMinion: Minion): FloatingActionData[] {
 
             actions.push({
                 label: t('actionName.diablerize'),
+                entry: 'diablerize',
                 left: eastActionsLeft,
                 top: cardTop + cardActionHeight + cardActionGap,
                 disabled: allVampiresInTorpor.length == 0,
@@ -364,6 +373,7 @@ function getActingMinionActions(actingMinion: Minion): FloatingActionData[] {
 
             actions.push({
                 label: t('floatingActions.rescue'),
+                entry: 'rescue',
                 left: westActionsRight,
                 top: cardTop + cardActionHeight + cardActionGap,
                 translate: 'translateX(-100%)',
@@ -383,6 +393,7 @@ function getActingMinionActions(actingMinion: Minion): FloatingActionData[] {
 
         actions.push({
             label: t('floatingActions.cardInHand'),
+            entry: 'cardInHand',
             left: eastActionsLeft,
             top: cardTop,
             disabled: actionsInHand.length == 0,
@@ -399,6 +410,7 @@ function getActingMinionActions(actingMinion: Minion): FloatingActionData[] {
 
         actions.push({
             label: t('floatingActions.cardInPlay'),
+            entry: 'cardInPlay',
             left: westActionsRight,
             top: cardTop,
             translate: 'translateX(-100%)',
@@ -418,6 +430,7 @@ function getActingMinionActions(actingMinion: Minion): FloatingActionData[] {
     if (actingMinion.isIn.torpor) {
         actions.push({
             label: t('floatingActions.leaveTorpor'),
+            entry: 'leaveTorpor',
             left: x,
             translate: 'translateX(-50%)',
             top: northActionsTop,
@@ -440,20 +453,21 @@ function withEngineOptions(minion: Minion, actions: FloatingActionData[]): Float
         return []
     }
     const engineActions = actions.map((action): FloatingActionData => {
-        const options = menu[action.label] ?? []
+        const options = (action.entry && menu[action.entry]) || []
         return {
             ...action,
             disabled: options.length == 0,
             onClick: () => narrowStaging(options),
         }
     })
-    const built = new Set(actions.map(action => action.label))
-    const other = Object.entries(menu)
-        .filter(([label]) => !built.has(label))
-        .flatMap(([, options]) => options)
+    const built = new Set(actions.map(action => action.entry))
+    const other = (Object.keys(menu) as MinionMenuEntry[])
+        .filter(entry => !built.has(entry))
+        .flatMap(entry => menu[entry])
     if (other.length > 0) {
+        const otherLabel = t('floatingActions.otherActions')
         engineActions.push({
-            label: other.length == 1 ? (other[0].text ?? 'Other Actions') : 'Other Actions',
+            label: other.length == 1 ? (other[0].text ?? otherLabel) : otherLabel,
             left: positionning.x,
             translate: 'translateX(-50%)',
             top: positionning.southActionsTop,

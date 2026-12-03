@@ -24,7 +24,11 @@
             "krcgInvalid": "L'API KRCG a renvoyé une réponse invalide.",
             "krcgEmpty": "L'API KRCG a renvoyé une réponse vide.",
             "krcgEmptyDeck": "L'API KRCG a renvoyé un deck vide",
-            "refresh": "Erreur lors de l'actualisation du deck"
+            "refresh": "Erreur lors de l'actualisation du deck",
+            "engineDeckSize": "Le deck est trop petit ( {crypt} cartes de crypte, {library} cartes de bibliothèque )",
+            "engineUnknownCard": "Le moteur de règles ne connaît pas la carte {card}",
+            "engineUnsupported": "Le moteur de règles ne connaît pas {count} carte de ce deck : {cards} | Le moteur de règles ne connaît pas {count} cartes de ce deck : {cards}",
+            "engineUnsupportedMore": "Le moteur de règles ne connaît pas {count} cartes de ce deck : {cards} et {more} autres"
         },
         "warnings": {
             "cryptMin": "La crypte doit contenir au moins {min} cartes ({got} trouvées)",
@@ -815,6 +819,7 @@
         "rescue": "Secourir",
         "cardInHand": "Carte en main",
         "cardInPlay": "Carte en jeu",
+        "otherActions": "Autres actions",
         "leaveTorpor": "Sortir de torpeur",
         "startReferendum": "Lancer le référendum",
         "endBlock": "Terminer le blocage",
@@ -903,6 +908,9 @@
         "connectionOtherUser": "La connexion est déjà associée à un autre utilisateur : {user}"
     },
     "validity": {
+        "engineNotYourDecision": "Ce n'est pas votre décision",
+        "engineNotYourDecisionStatus": "Ce n'est pas votre décision : {status}",
+        "engineNotPossibleNow": "Impossible pour le moment ( {window} )",
         "bloodName": {
             "blood": "sang",
             "life": "vie"

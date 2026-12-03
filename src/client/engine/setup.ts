@@ -3,11 +3,14 @@ import { useGameStateStore } from '@/client/store/gameState.ts'
 import { resetState } from '@/client/state/setup.ts'
 import { GameType } from '@/shared/types/state.ts'
 import { generateGameId } from '@/shared/state/ids.ts'
-import { gameResources, registerGameState } from '@/shared/registries.ts'
+import { gameResources, getCardTranslation, registerGameState } from '@/shared/registries.ts'
+import { englishText } from '@/shared/i18n/english.ts'
+import { type Message, msg } from '@/shared/i18n/message.ts'
 import { ORDERED_PLAYER_COLORS } from '@/shared/const/game.ts'
 import { BOT_NAME, BOT_PERM_ID } from '@/shared/const/bot.ts'
 import { InvalidDeck } from '@/shared/types/errors.ts'
 import { PlayerOid } from '@/shared/types/model.ts'
+import { KrcgId } from '@/shared/types/gateway.ts'
 import { GameSpec, SpecError } from '@/client/engine/api.ts'
 import { EngineHost, engineCatalog, EngineRefused, savedEngineSeat } from '@/client/engine/host.ts'
 import { Projection } from '@/client/engine/projection.ts'
@@ -20,17 +23,31 @@ function botOf(seat: number, selfSeat: number): number {
     return seat < selfSeat ? seat + 1 : seat
 }
 
-function deckErrorMessage(error: SpecError): string | null {
+const UNSUPPORTED_SHOWN = 8
+
+function cardNameOf(id: KrcgId): string {
+    return getCardTranslation(id)?.name || gameResources.cardbase[id]?.name || id
+}
+
+function deckErrorMessage(error: SpecError): Message | null {
     switch (error.error) {
         case 'deck_size':
-            return `The deck is too small ( ${error.crypt} crypt cards, ${error.library} library cards )`
+            return msg('deck.errors.engineDeckSize', {
+                crypt: error.crypt,
+                library: error.library,
+            })
         case 'unknown_card':
-            return `The rules engine doesn't know the card ${error.id}`
+            return msg('deck.errors.engineUnknownCard', { card: cardNameOf(error.id) })
         case 'unsupported': {
-            const names = error.cards.map(id => gameResources.cardbase[id]?.name ?? id)
-            const shown = names.slice(0, 8).join(', ')
-            const more = names.length > 8 ? ` and ${names.length - 8} more` : ''
-            return `The rules engine doesn't know ${names.length} card(s) of this deck : ${shown}${more}`
+            const names = error.cards.map(cardNameOf)
+            const cards = names.slice(0, UNSUPPORTED_SHOWN).join(', ')
+            return names.length > UNSUPPORTED_SHOWN ?
+                    msg('deck.errors.engineUnsupportedMore', {
+                        count: names.length,
+                        cards,
+                        more: names.length - UNSUPPORTED_SHOWN,
+                    })
+                :   msg('deck.errors.engineUnsupported', { count: names.length, cards })
         }
         default:
             return null
@@ -82,7 +99,7 @@ export async function setupEngineGame(): Promise<() => void> {
             refusal && 'seat' in refusal && refusal.seat == selfSeat ?
                 deckErrorMessage(refusal)
             :   null
-        throw message ? new InvalidDeck(message) : e
+        throw message ? new InvalidDeck(message, englishText(message)) : e
     }
     const names = spec.seats.map((seat, i) => {
         if (i == selfSeat) {

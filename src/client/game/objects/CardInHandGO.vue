@@ -84,7 +84,7 @@
         :y="overlays.moveToBottom.y"
         :width="MOVE_TO_BOTTOM_BUTTON_WIDTH"
         :height="MOVE_TO_BOTTOM_BUTTON_HEIGHT"
-        text="t('hand.toBottom')"
+        :text="t('hand.toBottom')"
         :textStyle="{ fontSize: '12px' }"
         :borderColor="offered.bottom ? Colors.CARD_GLOW : undefined"
         @pointerover="onPointerOver"

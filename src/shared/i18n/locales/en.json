@@ -24,7 +24,11 @@
             "krcgInvalid": "KRCG API returned an invalid response.",
             "krcgEmpty": "KRCG API returned an empty response.",
             "krcgEmptyDeck": "KRCG API returned an empty deck",
-            "refresh": "Error while refreshing the deck"
+            "refresh": "Error while refreshing the deck",
+            "engineDeckSize": "The deck is too small ( {crypt} crypt cards, {library} library cards )",
+            "engineUnknownCard": "The rules engine doesn't know the card {card}",
+            "engineUnsupported": "The rules engine doesn't know {count} card of this deck : {cards} | The rules engine doesn't know {count} cards of this deck : {cards}",
+            "engineUnsupportedMore": "The rules engine doesn't know {count} cards of this deck : {cards} and {more} more"
         },
         "warnings": {
             "cryptMin": "Crypt size must be at least {min} (got {got})",
@@ -815,6 +819,7 @@
         "rescue": "Rescue",
         "cardInHand": "Card In Hand",
         "cardInPlay": "Card In Play",
+        "otherActions": "Other Actions",
         "leaveTorpor": "Leave Torpor",
         "startReferendum": "Start Referendum",
         "endBlock": "End Block",
@@ -903,6 +908,9 @@
         "connectionOtherUser": "Connection is already set for another user : {user}"
     },
     "validity": {
+        "engineNotYourDecision": "Not your decision",
+        "engineNotYourDecisionStatus": "Not your decision : {status}",
+        "engineNotPossibleNow": "Not possible now ( {window} )",
         "bloodName": {
             "blood": "blood",
             "life": "life"

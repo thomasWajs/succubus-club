@@ -164,7 +164,9 @@ function combatOf(view: TableView, seat: number): EngineCombat | null {
 export function engineGesture(gameMutation: AnyGameMutation): Validity {
     const engine = useEngineStore()
     if (!running || !engine.pending) {
-        return Invalid(engine.status ? `Not your decision : ${engine.status}` : 'Not your decision')
+        return engine.status ?
+                Invalid('validity.engineNotYourDecisionStatus', { status: engine.status })
+            :   Invalid('validity.engineNotYourDecision')
     }
     const { pending } = engine
     const matches = matchGesture(running.projection, pending.options, gameMutation)
@@ -177,7 +179,7 @@ export function engineGesture(gameMutation: AnyGameMutation): Validity {
             chooseEngineOption(pass.index)
             return VALID
         }
-        return Invalid(`Not possible now ( ${windowName(pending.window)} )`)
+        return Invalid('validity.engineNotPossibleNow', { window: windowName(pending.window) })
     }
     if (matches.length == 1 || matches.every(option => option.text == matches[0].text)) {
         const amount = Math.abs((gameMutation.params.amount as number | undefined) ?? 1)
