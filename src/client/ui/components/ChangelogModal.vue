@@ -150,7 +150,7 @@ onMounted(() => {
 }
 
 .changelog-type {
-    width: 50px;
+    min-width: 50px;
     font-weight: bold;
     text-transform: uppercase;
     text-align: center;
