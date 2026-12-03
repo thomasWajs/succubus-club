@@ -1,16 +1,18 @@
+import { t } from '@/client/i18n/index.ts'
 import '@/client/styles/main.scss'
 
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from '@/client/SuccubusApp.vue'
-import { loadAllResources } from '@/client/resources'
-import { useCoreStore } from '@/client/store/core.ts'
+import { followCardLanguage, loadAllResources } from '@/client/resources'
+import { uiLanguage } from '@/client/i18n/uiLanguage.ts'
 import * as logging from '@/client/logging.ts'
 import { initSentryPiniaPlugin } from '@/client/logging.ts'
 import router from '@/client/ui/router.ts'
 import { useBusStore } from '@/client/store/bus.ts'
 import { isMobileDevice } from '@/client/game/display.ts'
 import { startIdleMonitoring } from '@/client/multiplayer/idle.ts'
+import { installI18n } from '@/client/i18n/index.ts'
 import { initClient } from '@/client/initClient.ts'
 import { injectDisciplineSprite } from '@/client/game/disciplineSprite.ts'
 
@@ -47,6 +49,7 @@ const pinia = createPinia()
 initSentryPiniaPlugin(pinia)
 app.use(pinia)
 app.use(router)
+installI18n(app)
 
 initClient()
 
@@ -61,15 +64,11 @@ startIdleMonitoring()
 // Load resources in the background
 // Don't bother to pull in 5Mb of resources if the user is on mobile.
 if (!isMobileDevice) {
-    loadAllResources()
-        .then(() => {
-            useCoreStore().resourcesAreReady = true
-        })
-        .catch(e => {
-            useBusStore().alertError(
-                'Failed to load game resources. The game might not function properly.',
-            )
+    // Before the loading, so a language picked meanwhile is followed too
+    followCardLanguage()
+    loadAllResources(uiLanguage.value).catch(e => {
+        useBusStore().alertError(t('alerts.loadResources'))
 
-            logging.captureException(e)
-        })
+        logging.captureException(e)
+    })
 }

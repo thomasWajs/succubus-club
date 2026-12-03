@@ -1,12 +1,12 @@
 import { Player } from '@/shared/model/Player.ts'
 import { Card } from '@/shared/model/Card.ts'
-import { COUNT_LOG_PLACEHOLDER } from '@/shared/const/game.ts'
 import { Invalid, VALID } from '@/shared/types/state.ts'
 import { MutationSyncMode, VersioningId, VersioningTarget } from '@/shared/types/multiplayer.ts'
 import { Point2D } from '@/shared/types/model.ts'
 import { freeTableCryptSlotPosition } from '@/shared/state/freeTableLayout.ts'
 import { GameState } from '@/shared/state/gameState.ts'
 import { LogGroup } from '@/shared/types/history.ts'
+import { msg } from '@/shared/i18n/message.ts'
 import { AnyGameMutation, GameMutation, GameMutationParams } from '@/shared/state/mutations/base.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 
@@ -84,9 +84,9 @@ export class FreeTableDrawCrypt extends GameMutation<FreeTableDrawCryptParams> {
 
     getValidity(gameState: GameState) {
         if (!gameState.isFreeTable || !gameState.table) {
-            return Invalid('Free-Form Table Draw Crypt is only available in Free Table mode')
+            return Invalid('validity.freeTableOnly')
         }
-        return this.params.player.crypt.isEmpty ? Invalid('Cannot draw from an empty Crypt') : VALID
+        return this.params.player.crypt.isEmpty ? Invalid('validity.emptyCrypt') : VALID
     }
 
     protected updateGameState(gameState: GameState) {
@@ -118,11 +118,11 @@ export class FreeTableDrawCrypt extends GameMutation<FreeTableDrawCryptParams> {
     }
 
     formatForLog() {
-        return `Draw ${COUNT_LOG_PLACEHOLDER} from crypt`
+        return msg('log.drawCrypt', { count: 1 })
     }
 
     formatLogDetails() {
-        return [{ label: 'crypt', value: `${this.params.player.crypt.length}` }]
+        return [{ label: msg('log.detail.crypt'), value: `${this.params.player.crypt.length}` }]
     }
 
     get logGroup(): LogGroup {

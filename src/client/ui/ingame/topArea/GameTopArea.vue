@@ -13,7 +13,7 @@
         <button
             v-if="gameState.isFreeTable"
             class="camera-trigger top-area-trigger"
-            :title="isCollapsed ? 'Show game controls' : 'Hide game controls'"
+            :title="isCollapsed ? t('gameControls.showControls') : t('gameControls.hideControls')"
             @click="isCollapsed = !isCollapsed"
         >
             {{ isCollapsed ? '▶' : '◀' }}
@@ -39,6 +39,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { t } from '@/client/i18n/index.ts'
 import { useBusStore, useGameBusStore } from '@/client/store/bus.ts'
 import { TOP_AREA_HEIGHT, TOP_AREA_WIDTH, TOP_AREA_X, WORLD_WIDTH } from '@/shared/const/game.ts'
 import { display } from '@/client/game/display.ts'

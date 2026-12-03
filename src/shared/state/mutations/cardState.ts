@@ -15,8 +15,10 @@ import { MutationSyncMode, VersioningId, VersioningTarget } from '@/shared/types
 import { AnyCardRegion, PlayerOid } from '@/shared/types/model.ts'
 import { isRevealedToViewer } from '@/shared/state/cards/cardVisibility.ts'
 import { GameState } from '@/shared/state/gameState.ts'
+import { regionMessage } from '@/shared/i18n/gameMessages.ts'
+import { msg } from '@/shared/i18n/message.ts'
 import { LogDetail, LogGroup } from '@/shared/types/history.ts'
-import { logCard, logPlayer, logRegion } from '@/shared/state/history/mutationLog.ts'
+import { logCard, logPlayer, logRegion, logRegionOf } from '@/shared/state/history/mutationLog.ts'
 import {
     AnyGameMutation,
     CardMutation,
@@ -38,7 +40,7 @@ export class BecomeMinion extends CardMutation {
 
     getValidity() {
         // Cannot apply if already a minion
-        return this.params.card.isMinion() ? Invalid('Already an ally') : VALID
+        return this.params.card.isMinion() ? Invalid('validity.alreadyAlly') : VALID
     }
 
     protected updateGameState() {
@@ -46,7 +48,7 @@ export class BecomeMinion extends CardMutation {
     }
 
     formatForLog() {
-        return `${CARD_LOG_PLACEHOLDER} becomes an ally`
+        return msg('log.becomeAlly', { card: CARD_LOG_PLACEHOLDER })
     }
 
     getCancelMutation(): AnyGameMutation {
@@ -61,7 +63,7 @@ export class BecomeVampire extends CardMutation {
 
     getValidity() {
         // Cannot apply if already a minion
-        return this.params.card.isVampire() ? Invalid('Already a vampire') : VALID
+        return this.params.card.isVampire() ? Invalid('validity.alreadyVampire') : VALID
     }
 
     protected updateGameState() {
@@ -69,7 +71,7 @@ export class BecomeVampire extends CardMutation {
     }
 
     formatForLog() {
-        return `${CARD_LOG_PLACEHOLDER} becomes a vampire`
+        return msg('log.becomeVampire', { card: CARD_LOG_PLACEHOLDER })
     }
 
     getCancelMutation(): AnyGameMutation {
@@ -91,7 +93,7 @@ export class BecomeVampireInverse extends CardMutation {
     }
 
     formatForLog() {
-        return `${CARD_LOG_PLACEHOLDER} is no longer a minion`
+        return msg('log.noLongerMinion', { card: CARD_LOG_PLACEHOLDER })
     }
 }
 
@@ -113,7 +115,7 @@ export class Reveal extends GameMutation<RevealParams> {
 
     protected getStrictValidity(_gameState: GameState): Validity {
         if (this.params.target.owner?.oid != this.author.oid) {
-            return Invalid(`Players can only reveal their own cards`)
+            return Invalid('validity.ownReveal')
         }
 
         return VALID
@@ -132,30 +134,23 @@ export class Reveal extends GameMutation<RevealParams> {
     }
 
     formatForLog() {
-        const viewerString =
-            this.params.viewer === ALL_PLAYERS ? 'All players' : logPlayer(this.params.viewer)
+        const viewer =
+            this.params.viewer === ALL_PLAYERS ?
+                msg('log.allPlayers')
+            :   logPlayer(this.params.viewer)
 
         const cardRegion =
             this.params.target instanceof CardRegion ?
                 this.params.target
             :   this.params.target.region
-        const cardRegionString = logRegion(cardRegion, this.author)
-
-        let verb, particle
-        if (isRevealedToViewer(this.params.target, this.params.viewer)) {
-            verb = 'Reveal'
-            particle = 'to'
-        } else {
-            verb = 'Conceal'
-            particle = 'from'
-        }
+        const region = logRegion(cardRegion, this.author)
+        const isReveal = isRevealedToViewer(this.params.target, this.params.viewer)
 
         if (this.params.target instanceof CardRegion) {
-            return `${verb} ${cardRegionString} ${particle} ${viewerString}`
-        } else {
-            const cardString = this.params.viewer === ALL_PLAYERS ? CARD_LOG_PLACEHOLDER : '1 card'
-            return `${verb} ${cardString} of ${cardRegionString} ${particle} ${viewerString}`
+            return msg(isReveal ? 'log.revealRegion' : 'log.concealRegion', { region, viewer })
         }
+        const card = this.params.viewer === ALL_PLAYERS ? CARD_LOG_PLACEHOLDER : msg('log.oneCard')
+        return msg(isReveal ? 'log.revealCard' : 'log.concealCard', { card, region, viewer })
     }
 
     get card() {
@@ -186,12 +181,14 @@ export class SetFlip extends ChangeCardBoolMutation {
         // Can flip only in ready and torpor
         return this.params.card.isIn.controlled ?
                 VALID
-            :   Invalid(`Cannot flip in ${this.params.card.region.name}`)
+            :   Invalid('validity.cannotFlipIn', {
+                    region: regionMessage(this.params.card.region.name),
+                })
     }
 
     protected getStrictValidity(_gameState: GameState): Validity {
         if (this.params.card.controllerOid != this.author.oid) {
-            return Invalid(`Players can only flip cards they control`)
+            return Invalid('validity.ownFlip')
         }
 
         return VALID
@@ -203,7 +200,7 @@ export class SetFlip extends ChangeCardBoolMutation {
     }
 
     formatForLog() {
-        return `Flip ${CARD_LOG_PLACEHOLDER}`
+        return msg('log.flip', { card: CARD_LOG_PLACEHOLDER })
     }
 
     getCancelMutation(): AnyGameMutation {
@@ -230,7 +227,9 @@ export class SetLock extends ChangeCardBoolMutation {
         // Can lock/unlock only in controlled
         return this.params.card.isIn.play ?
                 VALID
-            :   Invalid(`Cannot lock/unlock in ${this.params.card.region.name}`)
+            :   Invalid('validity.cannotLockIn', {
+                    region: regionMessage(this.params.card.region.name),
+                })
     }
 
     protected updateGameState() {
@@ -239,7 +238,9 @@ export class SetLock extends ChangeCardBoolMutation {
     }
 
     formatForLog() {
-        return `${this.params.card.isLocked ? 'Lock' : 'Unlock'} ${CARD_LOG_PLACEHOLDER}`
+        return msg(this.params.card.isLocked ? 'log.lock' : 'log.unlock', {
+            card: CARD_LOG_PLACEHOLDER,
+        })
     }
 
     // Locked then unlocked by mistake : a single muted line
@@ -284,7 +285,9 @@ export class TakeControl extends GameMutation<TakeControlParams> {
     getValidity() {
         return this.params.card.isIn.controlled ?
                 VALID
-            :   Invalid(`Cannot take control of a card in ${this.params.card.region.name}`)
+            :   Invalid('validity.cannotTakeControlIn', {
+                    region: regionMessage(this.params.card.region.name),
+                })
     }
 
     protected updateGameState(gameState: GameState) {
@@ -298,8 +301,11 @@ export class TakeControl extends GameMutation<TakeControlParams> {
 
     formatForLog() {
         return this.params.controller ?
-                `${logPlayer(this.params.controller)} takes control of ${CARD_LOG_PLACEHOLDER}`
-            :   `Control of ${CARD_LOG_PLACEHOLDER} reverts to its owner`
+                msg('log.takeControl', {
+                    player: logPlayer(this.params.controller),
+                    card: CARD_LOG_PLACEHOLDER,
+                })
+            :   msg('log.controlReverts', { card: CARD_LOG_PLACEHOLDER })
     }
 
     getCancelMutation(): AnyGameMutation {
@@ -334,7 +340,9 @@ export class TakeRegionControl extends GameMutation<TakeRegionControlParams> {
     getValidity() {
         return this.params.cardRegion.owner ?
                 VALID
-            :   Invalid(`Cannot give control of ${this.params.cardRegion.name}`)
+            :   Invalid('validity.cannotGiveControl', {
+                    region: regionMessage(this.params.cardRegion.name),
+                })
     }
 
     protected getStrictValidity(_gameState: GameState): Validity {
@@ -343,7 +351,7 @@ export class TakeRegionControl extends GameMutation<TakeRegionControlParams> {
         // The player holding the control may only hand it back
         const isHandingBack = !controller && cardRegion.delegate?.oid == this.author.oid
         if (!isOwner && !isHandingBack) {
-            return Invalid(`Players can only give control of their own stacks`)
+            return Invalid('validity.ownStackControl')
         }
 
         return VALID
@@ -363,8 +371,12 @@ export class TakeRegionControl extends GameMutation<TakeRegionControlParams> {
         const { cardRegion, controller } = this.params
         const owner = cardRegion.owner
         return controller && controller.oid != owner?.oid ?
-                `${logPlayer(owner)} gives control of ${cardRegion.name} to ${logPlayer(controller)}`
-            :   `Control of ${logPlayer(owner)}'s ${cardRegion.name} ends`
+                msg('log.giveRegionControl', {
+                    owner: logPlayer(owner),
+                    region: regionMessage(cardRegion.name),
+                    player: logPlayer(controller),
+                })
+            :   msg('log.regionControlEnds', { region: logRegionOf(cardRegion) })
     }
 
     getCancelMutation(): AnyGameMutation {
@@ -423,7 +435,7 @@ export class UnlockAll extends PlayerMutation {
     }
 
     formatForLog() {
-        return `Unlock all`
+        return msg('log.unlockAll')
     }
 
     // The unlocked cards
@@ -450,7 +462,7 @@ export class UnlockAllInverse extends GameMutation<UnlockAllInverseParams> {
     }
 
     formatForLog() {
-        return `Lock the unlocked cards`
+        return msg('log.lockUnlocked')
     }
 
     // The cards locked again

@@ -4,8 +4,8 @@
         class="puppeteer-modal"
     >
         <div class="modal-content">
-            <h2>Puppeteer Game Setup</h2>
-            <p class="subtitle">You will manage each player in turn.</p>
+            <h2>{{ t('puppeteerModal.title') }}</h2>
+            <p class="subtitle">{{ t('puppeteerModal.subtitle') }}</p>
 
             <div class="players-list">
                 <div
@@ -13,18 +13,20 @@
                     :key="index"
                     class="player-row"
                 >
-                    <span class="player-label">Player {{ index + 1 }}</span>
+                    <span class="player-label">{{
+                        t('puppeteerModal.player', { number: index + 1 })
+                    }}</span>
                     <select
                         :value="String(player.deckId ?? '')"
                         class="deck-select"
                         @change="onDeckChange(index, $event)"
                     >
-                        <option value="__import__">+ Import a deck</option>
+                        <option value="__import__">{{ t('puppeteerModal.importDeck') }}</option>
                         <option
                             value=""
                             disabled
                         >
-                            — Select a deck —
+                            {{ t('puppeteerModal.selectDeck') }}
                         </option>
                         <option
                             v-for="deck in availableDecks"
@@ -37,7 +39,7 @@
                     <button
                         v-if="puppetConfigs.length > 2"
                         class="remove-btn"
-                        title="Remove player"
+                        :title="t('puppeteerModal.removePlayer')"
                         @click="removePlayer(index)"
                     >
                         ×
@@ -54,14 +56,14 @@
                     class="cancel-button"
                     @click="cancel"
                 >
-                    Cancel
+                    {{ t('common.cancel') }}
                 </button>
                 <button
                     class="start-button"
                     :disabled="!canStart"
                     @click="start"
                 >
-                    Start
+                    {{ t('puppeteerModal.start') }}
                 </button>
             </div>
         </div>
@@ -73,6 +75,7 @@ import { computed, ref, watch } from 'vue'
 import { db, DbDeck } from '@/client/gateway/db.ts'
 import { useBusStore } from '@/client/store/bus.ts'
 import { Puppet } from '@/client/types.ts'
+import { t } from '@/client/i18n/index.ts'
 
 const IMPORT_SENTINEL = '__import__'
 const DEFAULT_PLAYER_COUNT = 5

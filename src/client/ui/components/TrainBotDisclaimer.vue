@@ -4,13 +4,18 @@
         class="train-bot-disclaimer-modal"
     >
         <div class="modal-content">
-            <h2>Training Bot Disclaimer</h2>
-            <p>The training bot is currently in development and not ready for full use yet.</p>
-            <p>
-                Please note that <strong>combat mechanics are not handled</strong> and other logic
-                are incomplete or missing.
-            </p>
-            <p>Use this training mode to practice basic game mechanics and deck building only.</p>
+            <h2>{{ t('trainBotDisclaimer.title') }}</h2>
+            <p>{{ t('trainBotDisclaimer.inDevelopment') }}</p>
+            <I18nT
+                keypath="trainBotDisclaimer.limits"
+                scope="global"
+                tag="p"
+            >
+                <template #combat>
+                    <strong>{{ t('trainBotDisclaimer.combat') }}</strong>
+                </template>
+            </I18nT>
+            <p>{{ t('trainBotDisclaimer.purpose') }}</p>
 
             <div class="modal-footer">
                 <label class="dont-show-again">
@@ -18,14 +23,14 @@
                         v-model="dontShowAgain"
                         type="checkbox"
                     />
-                    Don't show again
+                    {{ t('trainBotDisclaimer.dontShowAgain') }}
                 </label>
 
                 <button
                     class="understood-button"
                     @click="closeModal"
                 >
-                    Understood
+                    {{ t('trainBotDisclaimer.understood') }}
                 </button>
             </div>
         </div>
@@ -34,6 +39,8 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { I18nT } from 'vue-i18n'
+import { t } from '@/client/i18n/index.ts'
 
 const dialogRef = ref<HTMLDialogElement | null>(null)
 const dontShowAgain = ref(false)

@@ -7,14 +7,14 @@
             >
                 {{ gameState.theEdgeController?.name }}
             </span>
-            controls The Edge
+            {{ t('theEdgeHint.controls') }}
             <span class="theEdgeDisc">
                 <img
                     src="/assets/theEdgeEmblem.webp"
                     class="theEdgeImage"
                 />
             </span>
-            and can gain 1 pool from the blood bank
+            {{ t('theEdgeHint.canGain') }}
         </div>
     </CentralPanel>
 </template>
@@ -22,6 +22,7 @@
 <script setup lang="ts">
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
+import { t } from '@/client/i18n/index.ts'
 import { playerTagStyle } from '@/client/colors.ts'
 
 const gameState = useGameStateStore()

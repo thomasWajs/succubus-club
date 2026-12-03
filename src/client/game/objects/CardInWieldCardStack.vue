@@ -68,7 +68,7 @@
             :y="buttons.moveToLibraryY"
             :width="buttons.width"
             :height="BUTTON_HEIGHT"
-            text="To Library (Top)"
+            :text="t('wieldStack.toLibraryTop')"
             :textStyle="{ fontSize: '12px' }"
             @pointerover="onPointerOver"
             @pointerout="onPointerOut"
@@ -83,7 +83,7 @@
             :y="buttons.moveToHandY"
             :width="buttons.width"
             :height="BUTTON_HEIGHT"
-            text="To Hand"
+            :text="t('wieldStack.toHand')"
             :textStyle="{ fontSize: '12px' }"
             @pointerover="onPointerOver"
             @pointerout="onPointerOut"
@@ -98,7 +98,7 @@
             :y="buttons.moveIntoPlayY"
             :width="buttons.width"
             :height="BUTTON_HEIGHT"
-            text="To Play"
+            :text="t('wieldStack.toPlay')"
             :textStyle="{ fontSize: '12px' }"
             @pointerover="onPointerOver"
             @pointerout="onPointerOut"
@@ -113,7 +113,7 @@
             :y="buttons.moveToRemovedY"
             :width="buttons.width"
             :height="BUTTON_HEIGHT"
-            text="To Removed"
+            :text="t('wieldStack.toRemoved')"
             :textStyle="{ fontSize: '12px' }"
             @pointerover="onPointerOver"
             @pointerout="onPointerOut"
@@ -139,7 +139,7 @@
             :y="buttons.moveToAshHeapY"
             :width="buttons.width"
             :height="BUTTON_HEIGHT"
-            text="To Ash Heap"
+            :text="t('wieldStack.toAshHeap')"
             :textStyle="{ fontSize: '12px' }"
             @pointerover="onPointerOver"
             @pointerout="onPointerOut"
@@ -149,6 +149,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '@/client/i18n/index.ts'
 import { computed, onBeforeUnmount, onMounted, ref, toRef } from 'vue'
 import Phaser, { GameObjects } from 'phaser'
 import { FxGlow, Image, Rectangle, refObj } from 'phavuer'

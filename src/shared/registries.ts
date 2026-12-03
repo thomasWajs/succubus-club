@@ -1,5 +1,11 @@
 import { DeckList, KrcgId } from '@/shared/types/gateway.ts'
-import { CardResource, deckName, SetAndPrecons, setName } from '@/shared/types/resources.ts'
+import {
+    CardResource,
+    CardTranslation,
+    deckName,
+    SetAndPrecons,
+    setName,
+} from '@/shared/types/resources.ts'
 import { GameId } from '@/shared/types/model.ts'
 import { GameState } from '@/shared/state/gameState.ts'
 
@@ -46,6 +52,26 @@ export function setGameResources<K extends keyof typeof gameResources>(
     resources: (typeof gameResources)[K],
 ) {
     gameResources[destination] = resources
+}
+
+/**
+ * Card translations
+ *
+ * Only the client shows cards in a language other than English : it registers where to find them.
+ * Anywhere else (the server) no card is translated.
+ */
+
+export type CardTranslator = (krcgId: KrcgId) => CardTranslation | undefined
+
+let cardTranslator: CardTranslator = () => undefined
+
+export function registerCardTranslator(newTranslator: CardTranslator) {
+    cardTranslator = newTranslator
+}
+
+/** The translation of a card in the language of the reader, when there is one */
+export function getCardTranslation(krcgId: KrcgId): CardTranslation | undefined {
+    return cardTranslator(krcgId)
 }
 
 /**

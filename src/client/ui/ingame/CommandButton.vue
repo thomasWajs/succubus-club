@@ -5,7 +5,11 @@
         @click="command.trigger()"
     >
         <slot />
-        <kbd v-if="command.repr">{{ command.repr }}</kbd>
+        <kbd
+            v-if="command.repr"
+            :class="{ 'after-label': $slots.default }"
+            >{{ command.repr }}</kbd
+        >
     </button>
 </template>
 
@@ -17,4 +21,9 @@ defineProps<{
 }>()
 </script>
 
-<style lang="scss" scoped></style>
+<style lang="scss" scoped>
+// Some buttons only show their key : nothing to space it from
+.after-label {
+    margin-left: 0.35em;
+}
+</style>

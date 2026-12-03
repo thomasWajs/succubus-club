@@ -26,6 +26,7 @@ import { useGameBusStore } from '@/client/store/bus.ts'
 import { useSelection } from '@/client/game/composables/useSelection.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import { CardBaseAttribute } from '@/shared/types/state.ts'
+import { t } from '@/client/i18n/index.ts'
 import PropertyStepper from '@/client/ui/components/PropertyStepper.vue'
 
 const gameBus = useGameBusStore()
@@ -48,22 +49,22 @@ const rows = computed<AttributeRow[]>(() => {
     if (card.isMinion()) {
         list.push({
             attribute: CardBaseAttribute.Bleed,
-            label: 'Bleed',
+            label: t('attributes.bleed'),
             value: card.minionAttrs.bleed,
         })
         list.push({
             attribute: CardBaseAttribute.Stealth,
-            label: 'Stealth',
+            label: t('attributes.stealth'),
             value: card.minionAttrs.stealth,
         })
         list.push({
             attribute: CardBaseAttribute.Intercept,
-            label: 'Intercept',
+            label: t('attributes.intercept'),
             value: card.minionAttrs.intercept,
         })
         list.push({
             attribute: CardBaseAttribute.Strength,
-            label: 'Strength',
+            label: t('attributes.strength'),
             value: card.minionAttrs.strength,
         })
     }
@@ -71,17 +72,17 @@ const rows = computed<AttributeRow[]>(() => {
     if (card.isVampire()) {
         list.push({
             attribute: CardBaseAttribute.Hunt,
-            label: 'Hunt',
+            label: t('attributes.hunt'),
             value: card.vampireAttrs.hunt,
         })
         list.push({
             attribute: CardBaseAttribute.Vote,
-            label: 'Votes',
+            label: t('attributes.votes'),
             value: card.vampireAttrs.vote,
         })
         list.push({
             attribute: CardBaseAttribute.Ballot,
-            label: 'Ballots',
+            label: t('attributes.ballots'),
             value: card.vampireAttrs.ballot,
         })
     }

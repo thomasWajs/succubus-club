@@ -45,7 +45,7 @@ def compute_git_blob_sha(file_path):
     return hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
 
 
-def download_vdb_resource_files():
+def download_vdb_resource_files(files_to_download=FILES_TO_DOWNLOAD):
     """Main function to download all required VDB resource files."""
 
     print("Starting VDB resource download...")
@@ -53,9 +53,9 @@ def download_vdb_resource_files():
     print("-" * 50)
 
     successful_downloads = 0
-    total_files = len(FILES_TO_DOWNLOAD)
+    total_files = len(files_to_download)
 
-    for file_info in FILES_TO_DOWNLOAD:
+    for file_info in files_to_download:
         source_path = file_info["source"]
         target_filename = file_info["target"]
 
@@ -137,21 +137,28 @@ def download_vdb_discipline_images():
         return 0
 
 
-def download_vdb_missing_images():
-    """Download all card images from VDB that are missing or outdated locally."""
+def download_vdb_missing_images(
+    local_image_dir=LOCAL_CARD_IMAGE_DIR,
+    download_url=DOWNLOAD_CARDS_IMAGE_URL,
+    api_url=CARDS_IMAGE_API_URL,
+):
+    """Download all card images from VDB that are missing or outdated locally.
+
+    English by default ; a language gives its own folders ( see CARD_LANGUAGES ).
+    """
     print("Checking for missing card images...")
-    print(f"Local directory: {os.path.abspath(LOCAL_CARD_IMAGE_DIR)}")
-    print(f"Remote source: {DOWNLOAD_CARDS_IMAGE_URL}")
+    print(f"Local directory: {os.path.abspath(local_image_dir)}")
+    print(f"Remote source: {download_url}")
     print("-" * 50)
 
     # Create local directory if it doesn't exist
-    os.makedirs(LOCAL_CARD_IMAGE_DIR, exist_ok=True)
+    os.makedirs(local_image_dir, exist_ok=True)
 
     try:
         # Get list of remote files using GitHub API (tree of the card image directory only)
         print(f"Fetching remote file list from GitHub Git Trees API...")
 
-        response = requests.get(CARDS_IMAGE_API_URL)
+        response = requests.get(api_url)
         response.raise_for_status()
 
         tree_data = response.json()
@@ -182,7 +189,7 @@ def download_vdb_missing_images():
     # Get list of local image files
     try:
         local_files = {
-            f for f in os.listdir(LOCAL_CARD_IMAGE_DIR)
+            f for f in os.listdir(local_image_dir)
             if f.endswith(CARD_IMAGE_EXTENSION)
         }
 
@@ -202,7 +209,7 @@ def download_vdb_missing_images():
 
     outdated_files = [
         filename for filename in existing_files
-        if compute_git_blob_sha(os.path.join(LOCAL_CARD_IMAGE_DIR, filename)) != remote_files[filename]
+        if compute_git_blob_sha(os.path.join(local_image_dir, filename)) != remote_files[filename]
     ]
 
     # Find orphaned files (in local but not in remote)
@@ -223,8 +230,8 @@ def download_vdb_missing_images():
         print("-" * 50)
 
         for filename in sorted(files_to_download):
-            remote_url = f"{DOWNLOAD_CARDS_IMAGE_URL}/{filename}"
-            local_path = os.path.join(LOCAL_CARD_IMAGE_DIR, filename)
+            remote_url = f"{download_url}/{filename}"
+            local_path = os.path.join(local_image_dir, filename)
 
             if download_one_file(remote_url, local_path):
                 successful_downloads += 1

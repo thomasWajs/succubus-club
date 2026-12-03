@@ -50,10 +50,12 @@
 
     <Text
         ref="regionName"
-        :text="cardRegion.name"
+        :text="term('region', cardRegion.name)"
         :style="{
             color: regionNameColor(color),
             fontSize: 12,
+            align: 'right',
+            wordWrap: { width: width - 6 },
         }"
         :origin="1"
         :x="x + width - 3"
@@ -103,11 +105,13 @@
             top: `${drawHoverAttrs.y + 40}px`,
         }"
     >
-        Draw {{ draw }}
+        {{ draw ? t(draw === 'crypt' ? 'commands.drawCrypt' : 'commands.drawLibrary') : '' }}
     </div>
 </template>
 
 <script setup lang="ts">
+import { t } from '@/client/i18n/index.ts'
+import { term } from '@/client/i18n/terms.ts'
 import { computed, ref } from 'vue'
 import Phaser, { GameObjects } from 'phaser'
 import { FxGlow, Image, Rectangle, refObj, Text } from 'phavuer'

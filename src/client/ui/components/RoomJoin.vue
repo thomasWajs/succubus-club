@@ -1,15 +1,22 @@
 <template>
     <div class="room-join">
         <h2 class="room-join-title">
-            <template v-if="displayName">
-                Room <span class="room-join-name">{{ displayName }}</span>
-            </template>
-            <template v-else>Joining a room</template>
+            <I18nT
+                v-if="displayName"
+                keypath="roomJoin.room"
+                scope="global"
+                tag="span"
+            >
+                <template #name>
+                    <span class="room-join-name">{{ displayName }}</span>
+                </template>
+            </I18nT>
+            <template v-else>{{ t('roomJoin.joiningARoom') }}</template>
         </h2>
 
         <LoadingIndicator
             v-if="step === 'connecting' || step === 'joining'"
-            :label="step === 'connecting' ? 'Connecting' : 'Joining'"
+            :label="t(step === 'connecting' ? 'roomJoin.connecting' : 'roomJoin.joining')"
         />
 
         <form
@@ -21,11 +28,11 @@
                 v-if="needsName"
                 class="input-group"
             >
-                <span class="input-label">Choose your player name</span>
+                <span class="input-label">{{ t('roomJoin.choosePlayerName') }}</span>
                 <input
                     v-model="playerName"
                     class="input-field"
-                    placeholder="Enter your name..."
+                    :placeholder="t('roomJoin.enterName')"
                 />
             </label>
 
@@ -33,20 +40,20 @@
                 v-if="needsPassword"
                 class="input-group"
             >
-                <span class="input-label">This room is password protected</span>
+                <span class="input-label">{{ t('roomJoin.passwordProtected') }}</span>
                 <input
                     v-model="password"
                     type="text"
                     class="input-field"
                     :class="{ 'password-error-input': passwordError }"
-                    placeholder="Enter password..."
+                    :placeholder="t('roomJoin.enterPassword')"
                     @input="passwordError = false"
                 />
                 <span
                     v-if="passwordError"
                     class="room-join-error"
                 >
-                    Incorrect password
+                    {{ t('roomJoin.incorrectPassword') }}
                 </span>
             </label>
 
@@ -55,7 +62,7 @@
                 class="room-join-btn"
                 :disabled="!canSubmit"
             >
-                Join Room
+                {{ t('roomJoin.joinRoom') }}
             </button>
         </form>
 
@@ -64,12 +71,10 @@
             class="room-join-message"
         >
             <template v-if="step === 'notFound'">
-                <p>This room doesn't exist anymore. Rooms close when everyone has left them.</p>
-                <p v-if="!isRoomIdRef">
-                    Create it again under the same name, and this link will lead to it.
-                </p>
+                <p>{{ t('roomJoin.notFound') }}</p>
+                <p v-if="!isRoomIdRef">{{ t('roomJoin.createAgain') }}</p>
             </template>
-            <p v-else>{{ errorMessage }}</p>
+            <p v-else-if="error">{{ translate(error) }}</p>
 
             <div class="room-join-actions">
                 <button
@@ -77,13 +82,13 @@
                     class="room-join-btn"
                     @click="onCreateRoom"
                 >
-                    Create room "{{ createName }}"
+                    {{ t('roomJoin.createRoom', { name: createName }) }}
                 </button>
                 <button
                     class="room-join-secondary-btn"
                     @click="onGoToLobby"
                 >
-                    Go to the Lobby
+                    {{ t('roomJoin.goToLobby') }}
                 </button>
             </div>
         </div>
@@ -103,6 +108,9 @@ import { GameRoom } from '@/shared/types/multiplayer.ts'
 import { ROUTES } from '@/client/ui/router.ts'
 import LoadingIndicator from '@/client/ui/components/LoadingIndicator.vue'
 import * as logging from '@/client/logging.ts'
+import { I18nT } from 'vue-i18n'
+import { t, translate } from '@/client/i18n/index.ts'
+import { type Message, msg } from '@/shared/i18n/message.ts'
 
 type JoinStep = 'connecting' | 'form' | 'joining' | 'notFound' | 'error'
 
@@ -121,7 +129,7 @@ const router = useRouter()
 
 const step = ref<JoinStep>('connecting')
 const gameRoom = ref<GameRoom | null>(null)
-const errorMessage = ref('')
+const error = ref<Message | null>(null)
 
 const isRoomIdRef = /^room-[\w-]{21}$/.test(roomRef)
 const displayName = computed(() => gameRoom.value?.name ?? (isRoomIdRef ? '' : roomRef))
@@ -146,7 +154,7 @@ onMounted(start)
 
 async function start() {
     if (!(await joinLobby())) {
-        fail('Could not connect to the lobby. Please try again later.')
+        fail(msg('roomJoin.errors.lobby'))
         return
     }
 
@@ -155,7 +163,7 @@ async function start() {
         found = await findGameRoom(roomRef)
     } catch (error) {
         logging.captureException(error)
-        fail('Could not load the rooms. Please try again later.')
+        fail(msg('roomJoin.errors.rooms'))
         return
     }
     if (!found) {
@@ -171,7 +179,7 @@ async function start() {
     }
 
     if (found.isSavedGame && !found.competingPlayers.includes(multiplayer.selfUser.permId)) {
-        fail('Only players from the saved game can join this room.')
+        fail(msg('roomJoin.errors.savedGame'))
         return
     }
 
@@ -232,7 +240,7 @@ async function enter(key?: Key) {
     stop()
 
     if (multiplayer.currentGameRoomId !== room.id) {
-        fail('Could not join the room. Please try again.')
+        fail(msg('roomJoin.errors.join'))
         return
     }
     if (!hasEmitted) {
@@ -240,8 +248,8 @@ async function enter(key?: Key) {
     }
 }
 
-function fail(message: string) {
-    errorMessage.value = message
+function fail(message: Message) {
+    error.value = message
     step.value = 'error'
 }
 

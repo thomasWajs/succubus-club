@@ -4,15 +4,15 @@
         class="idle-modal"
     >
         <div class="modal-content">
-            <h2>Still there, Kindred?</h2>
-            <p>You've been idle for a while.</p>
-            <p>You have been automatically disconnected from the game to save resources.</p>
+            <h2>{{ t('idleModal.title') }}</h2>
+            <p>{{ t('idleModal.idle') }}</p>
+            <p>{{ t('idleModal.disconnected') }}</p>
             <div class="modal-buttons">
                 <button
                     class="close-button"
                     @click="closeModal"
                 >
-                    Continue Playing
+                    {{ t('idleModal.continue') }}
                 </button>
             </div>
         </div>
@@ -23,6 +23,7 @@
 import { onMounted, ref } from 'vue'
 import { useBusStore } from '@/client/store/bus.ts'
 import { checkServerVersion } from '@/client/versionCheck.ts'
+import { t } from '@/client/i18n/index.ts'
 
 const busStore = useBusStore()
 const dialogRef = ref<HTMLDialogElement | null>(null)

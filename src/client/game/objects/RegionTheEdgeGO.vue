@@ -44,10 +44,10 @@
 
         <Text
             ref="regionName"
-            text="The Edge"
+            :text="t('theEdge.label')"
             :style="{
                 color: regionNameColor(color),
-                fontSize: 12,
+                fontSize: fittedFontSize(t('theEdge.label'), 12, 9),
             }"
             :origin="1"
             :x="x + width - 3"
@@ -57,6 +57,8 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '@/client/i18n/index.ts'
+import { fittedFontSize } from '@/client/i18n/fit.ts'
 import { computed } from 'vue'
 import Phaser, { GameObjects } from 'phaser'
 import { Circle, FxGlow, Image, Rectangle, Text } from 'phavuer'

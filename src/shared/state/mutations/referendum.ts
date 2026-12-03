@@ -1,9 +1,14 @@
 import { Player } from '@/shared/model/Player.ts'
 import { Card } from '@/shared/model/Card.ts'
-import { AMOUNT_LOG_PLACEHOLDER, CARD_LOG_PLACEHOLDER } from '@/shared/const/game.ts'
+import { CARD_LOG_PLACEHOLDER } from '@/shared/const/game.ts'
+import { type Message, msg } from '@/shared/i18n/message.ts'
+import { signedAmount } from '@/shared/state/history/logEntries.ts'
+import { logActionName } from '@/shared/state/history/mutationLog.ts'
 import {
+    ActionState,
     Invalid,
     ReferendumState,
+    TargetDeclaration,
     VALID,
     Validity,
     VoteCount,
@@ -21,10 +26,19 @@ import {
     isBallotVampire,
     tallyVotes,
 } from '@/shared/state/gameplay/referendumState.ts'
-import * as actions from '@/shared/state/gameplay/minionActions.ts'
 import { GameState } from '@/shared/state/gameState.ts'
 import { LogGroup } from '@/shared/types/history.ts'
-import { EmptyParams, GameMutation, GameMutationParams } from '@/shared/state/mutations/base.ts'
+import {
+    AnyGameMutation,
+    EmptyParams,
+    GameMutation,
+    GameMutationParams,
+} from '@/shared/state/mutations/base.ts'
+import { gameMutations } from '@/shared/state/gameMutations.ts'
+
+function sideMessage(side: VoteSide): Message {
+    return msg(side == VoteSide.InFavour ? 'log.side.inFavour' : 'log.side.against')
+}
 
 /**
  * Referendum
@@ -33,20 +47,19 @@ import { EmptyParams, GameMutation, GameMutationParams } from '@/shared/state/mu
  * decides anything by itself. Every change goes through one of these mutations
  * so that all clients see the same tally.
  *
- * None of them takes part in the cancel stack ( isIgnoredForCancel ) : a wrong
- * vote is fixed by voting again, and the referendum is transient enough that
- * having it block the cancel of a real game action would be a nuisance.
+ * The calling, the votes and the closing can be undone, in the reverse order : the
+ * closing brings the referendum back as it was, so the votes can be undone after it.
+ * The last call does not take part in the cancel stack ( isIgnoredForCancel ) : it
+ * is a countdown, not a decision.
  */
 
 abstract class ReferendumMutation<
     ParamsType extends GameMutationParams,
 > extends GameMutation<ParamsType> {
-    _isUserCancellable = false
-    isIgnoredForCancel = true
     readonly syncMode = MutationSyncMode.Merge
 
     protected getValidity(gameState: GameState) {
-        return gameState.referendum ? VALID : Invalid('Must be applied during a referendum')
+        return gameState.referendum ? VALID : Invalid('validity.duringReferendum')
     }
 
     // Guarded accessor, so subclasses don't repeat the null check
@@ -75,7 +88,7 @@ export class CallReferendum extends ReferendumMutation<CallReferendumParams> {
     }
 
     protected getValidity(gameState: GameState) {
-        return gameState.referendum ? Invalid('A referendum is already in progress') : VALID
+        return gameState.referendum ? Invalid('validity.referendumInProgress') : VALID
     }
 
     protected updateGameState(gameState: GameState) {
@@ -84,8 +97,23 @@ export class CallReferendum extends ReferendumMutation<CallReferendumParams> {
 
     formatForLog() {
         return this.params.card ?
-                `Call a referendum from ${CARD_LOG_PLACEHOLDER}`
-            :   `Call a referendum`
+                msg('log.referendumCallFrom', { card: CARD_LOG_PLACEHOLDER })
+            :   msg('log.referendumCall')
+    }
+
+    getCancelMutation(): AnyGameMutation {
+        return gameMutations.REFERENDUM_callInverse.createCancelMutation(this, {})
+    }
+}
+
+// This is only for cancel : the action is left in progress, which closing would not do
+export class CallReferendumInverse extends ReferendumMutation<EmptyParams> {
+    protected updateGameState(gameState: GameState) {
+        gameState.referendum = null
+    }
+
+    formatForLog() {
+        return msg('log.referendumWithdraw')
     }
 }
 
@@ -94,14 +122,24 @@ export class CallReferendum extends ReferendumMutation<CallReferendumParams> {
  */
 
 export class CloseReferendum extends ReferendumMutation<EmptyParams> {
-    declare public previousState: { tally: VoteCount; actionName: string | null }
+    // The referendum, the action and its target arrows are kept to bring them back on cancel
+    declare public previousState: {
+        tally: VoteCount
+        actionName: Message | string | null
+        referendum: ReferendumState
+        action: ActionState | null
+        targetDeclarations: TargetDeclaration[]
+    }
 
     protected updateGameState(gameState: GameState) {
         // Store for use in formatForLog()
         this.previousState.tally =
             gameState.referendum ? tallyVotes(gameState.referendum) : createVoteCount()
         this.previousState.actionName =
-            gameState.action ? actions.getName(gameState.action.minionAction) : null
+            gameState.action ? logActionName(gameState.action.minionAction) : null
+        this.previousState.referendum = this.getReferendum(gameState)
+        this.previousState.action = gameState.action
+        this.previousState.targetDeclarations = gameState.targetDeclarations
 
         gameState.referendum = null
 
@@ -111,17 +149,63 @@ export class CloseReferendum extends ReferendumMutation<EmptyParams> {
     }
 
     formatForLog() {
-        const ending =
-            this.previousState.actionName ? ` and end ${this.previousState.actionName}` : ''
-        return `Close the referendum${ending}`
+        const action = this.previousState.actionName
+        return action ? msg('log.referendumCloseEnd', { action }) : msg('log.referendumClose')
     }
 
     formatLogDetails() {
         const tally = this.previousState.tally
         return [
-            { label: 'for', value: `${tally[VoteSide.InFavour]}` },
-            { label: 'against', value: `${tally[VoteSide.Against]}` },
+            { label: msg('log.detail.for'), value: `${tally[VoteSide.InFavour]}` },
+            { label: msg('log.detail.against'), value: `${tally[VoteSide.Against]}` },
         ]
+    }
+
+    getCancelMutation(): AnyGameMutation {
+        return gameMutations.REFERENDUM_closeInverse.createCancelMutation(this, {
+            referendum: this.previousState.referendum,
+            action: this.previousState.action,
+            targetDeclarations: this.previousState.targetDeclarations,
+        })
+    }
+}
+
+// This is only for cancel : the referendum comes back as it was, and so does the action it
+// ended. The last call starts over : an expired one would show the outcome right away.
+interface CloseReferendumInverseParams extends GameMutationParams {
+    referendum: ReferendumState
+    action: ActionState | null
+    targetDeclarations: TargetDeclaration[]
+}
+
+export class CloseReferendumInverse extends ReferendumMutation<CloseReferendumInverseParams> {
+    protected getValidity(gameState: GameState) {
+        if (gameState.referendum) {
+            return Invalid('validity.referendumInProgress')
+        }
+        if (this.params.action && gameState.action) {
+            return Invalid('validity.actionInProgress')
+        }
+        return VALID
+    }
+
+    protected updateGameState(gameState: GameState) {
+        const { referendum, action } = this.params
+        gameState.referendum = {
+            ...referendum,
+            votes: { ...referendum.votes },
+            ballots: { ...referendum.ballots },
+            playerVotes: { ...referendum.playerVotes },
+            lastCallStartTime: null,
+        }
+        if (action) {
+            gameState.action = { ...action, blockingDecisions: [...action.blockingDecisions] }
+        }
+        gameState.targetDeclarations = [...this.params.targetDeclarations]
+    }
+
+    formatForLog() {
+        return msg('log.referendumReopen')
     }
 }
 
@@ -146,7 +230,7 @@ abstract class VampireVoteMutation<
     protected getStrictValidity(): Validity {
         return this.params.vampire.controllerOid == this.author.oid ?
                 VALID
-            :   Invalid(`Players can only vote with their own vampires`)
+            :   Invalid('validity.ownVampireVote')
     }
 
     // A priscus casts into the subreferendum ( ballots ), everyone else into the
@@ -178,10 +262,13 @@ interface CastVoteParams extends VampireVoteParams {
 }
 
 export class CastReferendumVote extends VampireVoteMutation<CastVoteParams> {
+    declare public previousState: { side: VoteSide | null }
+
     protected updateGameState(gameState: GameState) {
         const referendum = this.getReferendum(gameState)
         const store = this.getVoteStore(referendum)
         const castVote = this.getCurrentCast(referendum)
+        this.previousState.side = castVote.side
 
         store[this.params.vampire.oid] = {
             ...castVote,
@@ -195,14 +282,25 @@ export class CastReferendumVote extends VampireVoteMutation<CastVoteParams> {
         const store = referendum ? this.getVoteStore(referendum) : {}
         const castVote = store[this.params.vampire.oid]
         if (!castVote?.side) {
-            return isBallot ?
-                    `Retract the ballot of ${CARD_LOG_PLACEHOLDER}`
-                :   `Retract the vote of ${CARD_LOG_PLACEHOLDER}`
+            return msg(isBallot ? 'log.retractBallot' : 'log.retractVote', {
+                card: CARD_LOG_PLACEHOLDER,
+            })
         }
-        const side = castVote.side == VoteSide.InFavour ? 'in favour' : 'against'
-        return isBallot ?
-                `${CARD_LOG_PLACEHOLDER} casts ${castVote.amount} ballot(s) ${side} in the subreferendum`
-            :   `${CARD_LOG_PLACEHOLDER} votes ${castVote.amount} ${side}`
+        const side = sideMessage(castVote.side)
+        return msg(isBallot ? 'log.castBallots' : 'log.castVote', {
+            card: CARD_LOG_PLACEHOLDER,
+            count: castVote.amount,
+            side,
+        })
+    }
+
+    // Casting a side again toggles it : the side the vampire had is cast to bring it back, and
+    // the same side again retracts a vote that was just cast
+    getCancelMutation(): AnyGameMutation {
+        return gameMutations.REFERENDUM_castVote.createCancelMutation(this, {
+            vampire: this.params.vampire,
+            side: this.previousState.side ?? this.params.side,
+        })
     }
 }
 
@@ -231,8 +329,10 @@ export class ChangeReferendumVotes extends VampireVoteMutation<ChangeVotesParams
     }
 
     formatForLog() {
-        const unit = this.castsBallots ? 'ballot' : 'vote'
-        return `${AMOUNT_LOG_PLACEHOLDER} ${unit} on ${CARD_LOG_PLACEHOLDER}`
+        return msg(this.castsBallots ? 'log.changeBallots' : 'log.changeVotes', {
+            amount: signedAmount(this.params.amount),
+            card: CARD_LOG_PLACEHOLDER,
+        })
     }
 
     // The votes the vampire casts. Never below 0 : from the stored value, not the amount
@@ -242,7 +342,7 @@ export class ChangeReferendumVotes extends VampireVoteMutation<ChangeVotesParams
         const amount = store[this.params.vampire.oid]?.amount ?? 0
         return [
             {
-                label: this.castsBallots ? 'ballots' : 'votes',
+                label: msg(this.castsBallots ? 'log.detail.ballots' : 'log.detail.votes'),
                 from: `${this.previousState.amount ?? 0}`,
                 value: `${amount}`,
             },
@@ -251,6 +351,16 @@ export class ChangeReferendumVotes extends VampireVoteMutation<ChangeVotesParams
 
     get logGroup(): LogGroup {
         return { key: `${this.name}-${this.params.vampire.oid}`, amount: this.params.amount }
+    }
+
+    // The change really made : the votes never go below 0
+    getCancelMutation(): AnyGameMutation {
+        const previousAmount = this.previousState.amount
+        const newAmount = Math.max(0, previousAmount + this.params.amount)
+        return gameMutations.REFERENDUM_changeVotes.createCancelMutation(this, {
+            vampire: this.params.vampire,
+            amount: previousAmount - newAmount,
+        })
     }
 }
 
@@ -272,9 +382,7 @@ export class ChangePlayerVotes extends ReferendumMutation<ChangePlayerVotesParam
     declare public previousState: { votes: number }
 
     protected getStrictValidity(): Validity {
-        return this.params.player.oid == this.author.oid ?
-                VALID
-            :   Invalid(`Players can only cast their own votes`)
+        return this.params.player.oid == this.author.oid ? VALID : Invalid('validity.ownVotes')
     }
 
     protected updateGameState(gameState: GameState) {
@@ -289,13 +397,12 @@ export class ChangePlayerVotes extends ReferendumMutation<ChangePlayerVotesParam
         }
     }
 
-    private get sideName(): string {
-        return this.params.side == VoteSide.InFavour ? 'in favour' : 'against'
-    }
-
     // The player is the author ( see getStrictValidity )
     formatForLog() {
-        return `${AMOUNT_LOG_PLACEHOLDER} extra vote ${this.sideName}`
+        return msg('log.extraVote', {
+            amount: signedAmount(this.params.amount),
+            side: sideMessage(this.params.side),
+        })
     }
 
     // The extra votes of the player on that side. Never below 0 : from the stored value
@@ -304,7 +411,11 @@ export class ChangePlayerVotes extends ReferendumMutation<ChangePlayerVotesParam
             this.gameState.referendum?.playerVotes[this.params.player.oid]?.[this.params.side] ?? 0
         return [
             {
-                label: `extra ${this.sideName}`,
+                label: msg(
+                    this.params.side == VoteSide.InFavour ?
+                        'log.detail.extraInFavour'
+                    :   'log.detail.extraAgainst',
+                ),
                 from: `${this.previousState.votes ?? 0}`,
                 value: `${votes}`,
             },
@@ -316,6 +427,17 @@ export class ChangePlayerVotes extends ReferendumMutation<ChangePlayerVotesParam
             key: `${this.name}-${this.params.player.oid}-${this.params.side}`,
             amount: this.params.amount,
         }
+    }
+
+    // The change really made : the votes never go below 0
+    getCancelMutation(): AnyGameMutation {
+        const previousVotes = this.previousState.votes
+        const newVotes = Math.max(0, previousVotes + this.params.amount)
+        return gameMutations.REFERENDUM_changePlayerVotes.createCancelMutation(this, {
+            player: this.params.player,
+            side: this.params.side,
+            amount: previousVotes - newVotes,
+        })
     }
 }
 
@@ -331,21 +453,27 @@ interface LastCallParams extends GameMutationParams {
 }
 
 export class StartReferendumLastCall extends ReferendumMutation<LastCallParams> {
+    _isUserCancellable = false
+    isIgnoredForCancel = true
+
     protected updateGameState(gameState: GameState) {
         this.getReferendum(gameState).lastCallStartTime = this.params.date.getTime()
     }
 
     formatForLog() {
-        return `Last call for the referendum`
+        return msg('log.lastCall')
     }
 }
 
 export class InterruptReferendumLastCall extends ReferendumMutation<EmptyParams> {
+    _isUserCancellable = false
+    isIgnoredForCancel = true
+
     protected updateGameState(gameState: GameState) {
         interruptLastCall(gameState)
     }
 
     formatForLog() {
-        return `Interrupt the last call`
+        return msg('log.lastCallInterrupt')
     }
 }

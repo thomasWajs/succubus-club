@@ -14,7 +14,7 @@
                     class="about-link"
                 >
                     <span class="about-icon">?</span>
-                    About
+                    {{ t('topBar.about') }}
                 </RouterLink>
 
                 <template v-if="!isMobileDevice">
@@ -30,7 +30,7 @@
                         v-if="showFullscreenHint"
                         class="fullscreen-hint"
                     >
-                        For a better experience, play in fullscreen mode
+                        {{ t('topBar.fullscreenHint') }}
                     </div>
                 </template>
             </div>
@@ -45,7 +45,9 @@
                     @click="bus.isDeckPanelOpen = true"
                 >
                     <DeckIcon class="deck-icon" />
-                    <span class="deck-name">{{ core.selfDeck?.name ?? 'No Deck selected' }}</span>
+                    <span class="deck-name">{{
+                        core.selfDeck?.name ?? t('topBar.noDeckSelected')
+                    }}</span>
                 </div>
             </div>
 
@@ -53,18 +55,20 @@
                 <span
                     v-if="showAvailabilityLink"
                     class="availability-button"
-                    title="Player Availability"
+                    :title="t('topBar.playerAvailability')"
                     @click="router.push({ name: ROUTES.PlayerAvailability })"
                 >
-                    Player Availability
+                    {{ t('topBar.playerAvailability') }}
                 </span>
+
+                <LanguageSwitcher v-if="!isMobileDevice" />
 
                 <div
                     v-if="!isMobileDevice"
                     class="user-profile-display"
                     @click="bus.isUserProfilePanelOpen = true"
                 >
-                    {{ core.userProfile.playerName ?? 'User' }}
+                    {{ core.userProfile.playerName ?? t('topBar.user') }}
                     <UserAvatar
                         :avatar="core.userProfile.avatar"
                         :playerName="core.userProfile.playerName"
@@ -84,6 +88,8 @@ import { useBusStore } from '@/client/store/bus.ts'
 import { useCoreStore } from '@/client/store/core.ts'
 import UserAvatar from '@/client/ui/components/UserAvatar.vue'
 import DeckIcon from '@/client/ui/components/DeckIcon.vue'
+import LanguageSwitcher from '@/client/ui/components/LanguageSwitcher.vue'
+import { t } from '@/client/i18n/index.ts'
 import router, { ROUTES } from '@/client/ui/router.ts'
 import { isMobileDevice } from '@/client/game/display.ts'
 import { HD_WIDTH, WORLD_HEIGHT } from '@/shared/const/game.ts'

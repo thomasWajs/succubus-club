@@ -6,15 +6,15 @@
         @cancel.prevent
     >
         <div class="modal-content">
-            <h2>A New Version Is Available</h2>
-            <p>Succubus Club has been updated since you opened this page.</p>
-            <p>Please reload to get the latest version, and to continue.</p>
+            <h2>{{ t('updateModal.title') }}</h2>
+            <p>{{ t('updateModal.updated') }}</p>
+            <p>{{ t('updateModal.reload') }}</p>
             <div class="modal-buttons">
                 <button
                     class="refresh-button"
                     @click="refresh"
                 >
-                    Reload Now
+                    {{ t('updateModal.reloadNow') }}
                 </button>
             </div>
         </div>
@@ -24,6 +24,7 @@
 <script setup lang="ts">
 import { ref, watchEffect } from 'vue'
 import { useBusStore } from '@/client/store/bus.ts'
+import { t } from '@/client/i18n/index.ts'
 
 const busStore = useBusStore()
 const dialogRef = ref<HTMLDialogElement | null>(null)

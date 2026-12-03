@@ -15,7 +15,7 @@
                 })
         "
     >
-        Play Face Down
+        {{ t('contextMenu.playFaceDown') }}
     </ContextMenuButton>
 
     <CommandContextMenuButton
@@ -31,11 +31,11 @@
                 firstCard == firstCard.region.firstCard
             "
         >
-            Burn Top Card
+            {{ t('contextMenu.burnTopCard') }}
         </template>
-        <template v-else-if="firstCard.isIn.hand"> Discard </template>
+        <template v-else-if="firstCard.isIn.hand">{{ t('contextMenu.discard') }}</template>
         <template v-else>
-            {{ commands.MoveToAshHeap.label }}
+            {{ commands.MoveToAshHeap.label?.() }}
         </template>
     </CommandContextMenuButton>
 
@@ -44,9 +44,7 @@
         :command="commands.MoveToLibBottom"
         :closeOnClick="true"
         :hideKeyBinding="gameBus.contextMenu.fromStackRegion"
-    >
-        Move to Bottom of Library
-    </CommandContextMenuButton>
+    />
 
     <CommandContextMenuButton
         v-if="!firstCard.isIn.removed"
@@ -68,7 +66,7 @@
                 :   null
         "
     >
-        Move to Bottom of Crypt
+        {{ t('contextMenu.moveToCryptBottom') }}
     </ContextMenuButton>
 
     <ContextMenuButton
@@ -81,7 +79,7 @@
                 })
         "
     >
-        Become a vampire
+        {{ t('contextMenu.becomeVampire') }}
     </ContextMenuButton>
 
     <ContextMenuButton
@@ -94,7 +92,7 @@
                 })
         "
     >
-        Become an ally
+        {{ t('contextMenu.becomeAlly') }}
     </ContextMenuButton>
 
     <CommandContextMenuButton
@@ -111,6 +109,7 @@ import CommandContextMenuButton from '@/client/ui/context/menu/CommandContextMen
 import ContextMenuButton from '@/client/ui/context/menu/ContextMenuButton.vue'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
+import { t } from '@/client/i18n/index.ts'
 import { useCommands } from '@/client/game/composables/useCommands.ts'
 import { useSelection } from '@/client/game/composables/useSelection.ts'
 

@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import Phaser from 'phaser'
-import { ASSETS_URL, ATLASES, atlasUrls, CARDS_PATH } from '@/client/resources/cards.ts'
+import { ASSETS_URL, ATLASES, atlasTextureUrl, cardImageUrl } from '@/client/resources/cards.ts'
+import type { UiLanguage } from '@/client/i18n/languages.ts'
 import { fetchWithRetry } from '@/client/resources/index.ts'
 import { useCoreStore } from '@/client/store/core.ts'
 import * as logging from '@/client/logging.ts'
@@ -40,16 +41,27 @@ const LOAD_RETRY_DELAY = 1000
 const loadAttempts = new Map<string, number>()
 const retrying = new WeakSet<Phaser.Loader.LoaderPlugin>()
 
-async function preloadTexture(url: string, store: (img: HTMLImageElement) => void): Promise<void> {
-    const textureResponse = await fetchWithRetry(url)
+// With a signal, an image that arrives after it was aborted is dropped
+async function preloadTexture(
+    url: string,
+    store: (img: HTMLImageElement) => void,
+    signal?: AbortSignal,
+): Promise<void> {
+    const textureResponse = await fetchWithRetry(url, signal)
     const imageBlob = await textureResponse.blob()
     const imageUrl = URL.createObjectURL(imageBlob)
-    return new Promise<void>(resolve => {
+    return new Promise<void>((resolve, reject) => {
         const img = new Image()
         img.onload = () => {
-            store(img)
+            if (!signal?.aborted) {
+                store(img)
+            }
             URL.revokeObjectURL(imageUrl)
             resolve()
+        }
+        img.onerror = () => {
+            URL.revokeObjectURL(imageUrl)
+            reject(new Error(`Image failed to decode : ${url}`))
         }
         img.src = imageUrl
     })
@@ -172,11 +184,20 @@ function preloadIconTexture(icon: IconName): Promise<void> {
     })
 }
 
-// Preload texture to speed up game loading
-export function preloadAllTextures() {
-    const promises: Promise<void>[] = ATLASES.map(name =>
-        preloadTexture(atlasUrls[name].texture, img => (preloadedAtlasTextures[name] = img)),
+// The atlases of a language, loaded before the game starts
+export function preloadAtlasTextures(language: UiLanguage, signal: AbortSignal) {
+    return ATLASES.map(name =>
+        preloadTexture(
+            atlasTextureUrl(name, language),
+            img => (preloadedAtlasTextures[name] = img),
+            signal,
+        ),
     )
+}
+
+// Preload the textures common to every language, to speed up game loading
+export function preloadStaticTextures() {
+    const promises: Promise<void>[] = []
 
     for (const textureName of Object.values(Texture)) {
         promises.push(
@@ -208,7 +229,7 @@ export function isTextureLoaded(cardName: string) {
 }
 
 export function enqueueTextureLoading(scene: Phaser.Scene, cardName: string) {
-    scene.load.image(cardName, `${CARDS_PATH}/${cardName}.avif`)
+    scene.load.image(cardName, cardImageUrl(cardName))
 }
 
 function retryFailedLoads(scene: Phaser.Scene) {

@@ -4,8 +4,8 @@
         :style="actionsStyle"
     >
         <div class="actions-heading">
-            <span>{{ cardRegion.cards.length }} Cards</span>
-            <span>{{ cardRegion.name }}</span>
+            <span>{{ t('wieldStack.cards', { count: cardRegion.cards.length }) }}</span>
+            <span>{{ term('region', cardRegion.name) }}</span>
         </div>
 
         <button
@@ -21,7 +21,7 @@
             v-if="players.isPlayer"
             v-model="gameBus.wieldCardStack.searchString"
             class="search-input"
-            placeholder="Search for a card..."
+            :placeholder="t('wieldStack.search')"
             @keydown.stop
         />
 
@@ -30,8 +30,11 @@
             class="game-button shuffle-button"
             @click="shuffleCardRegion(cardRegion)"
         >
-            Shuffle
-            {{ shuffleSelection.length ? `${shuffleSelection.length} cards` : cardRegion.name }}
+            {{
+                shuffleSelection.length ?
+                    t('contextMenu.shuffleSelection', { count: shuffleSelection.length })
+                :   t('contextMenu.shuffle', { region: term('region', cardRegion.name) })
+            }}
         </button>
 
         <div
@@ -40,23 +43,23 @@
         >
             <button
                 class="game-button"
-                :class="{ 'is-muted': mode != 'reveal' }"
+                :class="{ 'is-muted': mode != 'reveal', 'is-highlighted': mode == 'reveal' }"
                 @click="mode = 'reveal'"
             >
-                Reveal
+                {{ t('wieldStack.reveal') }}
             </button>
             <button
                 class="game-button"
-                :class="{ 'is-muted': mode != 'control' }"
+                :class="{ 'is-muted': mode != 'control', 'is-highlighted': mode == 'control' }"
                 @click="mode = 'control'"
             >
-                Control
+                {{ t('wieldStack.control') }}
             </button>
         </div>
 
         <div v-if="canGiveControl && mode == 'control'">
-            <template v-if="isOwner">Give control to:</template>
-            <template v-else>Release control:</template>
+            <template v-if="isOwner">{{ t('wieldStack.giveControlTo') }}</template>
+            <template v-else>{{ t('wieldStack.releaseControl') }}</template>
             <br />
 
             <div class="reveal-grid">
@@ -73,14 +76,14 @@
         </div>
 
         <div v-else-if="players.isPlayer">
-            Reveal
-            <template v-if="gameBus.selectedCards.length > 0">
-                {{ gameBus.selectedCards.length }} Card(s)
-            </template>
-            <template v-else>
-                {{ cardRegion.name }}
-            </template>
-            to:
+            {{
+                t('wieldStack.revealTo', {
+                    what:
+                        gameBus.selectedCards.length > 0 ?
+                            t('wieldStack.selectedCards', { count: gameBus.selectedCards.length })
+                        :   term('region', cardRegion.name),
+                })
+            }}
             <br />
 
             <div class="reveal-grid">
@@ -111,6 +114,8 @@
 
 <script setup lang="ts">
 import { ALL_PLAYERS } from '@/shared/types/state.ts'
+import { t } from '@/client/i18n/index.ts'
+import { term } from '@/client/i18n/terms.ts'
 import RevelationButton from '@/client/ui/ingame/RevelationButton.vue'
 import ControlButton from '@/client/ui/ingame/ControlButton.vue'
 import { useGameBusStore } from '@/client/store/bus.ts'

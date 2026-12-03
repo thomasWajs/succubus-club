@@ -1,18 +1,18 @@
 <template>
     <CentralPanel>
         <div class="timer-setup">
-            <span class="timer-setup-text">Start a 2h timer ? </span>
+            <span class="timer-setup-text">{{ t('timerSetup.question') }} </span>
             <button
                 class="game-button"
                 @click="timer.acceptTimer()"
             >
-                Yes
+                {{ t('common.yes') }}
             </button>
             <button
                 class="game-button"
                 @click="timer.declineTimer()"
             >
-                No
+                {{ t('common.no') }}
             </button>
         </div>
     </CentralPanel>
@@ -20,6 +20,7 @@
 
 <script setup lang="ts">
 import { useGameStateStore } from '@/client/store/gameState.ts'
+import { t } from '@/client/i18n/index.ts'
 import { useTimer } from '@/shared/state/useTimer.ts'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
 

@@ -5,6 +5,7 @@ import { MAX_LIB_SIZE, MIN_CRYPT_SIZE, MIN_LIB_SIZE } from '@/shared/const/model
 import { Deck, DeckList } from '@/shared/types/gateway.ts'
 import { isCryptId } from '@/shared/model/Card.ts'
 import { importTextDeck } from '@/client/gateway/importTextDeck.ts'
+import { type Message, MessageError, msg } from '@/shared/i18n/message.ts'
 
 type UrlDeckSource =
     | typeof DeckSource.Vdb
@@ -25,7 +26,7 @@ async function updateDeck(dbDeck: DbDeck, deck: Deck) {
     await db.decks.update(dbDeck.id, { cards: deck.cards })
     const updatedDeck = await DbDeck.get(dbDeck.id)
     if (!updatedDeck) {
-        throw new Error('Error while refreshing the deck')
+        throw new MessageError(msg('deck.errors.refresh'), 'Error while refreshing the deck')
     }
     return updatedDeck
 }
@@ -73,7 +74,7 @@ export async function getOrImportPrecon(fullPreconId: string, name: string, card
 
 export async function refreshUrlDeck(deck: DbDeck) {
     if (!isUrlDeck(deck.source)) {
-        throw new Error(`"${deck.source}" is not an url source`)
+        throw new Error(`"${deck.source}" is not an url source`) // not shown to players
     }
 
     const krcgEndpoint = URL_DECK_ENDPOINTS[deck.source]
@@ -97,17 +98,17 @@ export function countCards(deckList: DeckList) {
     return counter
 }
 
-export function validateDeckList(deckList: DeckList) {
+export function validateDeckList(deckList: DeckList): Message[] {
     const counter = countCards(deckList)
-    const warnings = []
+    const warnings: Message[] = []
     if (counter.crypt < MIN_CRYPT_SIZE) {
-        warnings.push(`Crypt size must be at least ${MIN_CRYPT_SIZE} (got ${counter.crypt})`)
+        warnings.push(msg('deck.warnings.cryptMin', { min: MIN_CRYPT_SIZE, got: counter.crypt }))
     }
     if (counter.lib < MIN_LIB_SIZE) {
-        warnings.push(`Library size must be at least ${MIN_LIB_SIZE} (got ${counter.lib})`)
+        warnings.push(msg('deck.warnings.libraryMin', { min: MIN_LIB_SIZE, got: counter.lib }))
     }
     if (counter.lib > MAX_LIB_SIZE) {
-        warnings.push(`Library size must be at most ${MAX_LIB_SIZE} (got ${counter.lib})`)
+        warnings.push(msg('deck.warnings.libraryMax', { max: MAX_LIB_SIZE, got: counter.lib }))
     }
     return warnings
 }

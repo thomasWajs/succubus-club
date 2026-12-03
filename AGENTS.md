@@ -29,7 +29,7 @@ or with an authoritative central server ("Succubus Club Server" ==> SCS mode).
 
 ## 3. General Rules
 - **Line Endings**: Always use LF line endings (never CRLF).
-- **Emojis**: NEVER use emojis in the codebase.
+- **Emojis**: NEVER use emojis in the comments.
 
 ## 4. JavaScript & TypeScript
 - **Semicolons**: DO NOT use semicolons at the end of statements.
@@ -74,7 +74,19 @@ or with an authoritative central server ("Succubus Club Server" ==> SCS mode).
 - **Test Suite**: Currently, there is no automated test suite configured in the repository.
 - **Live-testing**: Do not try to start vite, SCS server, or validate in-browser rendering (playwright or such other tools).
 - **Code Quality**: When changes are made, use `npm run lint:check` and `npm run format:check` to ensure correct formatting.
+- **I18N**: Text a player reads is never hard-coded, see section 9. Run `npm run i18n:check` after touching a text.
 - **Logs**: When touching the game log (log texts and groups of mutations, `LogEntry`, `history.ts`, the rows of `src/client/ui/ingame/rightColumn`), run `npm run log:check`. It builds the log rows of hand-written entries (`script/checkLogRows.ts`) and must pass; add a case for any new log behaviour.
+
+## 9. Internationalization (I18N)
+The interface is offered in English (the reference), French, Spanish and Brazilian Portuguese (`UI_LANGUAGES` in `src/client/i18n/languages.ts`). Languages are never mixed: every text a player reads exists in all of them.
+
+- **Translate**: everything a player reads (labels, tooltips, `title`/`aria-label`, alerts, Phaser `<Text />`, log entries, validity reasons, server errors, prose pages). Closed sets of the game (clans, titles, disciplines, card types, sects...) go through `term()` in `@/client/i18n/terms.ts`, the game's own wording (action names, verbs) through `gameTerms.ts`.
+- **Do not translate**: the English identity values the game logic reads (`Card.name`, `Card.text`, action types...: the UI shows `Card.displayName` / `Card.displayText`), what players typed (chat, player and deck names, markers), the changelog, console and Sentry messages.
+- **Catalogs**: add the id to `src/shared/i18n/locales/en.json` (grouped by feature, plain text, `{name}` parameters, forms separated by `|`, a numeric `count` selects the form), then the same id, parameters and forms to `fr.json`, `es.json` and `pt-BR.json`. Translate plainly, reusing the vocabulary of the translated cards; French is the quality reference. Never concatenate sentences (word order differs): use parameters.
+- **Client**: `t(id, params)` from `@/client/i18n/index.ts` (ids are typed). A link or bold word inside a sentence uses `<I18nT keypath="..." scope="global">` with a named slot, like `Contribute.vue`.
+- **Shared code and server**: never write the text, build `msg(id, params)` (`@/shared/i18n/message.ts`) or throw a `MessageError`; the client translates with `translate()` / `tWithError()`.
+- **Length**: other languages are longer. In a fixed space (button, label, Phaser text) use `fittedFontSize` (`@/client/i18n/fit.ts`) or wrap, and check Spanish and Portuguese.
+- **Check**: `npm run i18n:check` must pass (same ids, parameters and forms as English, no unused id; `terms.*` is exempt).
 
 ---
 *End of Document*

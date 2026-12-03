@@ -50,7 +50,7 @@
         />
         <Text
             key="topIndicatorText"
-            text="T o p"
+            :text="t('wieldStack.top')"
             :style="INDICATOR_TEXT_STYLE"
             :originY="0.5"
             :originX="0.25"
@@ -90,7 +90,7 @@
         />
         <Text
             key="bottomIndicatorText"
-            text="B o t t o m"
+            :text="t('wieldStack.bottom')"
             :style="INDICATOR_TEXT_STYLE"
             :originY="0.5"
             :originX="0.25"
@@ -122,6 +122,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '@/client/i18n/index.ts'
 import { Colors } from '@/client/colors.ts'
 import {
     DRAG_DISTANCE_THRESHOLD,

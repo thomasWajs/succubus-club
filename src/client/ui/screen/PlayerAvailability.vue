@@ -11,7 +11,7 @@
                     >
                         {{ backLabel }}
                     </button>
-                    <h2 class="screen-title">Player Availability</h2>
+                    <h2 class="screen-title">{{ t('availability.title') }}</h2>
                 </div>
 
                 <span class="active-language">{{ languageLabel }} : {{ activeLanguageName }}</span>
@@ -33,9 +33,16 @@
                 </div>
             </div>
 
-            <p class="timezone-caption">
-                Times are shown in your timezone : <strong>{{ timezone }}</strong>
-            </p>
+            <I18nT
+                keypath="availability.timezoneCaption"
+                scope="global"
+                tag="p"
+                class="timezone-caption"
+            >
+                <template #timezone>
+                    <strong>{{ timezone }}</strong>
+                </template>
+            </I18nT>
 
             <!-- The current player's own slots : add / edit / remove. -->
             <div class="my-availability">
@@ -46,14 +53,14 @@
                         @click="myAvailabilityOpen = !myAvailabilityOpen"
                     >
                         <span class="collapse-caret">{{ myAvailabilityOpen ? '▾' : '▸' }}</span>
-                        <h3 class="section-title">My availability</h3>
+                        <h3 class="section-title">{{ t('availability.mine') }}</h3>
                     </button>
                     <button
                         v-if="myAvailabilityOpen"
                         class="add-slot-btn"
                         @click="openAdd"
                     >
-                        + Add a slot
+                        {{ t('availability.addSlot') }}
                     </button>
                 </div>
 
@@ -62,7 +69,7 @@
                         v-if="mySlots.length === 0"
                         class="no-slots-message"
                     >
-                        You haven't set any availability yet.
+                        {{ t('availability.noSlots') }}
                     </div>
 
                     <div
@@ -91,19 +98,19 @@
                                     class="slot-share-btn"
                                     @click="openShare(slot)"
                                 >
-                                    Share
+                                    {{ t('availability.share') }}
                                 </button>
                                 <button
                                     class="slot-edit-btn"
                                     @click="openEdit(slot)"
                                 >
-                                    Edit
+                                    {{ t('availability.edit') }}
                                 </button>
                                 <button
                                     class="slot-delete-btn"
                                     @click="onDeleteSlot(slot)"
                                 >
-                                    Delete
+                                    {{ t('savedGames.delete') }}
                                 </button>
                             </div>
                         </div>
@@ -118,21 +125,21 @@
                         class="nav-btn"
                         @click="weekOffset--"
                     >
-                        ‹ Prev
+                        {{ t('availability.prev') }}
                     </button>
                     <span class="week-range">{{ weekRangeLabel }}</span>
                     <button
                         class="nav-btn"
                         @click="weekOffset++"
                     >
-                        Next ›
+                        {{ t('availability.next') }}
                     </button>
                     <button
                         v-if="weekOffset !== 0"
                         class="nav-btn today-btn"
                         @click="weekOffset = 0"
                     >
-                        This week
+                        {{ t('availability.thisWeek') }}
                     </button>
                 </div>
 
@@ -235,10 +242,16 @@
                     <button
                         class="im-in-btn"
                         :disabled="selectedCellDetail.mine"
-                        :title="selectedCellDetail.mine ? 'You are already listed here' : ''"
+                        :title="selectedCellDetail.mine ? t('availability.alreadyListed') : ''"
                         @click="onCountMeIn"
                     >
-                        {{ selectedCellDetail.mine ? "You're Already In" : 'Count Me In !' }}
+                        {{
+                            t(
+                                selectedCellDetail.mine ? 'availability.alreadyIn' : (
+                                    'availability.countMeIn'
+                                ),
+                            )
+                        }}
                     </button>
                 </div>
             </div>
@@ -254,7 +267,9 @@
             <div class="slot-dialog-content">
                 <div class="cell-detail-header">
                     <h3 class="section-title">
-                        {{ editingExisting ? 'Edit availability' : 'Add availability' }}
+                        {{
+                            t(editingExisting ? 'availability.editTitle' : 'availability.addTitle')
+                        }}
                     </h3>
                     <button
                         class="detail-close-btn"
@@ -283,7 +298,7 @@
         >
             <div class="share-dialog-content">
                 <div class="cell-detail-header">
-                    <h3 class="section-title">Share this slot</h3>
+                    <h3 class="section-title">{{ t('availability.shareTitle') }}</h3>
                     <button
                         class="detail-close-btn"
                         @click="closeShare"
@@ -291,9 +306,7 @@
                         ×
                     </button>
                 </div>
-                <p class="share-hint">
-                    Anyone who opens this link can add themselves at this time.
-                </p>
+                <p class="share-hint">{{ t('availability.shareHint') }}</p>
                 <input
                     class="share-url-input"
                     :value="shareUrl"
@@ -305,7 +318,7 @@
                         class="share-copy-btn"
                         @click="copyShareLink"
                     >
-                        {{ copied ? 'Copied !' : 'Copy link' }}
+                        {{ t(copied ? 'common.copied' : 'common.copyLink') }}
                     </button>
                     <a
                         class="share-whatsapp-btn"
@@ -317,10 +330,10 @@
                     </a>
                     <button
                         class="share-discord-btn"
-                        :title="'Copy the link, then paste it in Discord'"
+                        :title="t('availability.discordTitle')"
                         @click="copyForDiscord"
                     >
-                        {{ discordCopied ? 'Copied - paste in Discord !' : 'Discord' }}
+                        {{ discordCopied ? t('availability.discordCopied') : 'Discord' }}
                     </button>
                 </div>
             </div>
@@ -375,6 +388,8 @@ import {
 import router, { ROUTES } from '@/client/ui/router.ts'
 import * as logging from '@/client/logging.ts'
 import { useCopyToClipboard } from '@/client/ui/composables/copyToClipboard.ts'
+import { I18nT } from 'vue-i18n'
+import { currentLanguage, t } from '@/client/i18n/index.ts'
 
 const languagePreference = useLanguagePreferenceStore()
 const core = useCoreStore()
@@ -384,7 +399,9 @@ const multiplayer = useMultiplayerStore()
 // link ). Send the player back to the lobby when they are in one ; otherwise back to the
 // main menu, rather than joining the lobby on their behalf.
 const backToLobby = computed(() => multiplayer.hasJoinedLobby)
-const backLabel = computed(() => (backToLobby.value ? '‹ Back to Lobby' : '‹ Back to Menu'))
+const backLabel = computed(() =>
+    t(backToLobby.value ? 'availability.backToLobby' : 'availability.backToMenu'),
+)
 
 function goBack() {
     router
@@ -424,11 +441,11 @@ const filter = ref<CategoryFilter>('all')
 const myAvailabilityOpen = ref(true)
 const selectedCell = ref<{ day: number; hour: number } | null>(null)
 
-const filterOptions: { value: CategoryFilter; label: string }[] = [
-    { value: 'all', label: 'All' },
-    { value: 'casual', label: 'Casual' },
-    { value: 'competitive', label: 'Competitive' },
-]
+const filterOptions = computed<{ value: CategoryFilter; label: string }[]>(() => [
+    { value: 'all', label: t('availability.all') },
+    { value: 'casual', label: t('lobby.casual') },
+    { value: 'competitive', label: t('lobby.competitive') },
+])
 
 const activeLanguageName = computed(() => {
     const language = CHAT_LANGUAGES.find(entry => entry.code === languagePreference.language)
@@ -492,7 +509,9 @@ function formatHour(hour: number): string {
 }
 
 function formatDayMonth(date: Date): string {
-    return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' }).format(date)
+    return new Intl.DateTimeFormat(currentLanguage(), { day: 'numeric', month: 'short' }).format(
+        date,
+    )
 }
 
 function isToday(date: Date): boolean {
@@ -584,12 +603,12 @@ function onCountMeIn() {
 // One badge per category. Both expands to the two individual labels ( no "&" ).
 function categoryLabels(category: SlotCategory): string[] {
     if (category === SlotCategory.Casual) {
-        return ['Casual']
+        return [t('lobby.casual')]
     }
     if (category === SlotCategory.Competitive) {
-        return ['Competitive']
+        return [t('lobby.competitive')]
     }
-    return ['Casual', 'Competitive']
+    return [t('lobby.casual'), t('lobby.competitive')]
 }
 
 function subscribeToActiveLanguage() {

@@ -4,7 +4,7 @@
         @open="onOpen"
         @close="bus.isUserProfilePanelOpen = false"
     >
-        <template #title> User </template>
+        <template #title> {{ t('userPanel.title') }} </template>
 
         <div class="user-panel-content">
             <div class="tabs-section">
@@ -15,7 +15,7 @@
                         :class="['tab-btn', { active: activeTab === tab.id }]"
                         @click="activeTab = tab.id"
                     >
-                        {{ tab.title }}
+                        {{ t(tab.titleId) }}
                     </button>
                 </div>
             </div>
@@ -49,12 +49,12 @@
                         </div>
 
                         <div class="label-container">
-                            <div class="input-label">My username</div>
+                            <div class="input-label">{{ t('userPanel.username') }}</div>
                             <div
                                 v-if="savedFeedbacks.userProfile.playerName"
                                 class="save-feedback success"
                             >
-                                ✓ Saved
+                                {{ t('common.saved') }}
                             </div>
                         </div>
                         <div class="username-input-container">
@@ -73,116 +73,72 @@
                     class="tab-content"
                 >
                     <div class="preferences">
-                        <div
-                            v-for="preference in preferences"
-                            :key="preference.key"
-                            class="preference"
-                        >
-                            <!-- Checkbox Preference -->
-                            <label
-                                v-if="preference.type === UserPreferenceType.Checkbox"
-                                class="checkbox-label"
+                        <div>
+                            <template
+                                v-for="group in checkboxGroups"
+                                :key="group.titleId ?? ''"
                             >
-                                <input
-                                    v-model="(preference as CheckboxPreference).value.value"
-                                    type="checkbox"
-                                />
-                                <span class="input-label preference-label">{{
-                                    preference.label
-                                }}</span>
-                                <span
-                                    v-if="savedFeedbacks.preferences[preference.key]"
-                                    class="save-feedback success"
+                                <div
+                                    v-if="group.titleId"
+                                    class="preference-separator"
                                 >
-                                    ✓ Saved
-                                </span>
-                            </label>
-
-                            <!-- Select Preference -->
-                            <div v-else-if="preference.type === UserPreferenceType.Select">
-                                <div class="label-container">
-                                    <div class="input-label preference-label">
-                                        {{ preference.label }}
-                                    </div>
-                                    <div
-                                        v-if="savedFeedbacks.preferences[preference.key]"
-                                        class="save-feedback success"
-                                    >
-                                        ✓ Saved
-                                    </div>
+                                    <span>{{ t(group.titleId) }}</span>
                                 </div>
 
-                                <select
-                                    v-model="(preference as SelectPreference).value.value"
-                                    class="preference-select"
-                                >
-                                    <option
-                                        v-for="option in (preference as SelectPreference).options"
-                                        :key="option.value"
-                                        :value="option.value"
+                                <div>
+                                    <div
+                                        v-for="preference in group.preferences"
+                                        :key="preference.key"
+                                        class="preference"
                                     >
-                                        {{ option.label }}
-                                    </option>
-                                </select>
-                            </div>
+                                        <label class="checkbox-label">
+                                            <input
+                                                v-model="preference.value.value"
+                                                type="checkbox"
+                                            />
+                                            <span class="input-label preference-label">{{
+                                                t(preference.labelId)
+                                            }}</span>
+                                            <span
+                                                v-if="savedFeedbacks.preferences[preference.key]"
+                                                class="save-feedback success"
+                                            >
+                                                {{ t('common.saved') }}
+                                            </span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </template>
                         </div>
-                    </div>
 
-                    <!-- Experimental Preferences -->
-                    <div class="experimental-separator">
-                        <span>EXPERIMENTAL</span>
-                    </div>
-
-                    <div class="experimental-preferences">
-                        <div
-                            v-for="preference in experimentalPreferences"
-                            :key="preference.key"
-                            class="preference"
-                        >
-                            <!-- Checkbox Preference -->
-                            <label
-                                v-if="preference.type === UserPreferenceType.Checkbox"
-                                class="checkbox-label"
+                        <div class="select-preferences">
+                            <div
+                                v-for="preference in selectPreferences"
+                                :key="preference.key"
+                                class="select-preference"
                             >
-                                <input
-                                    v-model="(preference as CheckboxPreference).value.value"
-                                    type="checkbox"
-                                />
-                                <span class="input-label preference-label">{{
-                                    preference.label
-                                }}</span>
-                                <span
-                                    v-if="savedFeedbacks.preferences[preference.key]"
-                                    class="save-feedback success"
-                                >
-                                    ✓ Saved
-                                </span>
-                            </label>
-
-                            <!-- Select Preference -->
-                            <div v-else-if="preference.type === UserPreferenceType.Select">
                                 <div class="label-container">
                                     <div class="input-label preference-label">
-                                        {{ preference.label }}
+                                        {{ t(preference.labelId) }}
                                     </div>
                                     <div
                                         v-if="savedFeedbacks.preferences[preference.key]"
                                         class="save-feedback success"
                                     >
-                                        ✓ Saved
+                                        {{ t('common.saved') }}
                                     </div>
                                 </div>
 
                                 <select
-                                    v-model="(preference as SelectPreference).value.value"
+                                    v-model="preference.value.value"
                                     class="preference-select"
                                 >
                                     <option
-                                        v-for="option in (preference as SelectPreference).options"
+                                        v-for="option in preference.options"
                                         :key="option.value"
                                         :value="option.value"
                                     >
-                                        {{ option.label }}
+                                        {{ optionText(option) }}
                                     </option>
                                 </select>
                             </div>
@@ -197,8 +153,8 @@
                 >
                     <div class="key-binding-list">
                         <div class="key-binding-header">
-                            <span>Default</span>
-                            <span>Custom</span>
+                            <span>{{ t('userPanel.keyBindings.default') }}</span>
+                            <span>{{ t('userPanel.keyBindings.custom') }}</span>
                         </div>
 
                         <div
@@ -207,7 +163,7 @@
                             class="key-binding-item"
                         >
                             <div class="key-binding-label">
-                                {{ keyBinding.label }}
+                                {{ keyBinding.label?.() }}
                             </div>
 
                             <div class="key-binding-key">
@@ -229,14 +185,14 @@
                                     v-if="conflictingKeyBindings[keyBinding.name]"
                                     class="save-feedback alert"
                                 >
-                                    ☓ Conflict
+                                    {{ t('common.conflict') }}
                                 </span>
 
                                 <span
                                     v-if="savedFeedbacks.keyBindings[keyBinding.name]"
                                     class="save-feedback success"
                                 >
-                                    ✓ Saved
+                                    {{ t('common.saved') }}
                                 </span>
                             </span>
                         </div>
@@ -251,13 +207,13 @@
                     <div class="background-panel">
                         <div class="label-container">
                             <div class="input-label preference-label">
-                                Customize tabletop background :
+                                {{ t('userPanel.background.customize') }}
                             </div>
                             <div
                                 v-if="savedFeedbacks.tabletopBackground.image"
                                 class="save-feedback success"
                             >
-                                ✓ Saved
+                                {{ t('common.saved') }}
                             </div>
                         </div>
 
@@ -271,7 +227,7 @@
                             @drop.prevent="handleBackgroundDrop"
                         >
                             <div class="background-dropzone-overlay">
-                                <span>Click or drop an image here</span>
+                                <span>{{ t('userPanel.background.dropzone') }}</span>
                             </div>
                         </div>
 
@@ -284,7 +240,9 @@
                             @change="handleBackgroundFileInput"
                         />
 
-                        <div class="input-label builtin-label">Built-in backgrounds</div>
+                        <div class="input-label builtin-label">
+                            {{ t('userPanel.background.builtin') }}
+                        </div>
                         <div class="builtin-backgrounds">
                             <button
                                 v-for="name in BUILTIN_BACKGROUNDS"
@@ -328,6 +286,10 @@ import {
     UiThemeChoice,
     uiThemeChoice,
 } from '@/client/gateway/uiTheme.ts'
+import { t } from '@/client/i18n/index.ts'
+import { UI_LANGUAGES, type UiLanguage } from '@/client/i18n/languages.ts'
+import { setUiLanguage, uiLanguage } from '@/client/i18n/uiLanguage.ts'
+import type { MessageId } from '@/shared/i18n/message.ts'
 
 const core = useCoreStore()
 const bus = useBusStore()
@@ -341,11 +303,11 @@ function onOpen() {
     bus.userPanelInitialTab = 'userProfile'
 }
 
-const tabs = [
-    { id: 'userProfile', title: 'User Profile' },
-    { id: 'preferences', title: 'Preferences' },
-    { id: 'keyBindings', title: 'Keyboard bindings' },
-    { id: 'tabletopBackground', title: 'Tabletop background' },
+const tabs: Array<{ id: string; titleId: MessageId }> = [
+    { id: 'userProfile', titleId: 'userPanel.tabs.userProfile' },
+    { id: 'preferences', titleId: 'userPanel.tabs.preferences' },
+    { id: 'keyBindings', titleId: 'userPanel.tabs.keyBindings' },
+    { id: 'tabletopBackground', titleId: 'userPanel.tabs.tabletopBackground' },
 ]
 
 /** Save Feedbacks **/
@@ -484,40 +446,40 @@ async function selectBuiltinBackground(name: BuiltinBackground) {
 
 type PreferenceKey = keyof Omit<UserPreferences, 'keyBindings'>
 
-enum UserPreferenceType {
-    Checkbox = 'Checkbox',
-    Select = 'Select',
-}
-
 interface BasePreference {
-    type: UserPreferenceType
     /** Not always a profile preference key: see the in-game theme, which is stored apart */
     key: string
-    label: string
+    labelId: MessageId
 }
 
 interface CheckboxPreference extends BasePreference {
-    type: UserPreferenceType.Checkbox
     value: ReturnType<typeof computed<boolean>>
 }
 
+/** A choice is either a message of the catalog, or a text that is the same in every language */
+interface SelectOption {
+    value: string
+    labelId?: MessageId
+    text?: string
+}
+
 interface SelectPreference extends BasePreference {
-    type: UserPreferenceType.Select
-    options: Array<{ value: string; label: string }>
+    options: SelectOption[]
     value: ReturnType<typeof computed<string>>
 }
 
-type Preference = CheckboxPreference | SelectPreference
+function optionText(option: SelectOption): string {
+    return option.labelId ? t(option.labelId) : (option.text ?? option.value)
+}
 
 function createCheckboxPreference(
     key: PreferenceKey,
-    label: string,
+    labelId: MessageId,
     defaultOn = true,
 ): CheckboxPreference {
     return {
-        type: UserPreferenceType.Checkbox,
         key,
-        label,
+        labelId,
         value: computed({
             get: () => (core.userProfile.preferences[key] ?? (defaultOn ? 1 : 0)) === 1,
             set: async (value: boolean) => {
@@ -531,13 +493,12 @@ function createCheckboxPreference(
 
 function createSelectPreference(
     key: PreferenceKey,
-    label: string,
-    options: Array<{ value: string; label: string }>,
+    labelId: MessageId,
+    options: SelectOption[],
 ): SelectPreference {
     return {
-        type: UserPreferenceType.Select,
         key,
-        label,
+        labelId,
         options,
         value: computed({
             get: () => (core.userProfile.preferences[key] as string) ?? options[0].value,
@@ -552,9 +513,8 @@ function createSelectPreference(
 
 // The in-game theme is persisted in the settings table, not in the user profile
 const uiThemePreference: SelectPreference = {
-    type: UserPreferenceType.Select,
     key: 'uiTheme',
-    label: 'In-game theme',
+    labelId: 'preferences.uiTheme',
     options: UI_THEME_CHOICES,
     value: computed({
         get: () => uiThemeChoice.value,
@@ -565,26 +525,60 @@ const uiThemePreference: SelectPreference = {
     }),
 }
 
-const preferences: Preference[] = [
-    uiThemePreference,
-    createCheckboxPreference('glowInHand', 'Highlight playable cards in hand'),
-    createCheckboxPreference('glowInPlay', 'Highlight cards in play with a "during X do Y" effect'),
-    createCheckboxPreference('snapToGrid', 'Snap cards to grid ( structured mode only )'),
-    createCheckboxPreference('alignmentGuides', 'Enable alignment guides'),
-    createCheckboxPreference('cardGrouping', 'Enable card grouping'),
-    createCheckboxPreference('actionDeclaration', 'Enable action/block declaration'),
-    createCheckboxPreference('usageEditor', 'Enable card usage declaration'),
-    createCheckboxPreference('turnNotification', 'Show new turn notification'),
-    createCheckboxPreference('showBleedTarget', 'Show bleed target'),
-    createSelectPreference('worldAlignment', 'Tabletop Alignment', [
-        { value: WorldAlignment.Center, label: 'Center' },
-        { value: WorldAlignment.TopRight, label: 'Top Right' },
-    ]),
+// Like the theme, the language is persisted in the settings table. It is offered once at least
+// two languages are complete.
+const uiLanguagePreference: SelectPreference = {
+    key: 'uiLanguage',
+    labelId: 'preferences.language',
+    options: UI_LANGUAGES.map(language => ({
+        value: language.code,
+        text: language.name,
+    })),
+    value: computed({
+        get: () => uiLanguage.value,
+        set: async (value: string) => {
+            await setUiLanguage(value as UiLanguage)
+            showSaveFeedback('preferences', 'uiLanguage')
+        },
+    }),
+}
+
+/** Left column. A group with a title is set apart by a separator. */
+const checkboxGroups: Array<{ titleId?: MessageId; preferences: CheckboxPreference[] }> = [
+    {
+        preferences: [
+            createCheckboxPreference('actionDeclaration', 'preferences.actionDeclaration'),
+            createCheckboxPreference('usageEditor', 'preferences.usageEditor'),
+            createCheckboxPreference('alignmentGuides', 'preferences.alignmentGuides'),
+            createCheckboxPreference('cardGrouping', 'preferences.cardGrouping'),
+            createCheckboxPreference('snapToGrid', 'preferences.snapToGrid'),
+            createCheckboxPreference('glowInHand', 'preferences.glowInHand'),
+            createCheckboxPreference('glowInPlay', 'preferences.glowInPlay'),
+            createCheckboxPreference('turnNotification', 'preferences.turnNotification'),
+            createCheckboxPreference('showBleedTarget', 'preferences.showBleedTarget'),
+        ],
+    },
+    {
+        titleId: 'userPanel.experimental',
+        preferences: [
+            createCheckboxPreference(
+                'automaticCostPayment',
+                'preferences.automaticCostPayment',
+                false,
+            ),
+            createCheckboxPreference('autoReplaceCards', 'preferences.autoReplaceCards', false),
+        ],
+    },
 ]
 
-const experimentalPreferences: Preference[] = [
-    createCheckboxPreference('automaticCostPayment', 'Automatic cost paiement', false),
-    createCheckboxPreference('autoReplaceCards', 'Auto-replace cards', false),
+/** Right column */
+const selectPreferences: SelectPreference[] = [
+    ...(UI_LANGUAGES.length > 1 ? [uiLanguagePreference] : []),
+    uiThemePreference,
+    createSelectPreference('worldAlignment', 'preferences.worldAlignment', [
+        { value: WorldAlignment.Center, labelId: 'preferences.alignment.center' },
+        { value: WorldAlignment.TopRight, labelId: 'preferences.alignment.topRight' },
+    ]),
 ]
 
 /** Keyboard shortcuts **/
@@ -724,8 +718,15 @@ $max-width: 1200px;
 
 /** Preferences **/
 
+// Checkboxes on the left, dropdowns on the right
+.preferences {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 250px;
+    align-items: start;
+    gap: 3rem;
+}
+
 .preference {
-    max-width: 550px;
     padding-bottom: 20px;
     margin-bottom: 20px;
     border-bottom: 1px solid $bone-grey;
@@ -735,15 +736,32 @@ $max-width: 1200px;
     }
 }
 
+.select-preferences {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+}
+
+// Against the right edge of the tab
+.select-preference {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+
+    // The feedback shows on the left of the title, without moving it
+    .label-container {
+        flex-direction: row-reverse;
+    }
+}
+
 .preference-label {
     font-size: 17px;
 }
 
-.experimental-separator {
+.preference-separator {
     display: flex;
     align-items: center;
     gap: 12px;
-    max-width: 550px;
     margin-bottom: 20px;
     color: $warm-coral;
     font-size: 13px;
@@ -759,7 +777,7 @@ $max-width: 1200px;
 }
 
 .preference-select {
-    min-width: 150px;
+    width: 170px;
 }
 
 /** Shortcuts **/

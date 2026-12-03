@@ -1,5 +1,7 @@
+import { t } from '@/client/i18n/index.ts'
+import { minionActionName } from '@/client/i18n/gameTerms.ts'
 import { CardMovement, gameMutations } from '@/shared/state/gameMutations.ts'
-import { MinionAction, MinionActionNames, MinionActionType } from '@/shared/types/state.ts'
+import { GameType, MinionAction, MinionActionType } from '@/shared/types/state.ts'
 import { Player } from '@/shared/model/Player.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { useBusStore, useGameBusStore } from '@/client/store/bus.ts'
@@ -29,11 +31,13 @@ function applyAutomaticCost(card: Card, byMinion: Minion | undefined) {
     const players = usePlayersStore()
     const gameBus = useGameBusStore()
     const { automaticCostPaymentEnabled } = useUIFeatures()
+    // In Puppeteer mode the local user plays for every player
+    const isPuppeteer = useGameStateStore().gameType === GameType.Puppeteer
 
     if (
         !automaticCostPaymentEnabled.value ||
         !(card instanceof LibraryCard) ||
-        card.controller.oid != players.selfPlayerOid
+        !(isPuppeteer || card.controller.oid == players.selfPlayerOid)
     ) {
         return
     }
@@ -44,7 +48,8 @@ function applyAutomaticCost(card: Card, byMinion: Minion | undefined) {
     if (card.isType.master) {
         const poolCost = resolveCost(card.poolCost)
         if (poolCost > 0) {
-            const paid = gameMutations.changePool.actSelf({
+            // Use .act instead of .actSelf so the log display the correct author in puppeteer mode
+            const paid = gameMutations.changePool.act(card.controller, {
                 player: card.controller,
                 amount: -poolCost,
             })
@@ -64,12 +69,16 @@ function applyAutomaticCost(card: Card, byMinion: Minion | undefined) {
         // A variable "X" cost has no declared value here, so it resolves to 0.
         const bloodCost = resolveCost(card.bloodCost)
         const poolCost = resolveCost(card.poolCost)
+        // Use .act instead of .actSelf so the log display the correct author in puppeteer mode
         const bloodPaid =
             bloodCost > 0 &&
-            gameMutations.changeBlood.actSelf({ card: byMinion, amount: -bloodCost }).isValid
+            gameMutations.changeBlood.act(byMinion.controller, {
+                card: byMinion,
+                amount: -bloodCost,
+            }).isValid
         const poolPaid =
             poolCost > 0 &&
-            gameMutations.changePool.actSelf({
+            gameMutations.changePool.act(byMinion.controller, {
                 player: byMinion.controller,
                 amount: -poolCost,
             }).isValid
@@ -87,19 +96,22 @@ function applyAutomaticCost(card: Card, byMinion: Minion | undefined) {
 function applyAutoReplace(card: Card, wasInHand: boolean) {
     const players = usePlayersStore()
     const { autoReplaceCardsEnabled } = useUIFeatures()
+    // In Puppeteer mode the local user plays for every player
+    const isPuppeteer = useGameStateStore().gameType === GameType.Puppeteer
 
     if (
         !autoReplaceCardsEnabled.value ||
         !wasInHand ||
         !(card instanceof LibraryCard) ||
-        card.controller.oid != players.selfPlayerOid ||
+        !(isPuppeteer || card.controller.oid == players.selfPlayerOid) ||
         card.hasDoNotReplaceClause ||
         card.controller.library.isEmpty
     ) {
         return
     }
 
-    gameMutations.drawLibrary.actSelf({ player: card.controller })
+    // Use .act instead of .actSelf so the log display the correct author in puppeteer mode
+    gameMutations.drawLibrary.act(card.controller, { player: card.controller })
 }
 
 export function playCard({
@@ -286,7 +298,10 @@ export function validateTargetDeclaration(target: Card | Player) {
                 resetDeclaration()
             } else {
                 useBusStore().alertWarning(
-                    `Invalid target for action ${MinionActionNames[gameBus.actionDeclaration.type]} : ${selfSecureName(target)}`,
+                    t('alerts.invalidTarget', {
+                        action: minionActionName(gameBus.actionDeclaration.type),
+                        target: selfSecureName(target),
+                    }),
                 )
             }
             return
@@ -328,7 +343,7 @@ export function validateActionCardDeclaration(card: Card) {
     }
 
     if (!gameBus.actionDeclaration.validActionCards.includes(card)) {
-        useBusStore().alertWarning(`Invalid action card : ${card.name}`)
+        useBusStore().alertWarning(t('alerts.invalidActionCard', { card: card.displayName }))
         return
     }
 

@@ -112,7 +112,7 @@
             :color="playerColor"
             :dropColor="dropColor"
             :cardRegion="player.library"
-            :showTopCard="player == players.selfPlayer"
+            :showTopCard="showDrawStackTopCard"
             draw="library"
         />
         <RegionCardStackGo
@@ -124,7 +124,7 @@
             :color="playerColor"
             :dropColor="dropColor"
             :cardRegion="player.crypt"
-            :showTopCard="player == players.selfPlayer"
+            :showTopCard="showDrawStackTopCard"
             draw="crypt"
         />
         <RegionCardStackGo
@@ -179,7 +179,7 @@
             :originX="0.5"
             :x="PLAY_AREA_WIDTH / 2"
             :y="CONTROLLED_ZONE_HEIGHT / 2 - 40"
-            text="OUSTED"
+            :text="t('playArea.ousted')"
             :style="{
                 color: '#a63446',
                 fontSize: '52px',
@@ -195,7 +195,7 @@
             :y="CONTROLLED_ZONE_HEIGHT / 2 + 40"
             :width="200"
             :height="50"
-            text="Hide Play Area"
+            :text="t('playArea.hide')"
             :textStyle="{ fontSize: '20px' }"
             @click="players.toggleHidden(player.oid)"
         />
@@ -219,6 +219,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '@/client/i18n/index.ts'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import Phaser, { GameObjects } from 'phaser'
 import { Container, Rectangle, refObj, Text } from 'phavuer'
@@ -246,6 +247,8 @@ import PlayerBarGo from '@/client/game/objects/PlayerBarGo.vue'
 import { PhaserDataKey } from '@/client/game/types.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
+import { useGameStateStore } from '@/client/store/gameState.ts'
+import { GameType } from '@/shared/types/state.ts'
 import CardGroupGO from '@/client/game/objects/CardGroupGO.vue'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import { Snap } from '@/shared/utils.ts'
@@ -258,6 +261,13 @@ const { player } = defineProps<{
 
 const gameBus = useGameBusStore()
 const players = usePlayersStore()
+const gameState = useGameStateStore()
+
+// Other players' library and crypt show their card back only in Puppeteer mode,
+// where the user can make anyone draw
+const showDrawStackTopCard = computed(
+    () => player == players.selfPlayer || gameState.gameType === GameType.Puppeteer,
+)
 
 const oustedOverlay = refObj<GameObjects.Rectangle>()
 const oustedText = refObj<GameObjects.Text>()

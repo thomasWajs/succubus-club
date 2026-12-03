@@ -8,16 +8,22 @@
             <CommandButton
                 class="is-danger cancel-button"
                 :command="commands.Cancel"
+                :disabled="!isEngine && !history.nextCancellableMutation"
             >
-                Undo
+                {{ t('commands.undo') }}
             </CommandButton>
 
-            <PopupMenu label="Display">
+            <PopupMenu :label="t('gameControls.display')">
                 <div
                     v-if="!gameState.isFreeTable"
                     class="scale-controls"
                 >
-                    <span class="scale-label">Card Scale</span>
+                    <span
+                        class="scale-label"
+                        :style="{ fontSize: `${cardScaleLabelFontSize}px` }"
+                    >
+                        {{ t('gameControls.cardScale') }}
+                    </span>
                     <div class="scale-buttons">
                         <CommandButton :command="commands.DecreaseScale"> - </CommandButton>
                         <span class="scale-text">{{
@@ -31,26 +37,26 @@
                     :command="commands.FocusMode"
                     class="align-center"
                 >
-                    Focus Mode
+                    {{ t('commands.focusMode') }}
                 </CommandButton>
                 <button
                     v-if="gameState.isFreeTable"
                     class="game-button align-center"
                     @click="resetFreeTableCamera"
                 >
-                    Reset Camera
+                    {{ t('gameControls.resetCamera') }}
                 </button>
                 <button
                     class="game-button align-center"
                     @click="resetLayout"
                 >
-                    Reset Layout
+                    {{ t('gameControls.resetLayout') }}
                 </button>
             </PopupMenu>
 
             <PopupMenu
                 ref="gameMenu"
-                label="Game"
+                :label="t('gameControls.game')"
             >
                 <button
                     v-if="manualControlsEnabled"
@@ -58,37 +64,37 @@
                     :disabled="!!gameState.referendum"
                     @click="callReferendum"
                 >
-                    Call Referendum
+                    {{ t('gameControls.callReferendum') }}
                 </button>
                 <CommandButton
                     v-if="manualControlsEnabled"
                     :command="commands.DiscardAtRandom"
                 >
-                    Discard At Random
+                    {{ t('commands.discardAtRandom') }}
                 </CommandButton>
                 <CommandButton :command="commands.ClearDeclaredTargets">
-                    Clear Targets
+                    {{ t('commands.clearTargets') }}
                 </CommandButton>
                 <button
                     v-if="manualControlsEnabled"
                     class="game-button"
                     @click="rollRandomResult('coin')"
                 >
-                    Flip A Coin
+                    {{ t('gameControls.flipCoin') }}
                 </button>
                 <button
                     v-if="manualControlsEnabled"
                     class="game-button"
                     @click="rollRandomResult('d6')"
                 >
-                    Roll A D6
+                    {{ t('gameControls.rollD6') }}
                 </button>
                 <button
                     v-if="manualControlsEnabled"
                     class="game-button"
                     @click="openSecretInterface"
                 >
-                    Secret Choice
+                    {{ t('gameControls.secretChoice') }}
                 </button>
             </PopupMenu>
         </div>
@@ -100,7 +106,7 @@
                 class="unlock-all-button"
                 :command="commands.UnlockAll"
             >
-                Unlock All
+                {{ t('commands.unlockAll') }}
             </CommandButton>
 
             <CommandButton
@@ -112,23 +118,15 @@
                 {{ engine.pending?.decline ? 'Decline to block' : 'Pass' }}
             </CommandButton>
 
-            <!-- Cards with an effect -->
-            <div
-                class="cards-during-current-phase"
-                :class="{
-                    'has-effect': gameState.cardsDuringCurrentPhase.length > 0,
-                    'is-hidden': !glowInPlayEnabled,
-                }"
-                @click="pingCardsDuringCurrentPhase"
-            >
-                {{ gameState.cardsDuringCurrentPhase.length }} cards with an effect
-            </div>
+            <CardsWithEffect v-if="glowInPlayEnabled" />
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { t } from '@/client/i18n/index.ts'
+import { fittedFontSize } from '@/client/i18n/fit.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
@@ -137,6 +135,8 @@ import { resetFreeTableCamera } from '@/client/game/camera.ts'
 import { useCommands } from '@/client/game/composables/useCommands.ts'
 import CommandButton from '@/client/ui/ingame/CommandButton.vue'
 import PopupMenu from '@/client/ui/components/PopupMenu.vue'
+import CardsWithEffect from '@/client/ui/ingame/topArea/CardsWithEffect.vue'
+import { useHistoryStore } from '@/client/store/history.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import { rollRandomResult } from '@/client/state/gameMutations.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
@@ -147,6 +147,7 @@ import { enginePassOption } from '@/client/engine/driver.ts'
 const gameState = useGameStateStore()
 const gameBus = useGameBusStore()
 const players = usePlayersStore()
+const history = useHistoryStore()
 const commands = useCommands()
 const { isEngine } = useEngineMode()
 const engine = useEngineStore()
@@ -156,6 +157,14 @@ const { glowInPlayEnabled, manualControlsEnabled } = useUIFeatures()
 
 const gameMenu = ref<InstanceType<typeof PopupMenu> | null>(null)
 
+// The scale label shrinks with its length, but never below a readable size : what is still too
+// long for its room wraps on a second line ( see .scale-label )
+const SCALE_LABEL_MIN_FONT_SIZE = 10
+
+const cardScaleLabelFontSize = computed(() =>
+    Math.max(SCALE_LABEL_MIN_FONT_SIZE, fittedFontSize(t('gameControls.cardScale'), 12, 19)),
+)
+
 function openSecretInterface() {
     gameMenu.value?.close()
     gameBus.secretInterfaceShown = true
@@ -164,18 +173,6 @@ function openSecretInterface() {
 function callReferendum() {
     gameMenu.value?.close()
     gameMutations.REFERENDUM_call.actSelf({})
-}
-
-/**
- * Cards during current phase
- */
-
-function pingCardsDuringCurrentPhase() {
-    for (const card of gameState.cardsDuringCurrentPhase) {
-        // We ping directly through the game bus, and not through a gameMutation
-        // because we don't want to spam other players.
-        gameBus.pingCard(card.oid)
-    }
 }
 </script>
 
@@ -189,46 +186,23 @@ function pingCardsDuringCurrentPhase() {
 .right-controls {
     display: flex;
     align-items: stretch;
-    gap: 5px;
     // Anchor the group to the right so it stays in place even when
     // .game-mutations is hidden (non-player view).
     margin-left: auto;
-    // Keep the contents right-anchored inside the fixed width. A no-op while the
-    // flex:1 Unlock All button fills the row, but for spectators ( button hidden
-    // via v-if ) it pushes the lone cards indicator to the right edge.
-    justify-content: flex-end;
-    // Match the fixed width of .phases (2 nav buttons + 5 phase boxes) so the
-    // group's left edge lines up with the left edge of the phases block above.
+    // Match the fixed width of .phases (2 nav buttons + 5 phase boxes) : Unlock All
+    // lines up with its left edge, the cards indicator with its right edge.
     width: $right-controls-width;
 
     .unlock-all-button {
-        // Grow to fill the space left of the cards indicator, so the button's
-        // left edge aligns with .phases while staying adjacent to the cards.
-        flex: 1;
-        white-space: nowrap;
-    }
-}
-
-.cards-during-current-phase {
-    display: flex;
-    align-items: center;
-    background-color: light-dark($pale-grey, $dusk-grey-3);
-    border: solid 1px var(--ui-subtle-border);
-    color: var(--ui-panel-text-muted);
-    padding: 0 5px;
-
-    &.has-effect {
-        background-color: darken(desaturate(rgba(180, 90, 40, 0.8), 15%), 5%);
-        border-color: $mist-grey;
-        color: var(--ui-panel-text);
-        transition: background-color 0.4s linear;
-        cursor: pointer;
+        // Fits the label of every language
+        width: 125px;
+        padding-left: 2px;
+        padding-right: 2px;
     }
 
-    // Keeps its footprint so Unlock All has the same width in every mode.
-    &.is-hidden {
-        visibility: hidden;
-        pointer-events: none;
+    .cards-with-effect {
+        // On the right even when Unlock All is hidden (non-player view)
+        margin-left: auto;
     }
 }
 
@@ -271,33 +245,23 @@ function pingCardsDuringCurrentPhase() {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 35px;
+        gap: 12px;
         padding: 2px 5px;
         color: white;
         font-size: 12px;
         font-weight: 600;
-        width: 190px;
+        width: 240px;
 
-        .scale-label {
-            white-space: nowrap;
-        }
-
+        // Content-sized, so the label gets everything else
         .scale-buttons {
             display: flex;
             align-items: center;
-            gap: 4px;
-            flex: 1;
+            gap: 8px;
 
-            .scale-text {
-                padding: 5px;
-                flex: 1;
-                text-align: center;
-            }
-
+            // Fixed width : the +/- buttons stay compact in every language
             .game-button {
-                flex: 1;
                 justify-content: center;
-                min-width: 26px;
+                min-width: 28px;
 
                 padding: 3px 0;
                 border: 1px solid var(--ui-control-border);

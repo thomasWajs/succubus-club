@@ -50,7 +50,7 @@
                         v-if="messages.length === 0"
                         class="chat-empty"
                     >
-                        No messages yet. Say hello!
+                        {{ t('lobbyChat.empty') }}
                     </div>
                     <template
                         v-for="(item, index) in chatItems"
@@ -81,7 +81,7 @@
                     v-if="disabled"
                     class="chat-disabled-note"
                 >
-                    {{ disabledMessage ?? 'You cannot send messages here.' }}
+                    {{ disabledMessage ?? t('lobbyChat.cannotSend') }}
                 </div>
                 <div
                     v-else
@@ -90,7 +90,7 @@
                     <input
                         v-model="draft"
                         class="chat-input"
-                        placeholder="Type a message..."
+                        :placeholder="t('lobbyChat.placeholder')"
                         @keydown.enter="send"
                     />
                     <button
@@ -98,7 +98,7 @@
                         :disabled="!draft.trim() || onCooldown"
                         @click="send"
                     >
-                        Send
+                        {{ t('lobbyChat.send') }}
                     </button>
                 </div>
             </div>
@@ -110,6 +110,7 @@
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { CHAT_LANGUAGES } from '@/shared/const/languages.ts'
 import { useLanguagePreferenceStore } from '@/client/store/languagePreference.ts'
+import { currentLanguage, t } from '@/client/i18n/index.ts'
 
 const languagePreference = useLanguagePreferenceStore()
 
@@ -153,11 +154,15 @@ const onCooldown = ref(false)
 let cooldownTimer: ReturnType<typeof setTimeout> | null = null
 
 function formatTimestamp(timestamp: Date) {
-    return timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    return timestamp.toLocaleTimeString(currentLanguage(), { hour: '2-digit', minute: '2-digit' })
 }
 
 function formatDate(timestamp: Date) {
-    return timestamp.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })
+    return timestamp.toLocaleDateString(currentLanguage(), {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+    })
 }
 
 function isSameDay(a: Date, b: Date) {

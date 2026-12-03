@@ -8,7 +8,9 @@
                 &lt;
             </CommandButton>
 
-            <span class="turn-number"> Turn<br />#{{ gameState.turnNumber }} </span>
+            <span class="turn-number">
+                {{ t('turnControls.turn') }}<br />#{{ gameState.turnNumber }}
+            </span>
             <span
                 :style="playerTagStyle(gameState.activePlayer)"
                 class="active-player inline-player-name"
@@ -41,16 +43,15 @@
                 <span
                     v-if="phase == gameState.turnPhase"
                     class="phase-box active"
-                    >{{ gameState.turnPhase }}</span
+                    :style="{ fontSize: `${fittedFontSize(activePhaseName, 14, 9)}px` }"
+                    >{{ activePhaseName }}</span
                 >
                 <span
                     v-else
                     class="phase-box"
                     @click="manualControlsEnabled && gameMutations.goToTurnPhase.actSelf({ index })"
                 >
-                    <!-- Disambiguate Master and Minion with the second letter -->
-                    {{ phase.charAt(0).toUpperCase()
-                    }}<template v-if="index == 1 || index == 2">{{ phase.charAt(1) }}</template>
+                    {{ t(PHASE_SHORT_IDS[phase]) }}
                 </span>
             </template>
 
@@ -66,7 +67,12 @@
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
-import { TurnSequence } from '@/shared/const/model.ts'
+import { TurnPhase, TurnSequence } from '@/shared/const/model.ts'
+import type { MessageId } from '@/shared/i18n/message.ts'
+import { t } from '@/client/i18n/index.ts'
+import { term } from '@/client/i18n/terms.ts'
+import { fittedFontSize } from '@/client/i18n/fit.ts'
+import { computed } from 'vue'
 import { useCommands } from '@/client/game/composables/useCommands.ts'
 import CommandButton from '@/client/ui/ingame/CommandButton.vue'
 import TimerDisplay from '@/client/ui/ingame/topArea/TimerDisplay.vue'
@@ -77,6 +83,18 @@ const gameState = useGameStateStore()
 const players = usePlayersStore()
 const commands = useCommands()
 const { manualControlsEnabled } = useUIFeatures()
+
+// The name of the current phase, in the box of 70px : a long one gets a smaller font
+const activePhaseName = computed(() => term('phase', gameState.turnPhase))
+
+// Master and Minion share their first letter : each language gives its own short names
+const PHASE_SHORT_IDS: Record<TurnPhase, MessageId> = {
+    [TurnPhase.Unlock]: 'turnControls.phaseShort.unlock',
+    [TurnPhase.Master]: 'turnControls.phaseShort.master',
+    [TurnPhase.Minion]: 'turnControls.phaseShort.minion',
+    [TurnPhase.Influence]: 'turnControls.phaseShort.influence',
+    [TurnPhase.Discard]: 'turnControls.phaseShort.discard',
+}
 </script>
 
 <style lang="scss">

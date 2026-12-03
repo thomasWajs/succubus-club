@@ -1,6 +1,6 @@
 <template>
     <div id="RightColumnPlayers">
-        <div class="separator">Players</div>
+        <div class="separator">{{ t('rightColumn.players') }}</div>
         <div
             v-for="player in gameState.players"
             :key="player.oid"
@@ -15,13 +15,13 @@
                 v-if="players.disconnectedPlayers.has(player.oid)"
                 class="disconnected-icon"
                 name="disconnected"
-                title="Disconnected"
+                :title="t('rightColumn.disconnected')"
             />
             <Icon
                 v-if="player.isOusted"
                 class="ousted-icon"
                 name="ousted"
-                title="Ousted"
+                :title="t('rightColumn.ousted')"
             />
             <span
                 class="player-name"
@@ -33,14 +33,18 @@
             <Icon
                 class="visibility-icon"
                 :name="players.hiddenPlayers.has(player.oid) ? 'hidden' : 'visible'"
-                :title="players.hiddenPlayers.has(player.oid) ? 'Hidden' : 'Visible'"
+                :title="
+                    players.hiddenPlayers.has(player.oid) ?
+                        t('rightColumn.hidden')
+                    :   t('rightColumn.visible')
+                "
                 @click="players.toggleHidden(player.oid)"
             />
         </div>
 
         <template v-if="gameState.gameType == GameType.Multiplayer">
             <template v-if="multiplayer.judgeUsers.length > 0">
-                <div class="separator">Judges</div>
+                <div class="separator">{{ t('room.judges') }}</div>
                 <div
                     v-for="judge in multiplayer.judgeUsers"
                     :key="judge.permId"
@@ -53,7 +57,7 @@
             </template>
 
             <template v-if="multiplayer.spectatorUsers.length > 0">
-                <div class="separator">Spectators</div>
+                <div class="separator">{{ t('room.spectators') }}</div>
                 <div
                     v-for="spectator in multiplayer.spectatorUsers"
                     :key="spectator.permId"
@@ -71,6 +75,7 @@
 <script setup lang="ts">
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { useMultiplayerStore } from '@/client/store/multiplayer.ts'
+import { t } from '@/client/i18n/index.ts'
 import { GameType } from '@/shared/types/state.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { playerNameRgba } from '@/client/colors.ts'

@@ -2,13 +2,15 @@
     <div
         class="resize-handle"
         :class="orientation"
-        title="Drag to resize · Double-click to reset"
+        :title="t('rightColumn.resizeHandle')"
         @pointerdown="onPointerDown"
         @dblclick="emit('reset')"
     />
 </template>
 
 <script setup lang="ts">
+import { t } from '@/client/i18n/index.ts'
+
 const props = defineProps<{
     orientation: 'vertical' | 'horizontal'
 }>()

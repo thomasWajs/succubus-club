@@ -10,6 +10,7 @@ const ICON_NAMES = [
     'blood',
     'burn',
     'camera',
+    'card-effect',
     'chat',
     'chevron-up',
     'coin',

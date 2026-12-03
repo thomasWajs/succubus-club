@@ -6,28 +6,28 @@
                 class="nav-heading"
                 active-class="active"
             >
-                What is it
+                {{ t('about.nav.whatIsIt') }}
             </RouterLink>
             <RouterLink
                 :to="{ name: ROUTES.AboutRequirements }"
                 class="nav-heading"
                 active-class="active"
             >
-                Requirements
+                {{ t('about.nav.requirements') }}
             </RouterLink>
             <RouterLink
                 :to="{ name: ROUTES.AboutContribute }"
                 class="nav-heading"
                 active-class="active"
             >
-                Contribute
+                {{ t('about.nav.contribute') }}
             </RouterLink>
             <RouterLink
                 :to="{ name: ROUTES.AboutCopyright }"
                 class="nav-heading"
                 active-class="active"
             >
-                Copyright
+                {{ t('about.nav.copyright') }}
             </RouterLink>
         </div>
     </div>
@@ -35,6 +35,7 @@
 
 <script setup lang="ts">
 import { ROUTES } from '@/client/ui/router.ts'
+import { t } from '@/client/i18n/index.ts'
 </script>
 
 <style lang="scss">

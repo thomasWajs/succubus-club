@@ -5,7 +5,7 @@
         @click.self="close"
     >
         <div class="menu-content">
-            <h3>Menu</h3>
+            <h3>{{ t('gameMenu.title') }}</h3>
 
             <button
                 v-if="manualControlsEnabled"
@@ -14,18 +14,18 @@
                 @click="saveGame(false)"
             >
                 <template v-if="gameBus.savingState == SavingState.Saving">
-                    <Icon name="save" /> Saving...
+                    <Icon name="save" /> {{ t('gameMenu.saving') }}
                 </template>
                 <template v-else-if="gameBus.savingState == SavingState.AutoSaving">
-                    <Icon name="save" /> Auto-Saving...
+                    <Icon name="save" /> {{ t('gameMenu.autoSaving') }}
                 </template>
                 <template v-else-if="gameBus.savingState == SavingState.Done">
-                    <Icon name="success" /> Save OK
+                    <Icon name="success" /> {{ t('gameMenu.saveOk') }}
                 </template>
                 <template v-else-if="gameBus.savingState == SavingState.Error">
-                    <Icon name="error" /> Save Error
+                    <Icon name="error" /> {{ t('gameMenu.saveError') }}
                 </template>
-                <template v-else>Save Game</template>
+                <template v-else>{{ t('gameMenu.save') }}</template>
             </button>
 
             <button
@@ -33,7 +33,7 @@
                 class="menu-button"
                 @click="resyncGame"
             >
-                Resync Game
+                {{ t('gameMenu.resync') }}
             </button>
 
             <button
@@ -41,33 +41,31 @@
                 class="menu-button"
                 @click="reportBug"
             >
-                Report a bug
+                {{ t('gameMenu.reportBug') }}
             </button>
 
             <button
                 class="menu-button"
                 @click="leaveDialog?.showModal()"
             >
-                Leave game
+                {{ t('gameMenu.leave') }}
             </button>
 
             <button
                 v-if="gameState.gameType == GameType.Multiplayer"
                 class="menu-button"
                 :disabled="!multiplayer.selfIsRoomWriter"
-                :title="
-                    multiplayer.selfIsRoomWriter ? '' : 'Only the room host can start a new table'
-                "
+                :title="multiplayer.selfIsRoomWriter ? '' : t('gameMenu.onlyHostNewTable')"
                 @click="newTableDialog?.showModal()"
             >
-                New table
+                {{ t('gameMenu.newTable') }}
             </button>
 
             <button
                 class="menu-button close-button"
                 @click="close"
             >
-                Back to the game
+                {{ t('gameMenu.back') }}
             </button>
         </div>
     </dialog>
@@ -78,20 +76,20 @@
         class="confirm-dialog"
     >
         <div class="dialog-content">
-            <h3>Leave Game?</h3>
-            <p>Are you sure you want to leave the game?</p>
+            <h3>{{ t('gameMenu.leaveTitle') }}</h3>
+            <p>{{ t('gameMenu.leaveQuestion') }}</p>
             <div class="dialog-buttons">
                 <button
                     class="game-button cancel is-muted"
                     @click="leaveDialog?.close()"
                 >
-                    Cancel
+                    {{ t('common.cancel') }}
                 </button>
                 <button
-                    class="game-button"
+                    class="game-button is-highlighted"
                     @click="leaveGame(true)"
                 >
-                    Leave
+                    {{ t('gameMenu.leaveConfirm') }}
                 </button>
             </div>
         </div>
@@ -103,23 +101,20 @@
         class="confirm-dialog"
     >
         <div class="dialog-content">
-            <h3>Start a new table?</h3>
-            <p>
-                The current game will be ended for everyone, and all players will be sent back to
-                the game room.
-            </p>
+            <h3>{{ t('gameMenu.newTableTitle') }}</h3>
+            <p>{{ t('gameMenu.newTableWarning') }}</p>
             <div class="dialog-buttons">
                 <button
                     class="game-button cancel is-muted"
                     @click="newTableDialog?.close()"
                 >
-                    Cancel
+                    {{ t('common.cancel') }}
                 </button>
                 <button
-                    class="game-button"
+                    class="game-button is-highlighted"
                     @click="confirmNewTable"
                 >
-                    New table
+                    {{ t('gameMenu.newTable') }}
                 </button>
             </div>
         </div>
@@ -128,6 +123,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { t, tWithError } from '@/client/i18n/index.ts'
 import { useBusStore, useGameBusStore } from '@/client/store/bus.ts'
 import { saveGame, SavingState } from '@/client/gateway/savedGames.ts'
 import { GameType } from '@/shared/types/state.ts'
@@ -172,11 +168,7 @@ async function confirmNewTable() {
     try {
         await startNewTable()
     } catch (error) {
-        let message = 'Could not start a new table'
-        if (error instanceof Error) {
-            message = `${message} : ${error.message}`
-        }
-        bus.alertError(message)
+        bus.alertError(tWithError('gameMenu.newTableFailed', error))
     }
 }
 

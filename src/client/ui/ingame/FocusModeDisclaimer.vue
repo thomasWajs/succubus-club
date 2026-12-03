@@ -4,12 +4,15 @@
         class="focus-mode-disclaimer-modal"
     >
         <div class="modal-content">
-            <h2>Focus Mode</h2>
-            <p>
-                This mode keeps the active player on the center of the screen, with its prey on the
-                left and its predator on the right.
-            </p>
-            <p>You can hit <strong>"Z"</strong> key when hovering a card to zoom in.</p>
+            <h2>{{ t('commands.focusMode') }}</h2>
+            <p>{{ t('focusMode.description') }}</p>
+            <I18nT
+                keypath="focusMode.zoomHint"
+                scope="global"
+                tag="p"
+            >
+                <template #key><strong>"Z"</strong></template>
+            </I18nT>
 
             <div class="modal-footer">
                 <label class="dont-show-again">
@@ -17,14 +20,14 @@
                         v-model="dontShowAgain"
                         type="checkbox"
                     />
-                    Don't show again
+                    {{ t('common.dontShowAgain') }}
                 </label>
 
                 <button
                     class="understood-button"
                     @click="closeModal"
                 >
-                    Understood
+                    {{ t('focusMode.understood') }}
                 </button>
             </div>
         </div>
@@ -33,6 +36,8 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { I18nT } from 'vue-i18n'
+import { t } from '@/client/i18n/index.ts'
 
 const dialogRef = ref<HTMLDialogElement | null>(null)
 const dontShowAgain = ref(false)

@@ -16,7 +16,7 @@
                 <button
                     v-if="bus.alert.dismissible"
                     class="alert-dismiss"
-                    title="Dismiss"
+                    :title="t('common.dismiss')"
                     @click="bus.dismissAlert()"
                 >
                     <svg
@@ -50,6 +50,7 @@
 
 <script setup lang="ts">
 import { useBusStore } from '@/client/store/bus.ts'
+import { t } from '@/client/i18n/index.ts'
 
 const bus = useBusStore()
 </script>

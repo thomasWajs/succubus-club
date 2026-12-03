@@ -11,10 +11,10 @@
                     {{ action.minionAction.actingMinion.name }} </span
                 >:
                 <template v-if="action.minionAction.type == MinionActionType.ActionCardFromHand">
-                    {{ action.minionAction.card.actionVerb + ' ' }}
+                    {{ cardActionVerb(action.minionAction.card) + ' ' }}
                 </template>
 
-                <strong>{{ actions.getVerbName(action.minionAction) }}</strong>
+                <strong>{{ minionActionVerb(action.minionAction) }}</strong>
                 <template v-if="action.minionAction.type == MinionActionType.ActionCardFromHand">
                     <DisciplineIcon
                         v-for="use in action.minionAction.usage.disciplines ?? []"
@@ -29,7 +29,7 @@
                 <template v-if="action.minionAction.target">
                     {{
                         (action.minionAction.type == MinionActionType.ActionCardFromHand ?
-                            ' on '
+                            ' ' + t('actionInfos.on') + ' '
                         :   ' ') + selfSecureName(action.minionAction.target)
                     }}
                 </template>
@@ -40,8 +40,8 @@
                         action.minionAction.card
                     "
                 >
-                    Provided By
-                    {{ action.minionAction.card.name }}
+                    {{ t('actionInfos.providedBy') }}
+                    {{ action.minionAction.card.displayName }}
                 </template>
             </div>
 
@@ -61,17 +61,18 @@
                             {{ decision.player.shortName }}
                         </strong>
                         <template v-if="decision.minionName">
-                            <strong>Block</strong> with
+                            <strong>{{ t('actionInfos.block') }}</strong>
+                            {{ t('actionInfos.with') }}
                             <span class="cryptCard">{{ decision.minionName }}</span>
                         </template>
-                        <strong v-else> No Block </strong>
+                        <strong v-else> {{ t('actionInfos.noBlock') }} </strong>
                     </div>
                 </template>
                 <div
                     v-else
                     class="waiting-block-decision"
                 >
-                    No block declaration
+                    {{ t('actionInfos.noBlockDeclaration') }}
                 </div>
             </div>
         </div>
@@ -87,7 +88,7 @@
                 <PropertyStepper
                     :readOnly="!manualControlsEnabled"
                     :value="action.stealth"
-                    label="Stealth"
+                    :label="t('attributes.stealth')"
                     @change="changeProperty(ActionProperty.Stealth, $event)"
                 />
             </span>
@@ -100,7 +101,7 @@
                     v-if="actions.isBleed(action.minionAction)"
                     :readOnly="!manualControlsEnabled"
                     :value="action.bleed"
-                    label="Bleed"
+                    :label="t('attributes.bleed')"
                     @change="changeProperty(ActionProperty.Bleed, $event)"
                 />
 
@@ -108,7 +109,7 @@
                     v-if="actions.isHunt(action.minionAction)"
                     :readOnly="!manualControlsEnabled"
                     :value="action.hunt"
-                    label="Hunt"
+                    :label="t('attributes.hunt')"
                     @change="changeProperty(ActionProperty.Hunt, $event)"
                 />
             </span>
@@ -124,7 +125,7 @@
                 <PropertyStepper
                     :readOnly="!manualControlsEnabled"
                     :value="action.intercept"
-                    label="Intercept"
+                    :label="t('attributes.intercept')"
                     @change="changeProperty(ActionProperty.Intercept, $event)"
                 />
             </span>
@@ -140,7 +141,7 @@
                     class="game-button"
                     @click="callReferendum"
                 >
-                    Start referendum
+                    {{ t('actionInfos.startReferendum') }}
                 </button>
 
                 <button
@@ -148,14 +149,14 @@
                     class="game-button"
                     @click="payActionCost"
                 >
-                    Pay action cost
+                    {{ t('actionInfos.payActionCost') }}
                 </button>
 
                 <button
                     class="game-button is-danger"
                     @click="gameMutations.ACTION_endAction.actSelf({})"
                 >
-                    End action
+                    {{ t('actionInfos.endAction') }}
                 </button>
             </div>
 
@@ -188,7 +189,7 @@
                     v-if="botDisplay"
                     class="impulse-player"
                 >
-                    Impulse
+                    {{ t('actionInfos.impulse') }}
                     <strong
                         :style="{
                             color: playerNameRgba(action.impulsePlayer),
@@ -208,7 +209,7 @@
                         })
                     "
                 >
-                    No block
+                    {{ t('actionInfos.noBlockButton') }}
                 </button>
 
                 <button
@@ -221,7 +222,7 @@
                         })
                     "
                 >
-                    Pass impulse
+                    {{ t('actionInfos.passImpulse') }}
                 </button>
             </div>
         </div>
@@ -231,6 +232,8 @@
 <script setup lang="ts">
 import { playerNameRgba, playerTagStyle } from '@/client/colors.ts'
 import { computed } from 'vue'
+import { t } from '@/client/i18n/index.ts'
+import { cardActionVerb, minionActionVerb } from '@/client/i18n/gameTerms.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import {

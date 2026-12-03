@@ -19,7 +19,7 @@
     with the card rotated 90deg displayed below it -->
     <template v-if="showTopCard">
         <Text
-            :text="`${cardRegion.name} (${cardRegion.length})`"
+            :text="`${term('region', cardRegion.name)} (${cardRegion.length})`"
             :style="{ color: playAreaTextColor(), fontSize: '13px' }"
             :origin="0.5"
             :x="x"
@@ -58,7 +58,7 @@
 
     <Text
         v-else
-        :text="`${cardRegion.name} (${cardRegion.length})`"
+        :text="`${term('region', cardRegion.name)} (${cardRegion.length})`"
         :style="{ color: playAreaTextColor(), fontSize: '13px' }"
         :origin="0.5"
         :x="x"
@@ -73,11 +73,13 @@
             top: `${drawHoverAttrs.y + 40}px`,
         }"
     >
-        Draw {{ draw }}
+        {{ draw ? t(draw === 'crypt' ? 'commands.drawCrypt' : 'commands.drawLibrary') : '' }}
     </div>
 </template>
 
 <script setup lang="ts">
+import { t } from '@/client/i18n/index.ts'
+import { term } from '@/client/i18n/terms.ts'
 import { computed } from 'vue'
 import { GameObjects } from 'phaser'
 import { Image, Rectangle, refObj, Text } from 'phavuer'

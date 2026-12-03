@@ -164,6 +164,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '@/client/i18n/index.ts'
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import Phaser, { GameObjects } from 'phaser'
 import { Image, onPreUpdate, Polygon, Rectangle, refObj, Text, useScene } from 'phavuer'
@@ -281,17 +282,23 @@ const ballotsBadgeX = computed(
         BADGE_TEXT_GAP,
 )
 const countBadges = computed(() => {
-    const badges = [{ label: 'VP', count: player.victoryPoints, badgeX: vpBadgeX.value }]
+    const badges = [
+        {
+            label: t('playerBar.victoryPoints'),
+            count: player.victoryPoints,
+            badgeX: vpBadgeX.value,
+        },
+    ]
     if (aidsEnabled.value) {
         badges.push({
-            label: totalVotes.value > 1 ? 'Votes' : 'Vote',
+            label: t('playerBar.votes', { count: totalVotes.value }),
             count: totalVotes.value,
             badgeX: votesBadgeX.value,
         })
         // Only when the player has at least one
         if (totalBallots.value >= 1) {
             badges.push({
-                label: totalBallots.value > 1 ? 'Ballots' : 'Ballot',
+                label: t('playerBar.ballots', { count: totalBallots.value }),
                 count: totalBallots.value,
                 badgeX: ballotsBadgeX.value,
             })

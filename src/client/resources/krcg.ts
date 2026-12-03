@@ -1,5 +1,6 @@
 import { Deck, DeckList } from '@/shared/types/gateway.ts'
 import { KrcgDeck } from '@/shared/types/resources.ts'
+import { MessageError, msg } from '@/shared/i18n/message.ts'
 
 export const KRCG_API_ENDPOINTS = {
     convert: 'https://v4.api.krcg.org/convert/json',
@@ -26,11 +27,18 @@ async function checkKrcgResponse(response: Response): Promise<KrcgDeck> {
     try {
         krcgDeck = await response.json()
     } catch (_) {
-        throw new Error('KRCG API returned an invalid response.')
+        throw new MessageError(
+            msg('deck.errors.krcgInvalid'),
+            'KRCG API returned an invalid response.',
+        )
     }
 
-    if (!krcgDeck) throw new Error('KRCG API returned an empty response.')
-    if (!krcgDeck.cards) throw new Error('KRCG API returned an empty deck')
+    if (!krcgDeck) {
+        throw new MessageError(msg('deck.errors.krcgEmpty'), 'KRCG API returned an empty response.')
+    }
+    if (!krcgDeck.cards) {
+        throw new MessageError(msg('deck.errors.krcgEmptyDeck'), 'KRCG API returned an empty deck')
+    }
 
     return krcgDeck as KrcgDeck
 }

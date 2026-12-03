@@ -3,11 +3,12 @@
         class="next-turn"
         :command="commands.AdvanceTurn"
     >
-        Next Turn
+        {{ t('nextTurn.label') }}
     </CommandButton>
 </template>
 
 <script setup lang="ts">
+import { t } from '@/client/i18n/index.ts'
 import { useCommands } from '@/client/game/composables/useCommands.ts'
 import CommandButton from '@/client/ui/ingame/CommandButton.vue'
 
@@ -23,7 +24,6 @@ const commands = useCommands()
 
     kbd {
         font-size: 18px;
-        margin-right: 8px;
     }
 }
 </style>

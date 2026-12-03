@@ -98,7 +98,7 @@
     --ui-button-danger-bg: #{themed($burgundy-red, $oxblood-red)};
     --ui-button-danger-border: #{themed($shadow-grey, $mahogany-red)};
 
-    // Floating panels : action cloud, usage editor, tooltips, dialogs
+    // Floating panels : action cloud, usage editor, dialogs
     --ui-floating-bg: #{themed($ash-grey, $dusk-grey-5)};
     --ui-floating-border: #{themed(rgba($blood-red, 0.2), $dusk-grey-7)};
     --ui-floating-control-bg: #{themed($slate-grey, $dusk-grey-3)};
@@ -110,7 +110,8 @@
     --ui-menu-outline: #{themed($shadow-grey, $dusk-grey-1)};
     --ui-menu-hover-bg: #{themed(color.adjust($shadow-teal, $lightness: 8%), $dusk-grey-6)};
 
-    // Tooltips ( on the floating panel colors )
+    // Tooltips : darker than the buttons on the dark theme, not to be mistaken for one
+    --ui-tooltip-bg: #{themed($ash-grey, $dusk-grey-3)};
     --ui-tooltip-border: #{themed(black, $dusk-grey-7)};
 
     // Keyboard keys ( `kbd` )

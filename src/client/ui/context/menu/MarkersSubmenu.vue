@@ -3,7 +3,7 @@
         v-for="(markers, markerType) in MainMarkers"
         :key="markerType"
     >
-        <div class="menu-header">{{ markerType }}</div>
+        <div class="menu-header">{{ markerGroupName(markerType) }}</div>
         <template
             v-for="marker in markers"
             :key="marker"
@@ -13,7 +13,7 @@
                 :closeOnClick="true"
                 :cardAction="(card: Card) => toggleMarker(card, marker)"
             >
-                {{ marker }}
+                {{ markerName(markerType, marker) }}
                 <template
                     v-if="gameBus.contextMenu.cards.some(card => card.hasMarker(marker))"
                     #right
@@ -27,13 +27,13 @@
         </template>
     </template>
 
-    <div class="menu-header">Custom</div>
+    <div class="menu-header">{{ t('contextMenu.customMarkers') }}</div>
 
     <div class="create-marker">
         <input
             v-model="markerText"
             type="text"
-            placeholder="Create marker..."
+            :placeholder="t('contextMenu.createMarker')"
             @keydown.stop
             @keydown.enter="createCustomMarker"
         />
@@ -42,7 +42,7 @@
             @keydown.stop
             @click="createCustomMarker"
         >
-            Ok
+            {{ t('contextMenu.ok') }}
         </button>
     </div>
 
@@ -73,6 +73,9 @@ import { Card } from '@/shared/model/Card.ts'
 import { MainMarkers, Marker } from '@/shared/const/model.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
+import { t } from '@/client/i18n/index.ts'
+import { term, type TermCategory } from '@/client/i18n/terms.ts'
+import type { MessageId } from '@/shared/i18n/message.ts'
 import Icon from '@/client/ui/components/Icon.vue'
 
 const gameBus = useGameBusStore()
@@ -83,6 +86,22 @@ function toggleMarker(card: Card, marker: Marker) {
         marker,
         operation: card.hasMarker(marker) ? 'Remove' : 'Add',
     })
+}
+
+type MarkerGroup = keyof typeof MainMarkers
+
+const MARKER_GROUPS: Record<MarkerGroup, { nameId: MessageId; category: TermCategory }> = {
+    Sect: { nameId: 'contextMenu.markerGroup.sect', category: 'sect' },
+    Trait: { nameId: 'contextMenu.markerGroup.trait', category: 'trait' },
+    Path: { nameId: 'contextMenu.markerGroup.path', category: 'path' },
+}
+
+function markerGroupName(group: MarkerGroup): string {
+    return t(MARKER_GROUPS[group].nameId)
+}
+
+function markerName(group: MarkerGroup, marker: Marker): string {
+    return term(MARKER_GROUPS[group].category, marker)
 }
 
 const markerText = ref('')

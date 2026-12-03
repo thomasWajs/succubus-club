@@ -1,19 +1,19 @@
 import { Player } from '@/shared/model/Player.ts'
-import { Card, COUNTER_FIELDS } from '@/shared/model/Card.ts'
+import { Card, COUNTER_FIELDS, CounterColor } from '@/shared/model/Card.ts'
 import { Marker } from '@/shared/const/model.ts'
-import {
-    AMOUNT_LOG_PLACEHOLDER,
-    CARD_LOG_PLACEHOLDER,
-    COUNT_LOG_PLACEHOLDER,
-} from '@/shared/const/game.ts'
+import { CARD_LOG_PLACEHOLDER } from '@/shared/const/game.ts'
 import { CardBaseAttribute, Invalid, VALID, Validity } from '@/shared/types/state.ts'
 import { MutationSyncMode, VersioningId, VersioningTarget } from '@/shared/types/multiplayer.ts'
 import { getCardAttribute, setCardAttribute } from '@/shared/state/cards/cardAttributes.ts'
-import { secureName } from '@/shared/state/cards/cardVisibility.ts'
+import { secureNameParam } from '@/shared/state/cards/cardVisibility.ts'
+import { type Message, type MessageId, msg } from '@/shared/i18n/message.ts'
+import { attributeMessage, logAttributeMessage, markerMessage } from '@/shared/i18n/gameMessages.ts'
+import { signedAmount } from '@/shared/state/history/logEntries.ts'
 import { GameState } from '@/shared/state/gameState.ts'
 import { LogGroup } from '@/shared/types/history.ts'
 import {
     bloodDetail,
+    bloodNameMessage,
     counterDetail,
     logPlayer,
     poolDetail,
@@ -39,15 +39,21 @@ export class ChangeBlood extends ChangeCounterMutation {
 
         // There's no blood outside of the play area
         if (!this.params.card.isIn.play)
-            return Invalid(
-                `${secureName(this.params.card, this.author)} : Cannot change ${bloodName} because it is not in play`,
-            )
+            return Invalid('validity.bloodNotInPlay', {
+                card: secureNameParam(this.params.card, this.author),
+                blood: msg(
+                    bloodName == 'life' ? 'validity.bloodName.life' : 'validity.bloodName.blood',
+                ),
+            })
 
         // Cannot get a negative blood amount
         if (this.params.card.blood + this.params.amount < 0) {
-            return Invalid(
-                `${secureName(this.params.card, this.author)} : Cannot go below 0 ${bloodName}`,
-            )
+            return Invalid('validity.bloodBelowZero', {
+                card: secureNameParam(this.params.card, this.author),
+                blood: msg(
+                    bloodName == 'life' ? 'validity.bloodName.life' : 'validity.bloodName.blood',
+                ),
+            })
         }
 
         return VALID
@@ -58,7 +64,11 @@ export class ChangeBlood extends ChangeCounterMutation {
     }
 
     formatForLog() {
-        return `${AMOUNT_LOG_PLACEHOLDER} ${this.params.card.bloodName} on ${CARD_LOG_PLACEHOLDER}`
+        return msg('log.changeBlood', {
+            amount: signedAmount(this.params.amount),
+            blood: bloodNameMessage(this.params.card),
+            card: CARD_LOG_PLACEHOLDER,
+        })
     }
 
     formatLogDetails() {
@@ -77,6 +87,16 @@ export class ChangeBlood extends ChangeCounterMutation {
     }
 }
 
+const COUNTER_MESSAGE_IDS: Record<CounterColor, MessageId> = {
+    green: 'log.detail.greenCounter',
+    orange: 'log.detail.orangeCounter',
+    purple: 'log.detail.purpleCounter',
+}
+
+function counterMessage(color: CounterColor): Message {
+    return msg(COUNTER_MESSAGE_IDS[color])
+}
+
 /**
  * Change a colored counter (green, orange, purple)
  */
@@ -87,15 +107,15 @@ export class ChangeCounter extends ChangeCounterMutation<ChangeColoredCounterPar
     getValidity() {
         // There's no counters outside of the play area
         if (!this.params.card.isIn.play)
-            return Invalid(
-                `${secureName(this.params.card, this.author)} : Cannot change counter because it is not in play`,
-            )
+            return Invalid('validity.counterNotInPlay', {
+                card: secureNameParam(this.params.card, this.author),
+            })
 
         // Cannot get a negative counter amount
         if (this.params.card[COUNTER_FIELDS[this.params.color]] + this.params.amount < 0) {
-            return Invalid(
-                `${secureName(this.params.card, this.author)} : Cannot go below 0 counter`,
-            )
+            return Invalid('validity.counterBelowZero', {
+                card: secureNameParam(this.params.card, this.author),
+            })
         }
 
         return VALID
@@ -107,14 +127,18 @@ export class ChangeCounter extends ChangeCounterMutation<ChangeColoredCounterPar
     }
 
     formatForLog() {
-        return `${AMOUNT_LOG_PLACEHOLDER} ${this.params.color} counter on ${CARD_LOG_PLACEHOLDER}`
+        return msg('log.changeCounter', {
+            amount: signedAmount(this.params.amount),
+            counter: counterMessage(this.params.color),
+            card: CARD_LOG_PLACEHOLDER,
+        })
     }
 
     formatLogDetails() {
         const value = this.params.card[COUNTER_FIELDS[this.params.color]]
         return [
             counterDetail(
-                `${this.params.color} counter`,
+                counterMessage(this.params.color),
                 value,
                 this.params.amount,
                 this.params.color,
@@ -157,9 +181,9 @@ export class ChangeMarker extends GameMutation<ChangeMarkerParams> {
     getValidity() {
         // There's no markers outside of the play area
         if (!this.params.card.isIn.play)
-            return Invalid(
-                `${secureName(this.params.card, this.author)} : Cannot change marker because it is not in play`,
-            )
+            return Invalid('validity.markerNotInPlay', {
+                card: secureNameParam(this.params.card, this.author),
+            })
 
         return VALID
     }
@@ -177,7 +201,10 @@ export class ChangeMarker extends GameMutation<ChangeMarkerParams> {
     }
 
     formatForLog() {
-        return `${this.params.operation} ${this.params.marker} on ${CARD_LOG_PLACEHOLDER}`
+        return msg(this.params.operation == 'Add' ? 'log.markerAdd' : 'log.markerRemove', {
+            marker: markerMessage(this.params.marker),
+            card: CARD_LOG_PLACEHOLDER,
+        })
     }
 
     get card() {
@@ -216,9 +243,10 @@ export class ChangeCardAttribute extends GameMutation<ChangeCardAttributeParams>
     getValidity() {
         const value = getCardAttribute(this.params.card, this.params.attribute)
         if (value === null) {
-            return Invalid(
-                `${secureName(this.params.card, this.author)} : cannot edit ${this.params.attribute}`,
-            )
+            return Invalid('validity.cannotEditAttribute', {
+                card: secureNameParam(this.params.card, this.author),
+                attribute: attributeMessage(this.params.attribute),
+            })
         }
         return VALID
     }
@@ -231,12 +259,18 @@ export class ChangeCardAttribute extends GameMutation<ChangeCardAttributeParams>
     }
 
     formatForLog() {
-        return `${AMOUNT_LOG_PLACEHOLDER} base ${this.params.attribute} on ${CARD_LOG_PLACEHOLDER}`
+        return msg('log.changeAttribute', {
+            amount: signedAmount(this.params.amount),
+            attribute: logAttributeMessage(this.params.attribute),
+            card: CARD_LOG_PLACEHOLDER,
+        })
     }
 
     formatLogDetails() {
         const value = getCardAttribute(this.params.card, this.params.attribute) ?? 0
-        return [counterDetail(this.params.attribute, value, this.params.amount)]
+        return [
+            counterDetail(logAttributeMessage(this.params.attribute), value, this.params.amount),
+        ]
     }
 
     get logGroup(): LogGroup {
@@ -269,7 +303,7 @@ export class ChangePool extends GameMutation<ChangePoolParams> {
     getValidity() {
         // Cannot get a negative pool amount
         if (this.params.player.pool + this.params.amount < 0) {
-            return Invalid(`${this.params.player.name} : Cannot go below 0 pool`)
+            return Invalid('validity.poolBelowZero', { player: this.params.player.name })
         }
 
         return VALID
@@ -277,7 +311,7 @@ export class ChangePool extends GameMutation<ChangePoolParams> {
 
     protected getStrictValidity(_gameState: GameState): Validity {
         if (this.params.player.oid != this.author.oid) {
-            return Invalid(`Players can only change their own pool`)
+            return Invalid('validity.ownPool')
         }
 
         return VALID
@@ -288,7 +322,10 @@ export class ChangePool extends GameMutation<ChangePoolParams> {
     }
 
     formatForLog() {
-        return `${AMOUNT_LOG_PLACEHOLDER} pool on ${logPlayer(this.params.player)}`
+        return msg('log.changePool', {
+            amount: signedAmount(this.params.amount),
+            player: logPlayer(this.params.player),
+        })
     }
 
     formatLogDetails() {
@@ -322,18 +359,18 @@ export class Influence extends ChangeCounterMutation {
 
     getValidity() {
         if (!this.params.card.canBeInfluenced()) {
-            return Invalid('Influence must be done on uncontrolled vampires')
+            return Invalid('validity.influenceUncontrolled')
         }
         // Retro ( a negative amount ) : the blood goes back to the pool, it must be there
         if (this.params.card.blood + this.params.amount < 0) {
-            return Invalid('Not enough blood to move back to the pool')
+            return Invalid('validity.retroNotEnoughBlood')
         }
         return VALID
     }
 
     protected getStrictValidity(_gameState: GameState): Validity {
         if (this.params.card.controllerOid != this.author.oid) {
-            return Invalid(`Players can only influence their own cards`)
+            return Invalid('validity.ownInfluence')
         }
 
         return VALID
@@ -352,10 +389,10 @@ export class Influence extends ChangeCounterMutation {
 
     // A retro gives its size, unsigned : the log groups it with the influences all the same
     formatForLog() {
-        if (this.params.amount < 0) {
-            return `Retro ${COUNT_LOG_PLACEHOLDER} on ${CARD_LOG_PLACEHOLDER}`
-        }
-        return `Influence ${COUNT_LOG_PLACEHOLDER} on ${CARD_LOG_PLACEHOLDER}`
+        return msg(this.params.amount < 0 ? 'log.retro' : 'log.influence', {
+            count: Math.abs(this.params.amount),
+            card: CARD_LOG_PLACEHOLDER,
+        })
     }
 
     // The pool pays for the blood

@@ -23,7 +23,7 @@
             :scale="scale"
             :rotation="rotation"
             icon="chevron-up"
-            text="Ready"
+            :text="t('hoverButtons.ready')"
             :textStyle="INFLUENCE_BUTTON_TEXT_STYLE"
             :backgroundColor="Colors.MOVE_TO_READY_BUTTON"
             @pointerover="onPointerOver"
@@ -64,6 +64,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '@/client/i18n/index.ts'
 import { computed, nextTick, ref, watch } from 'vue'
 import Phaser, { GameObjects } from 'phaser'
 import { Container, Image, refObj } from 'phavuer'

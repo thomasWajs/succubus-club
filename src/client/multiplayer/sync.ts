@@ -1,3 +1,4 @@
+import { t } from '@/client/i18n/index.ts'
 import { useMultiplayerStore } from '@/client/store/multiplayer.ts'
 import { loadGame, serializeMultiplayerGame } from '@/client/gateway/serialization.ts'
 import { AnyGameMutation, GameMutationId } from '@/shared/state/gameMutations.ts'
@@ -530,12 +531,12 @@ export function startGameResync(isUserRequest: boolean) {
     resetSync()
 
     if (isUserRequest) {
-        bus.alertWarning('Resyncing... Please wait.', {
+        bus.alertWarning(t('alerts.resyncing'), {
             dismissible: false,
             blockInteraction: true,
         })
     } else {
-        bus.alertError('Your game is out of sync with other players. Resyncing... Please wait.', {
+        bus.alertError(t('alerts.outOfSync'), {
             dismissible: false,
             blockInteraction: true,
         })
@@ -552,7 +553,7 @@ export function endGameResync() {
             DESYNC_MESSAGE_MINIMUM_TIME_VISIBLE -
             (new Date().getTime() - (desyncDate?.getTime() ?? 0))
         setTimeout(() => {
-            bus.alertSuccess('Game successfully resynced with other players.')
+            bus.alertSuccess(t('alerts.resynced'))
         }, timeout)
     }
     bus.isResyncing = false

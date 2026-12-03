@@ -28,6 +28,7 @@ import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import { useSelection } from '@/client/game/composables/useSelection.ts'
 import { Card, Minion } from '@/shared/model/Card.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
+import { t } from '@/client/i18n/index.ts'
 import { selfCanAttemptBlock } from '@/client/state/self.ts'
 import { getBlockingDecision } from '@/shared/state/gameplay/actionState.ts'
 import { chooseEngineOption, engineCardOptions, engineOptionCards } from '@/client/engine/driver.ts'
@@ -317,7 +318,7 @@ function getActingMinionActions(actingMinion: Minion): FloatingActionData[] {
     if (isCardReady(actingMinion)) {
         if (prey) {
             actions.push({
-                label: 'Bleed',
+                label: t('actionName.bleed'),
                 left: x - cardActionGap,
                 top: northActionsTop,
                 translate: 'translateX(-100%)',
@@ -333,7 +334,7 @@ function getActingMinionActions(actingMinion: Minion): FloatingActionData[] {
 
         if (actingMinion.isVampire()) {
             actions.push({
-                label: 'Hunt',
+                label: t('actionName.hunt'),
                 left: x,
                 top: northActionsTop,
                 onClick: () => {
@@ -345,7 +346,7 @@ function getActingMinionActions(actingMinion: Minion): FloatingActionData[] {
             })
 
             actions.push({
-                label: 'Diablerize',
+                label: t('actionName.diablerize'),
                 left: eastActionsLeft,
                 top: cardTop + cardActionHeight + cardActionGap,
                 disabled: allVampiresInTorpor.length == 0,
@@ -362,7 +363,7 @@ function getActingMinionActions(actingMinion: Minion): FloatingActionData[] {
             })
 
             actions.push({
-                label: 'Rescue',
+                label: t('floatingActions.rescue'),
                 left: westActionsRight,
                 top: cardTop + cardActionHeight + cardActionGap,
                 translate: 'translateX(-100%)',
@@ -381,7 +382,7 @@ function getActingMinionActions(actingMinion: Minion): FloatingActionData[] {
         }
 
         actions.push({
-            label: 'Card In Hand',
+            label: t('floatingActions.cardInHand'),
             left: eastActionsLeft,
             top: cardTop,
             disabled: actionsInHand.length == 0,
@@ -397,7 +398,7 @@ function getActingMinionActions(actingMinion: Minion): FloatingActionData[] {
         })
 
         actions.push({
-            label: 'Card In Play',
+            label: t('floatingActions.cardInPlay'),
             left: westActionsRight,
             top: cardTop,
             translate: 'translateX(-100%)',
@@ -416,7 +417,7 @@ function getActingMinionActions(actingMinion: Minion): FloatingActionData[] {
     // Vampire in torpor : can only leave torpor.
     if (actingMinion.isIn.torpor) {
         actions.push({
-            label: 'Leave Torpor',
+            label: t('floatingActions.leaveTorpor'),
             left: x,
             translate: 'translateX(-50%)',
             top: northActionsTop,
@@ -471,7 +472,7 @@ function getCallReferendumActions(card: Card): FloatingActionData[] {
 
     return [
         {
-            label: 'Start Referendum',
+            label: t('floatingActions.startReferendum'),
             left: x,
             translate: 'translateX(-50%)',
             // Above the card, like the embrace-like action. A minion already
@@ -496,7 +497,7 @@ function getBlockActions(minion: Minion, isBlocking: boolean): FloatingActionDat
     const { x, northActionsTopSmall } = positionning
     return [
         {
-            label: isBlocking ? 'End Block' : 'Attempt Block',
+            label: isBlocking ? t('floatingActions.endBlock') : t('floatingActions.attemptBlock'),
             left: x,
             translate: 'translateX(-50%)',
             top: northActionsTopSmall,
@@ -516,7 +517,7 @@ function getEmbraceLikeActions(embraceLike: Card): FloatingActionData[] {
     const { x, northActionsTopSmall } = positionning
     return [
         {
-            label: 'Become Vampire',
+            label: t('floatingActions.becomeVampire'),
             left: x,
             translate: 'translateX(-50%)',
             top: northActionsTopSmall,

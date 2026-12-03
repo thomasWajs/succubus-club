@@ -16,25 +16,25 @@ export class GovernTheUnaligned extends ActionCardImplementation {
 
     canDeclare(actingMinion: Minion) {
         if (!this.level) {
-            return Invalid('Usage has no level')
+            return Invalid('validity.usageNoLevel')
         }
         if (!this.usage.target) {
-            return Invalid('Usage has no target')
+            return Invalid('validity.usageNoTarget')
         }
 
         if (this.level == DisciplineLevel.INFERIOR && !(this.usage.target instanceof Player)) {
-            return Invalid('[inf] Target must be a player')
+            return Invalid('validity.infTargetPlayer')
         }
 
         if (this.level == DisciplineLevel.SUPERIOR) {
             if (!(this.usage.target instanceof Card && this.usage.target.isVampire())) {
-                return Invalid('[SUP] Target must be a vampire')
+                return Invalid('validity.supTargetVampire')
             }
             if (!this.usage.target.region.is.uncontrolled) {
-                return Invalid('[SUP] Target must be uncontrolled')
+                return Invalid('validity.supTargetUncontrolled')
             }
             if (actingMinion.minionAttrs.capacity <= this.usage.target.minionAttrs.capacity) {
-                return Invalid('[SUP] Target must be younger')
+                return Invalid('validity.supTargetYounger')
             }
         }
 

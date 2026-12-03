@@ -7,8 +7,8 @@
             <template
                 v-if="gameBus.actionDeclaration.type && gameBus.actionDeclaration.validTargets"
             >
-                Select
-                <strong>{{ MinionActionNames[gameBus.actionDeclaration.type] }}</strong> target
+                {{ t('declarationHint.selectBefore') }}
+                <strong>{{ declaredActionName }}</strong> {{ t('declarationHint.target') }}
             </template>
 
             <template
@@ -17,7 +17,18 @@
                     gameBus.actionDeclaration.actingMinion
                 "
             >
-                Choose an <strong>action card</strong> from your <strong>hand</strong>
+                <I18nT
+                    keypath="declarationHint.chooseFromHand"
+                    scope="global"
+                    tag="span"
+                >
+                    <template #card
+                        ><strong>{{ t('declarationHint.actionCard') }}</strong></template
+                    >
+                    <template #hand
+                        ><strong>{{ t('declarationHint.hand') }}</strong></template
+                    >
+                </I18nT>
             </template>
 
             <template
@@ -26,7 +37,15 @@
                     gameBus.actionDeclaration.actingMinion
                 "
             >
-                Choose a <strong>card in play</strong> that provides an action
+                <I18nT
+                    keypath="declarationHint.chooseInPlay"
+                    scope="global"
+                    tag="span"
+                >
+                    <template #card
+                        ><strong>{{ t('declarationHint.cardInPlay') }}</strong></template
+                    >
+                </I18nT>
             </template>
         </div>
     </CentralPanel>
@@ -34,11 +53,19 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { I18nT } from 'vue-i18n'
 import { useGameBusStore } from '@/client/store/bus.ts'
-import { MinionActionNames, MinionActionType } from '@/shared/types/state.ts'
+import { MinionActionType } from '@/shared/types/state.ts'
+import { t } from '@/client/i18n/index.ts'
+import { minionActionName } from '@/client/i18n/gameTerms.ts'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
 
 const gameBus = useGameBusStore()
+
+const declaredActionName = computed(() => {
+    const type = gameBus.actionDeclaration.type
+    return type && type in MinionActionType ? minionActionName(type as MinionActionType) : ''
+})
 
 // Mirrors the render conditions below : only show the panel when at least one
 // hint actually has something to say, so it never appears as an empty box.

@@ -1,3 +1,13 @@
+## [1.3.0] - 2026-12-03
+
+Features:
+- Internationalization ( cards and screens ) : french, spanish, portuguese
+- Handle more "undo" situations
+
+Bugfix:
+- In Pupeeter mode : reinstate draw stacks, fix auto-replace
+- Highlight reveal buttons in dark mode
+
 ## [1.2.0] - 2026-11-30
 
 Features:

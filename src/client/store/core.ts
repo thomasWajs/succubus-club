@@ -6,9 +6,14 @@ import { shallowRef } from 'vue'
 import { storeAvatar } from '@/client/gateway/user.ts'
 import { initTabletopBackground } from '@/client/gateway/background.ts'
 import { initUiTheme } from '@/client/gateway/uiTheme.ts'
+import { initUiLanguage } from '@/client/i18n/uiLanguage.ts'
 import { initThemePrompt } from '@/client/gateway/themePrompt.ts'
 
 const userProfile = await DbUserProfile.get()
+
+// The language comes first : whatever shows from here on is already in it, and it decides which
+// card resources to fetch.
+await initUiLanguage()
 
 // The theme decides the default tabletop background, so load it first.
 await initUiTheme()

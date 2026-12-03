@@ -20,6 +20,12 @@ export interface CardResource {
     rulings: Ruling[]
 }
 
+// What a language says of a card, to display. The game logic reads the English `name` and `text`.
+export interface CardTranslation {
+    name: string
+    text: string
+}
+
 export interface CryptCardResource extends CardResource {
     adv: string | [boolean, number]
     capacity: number

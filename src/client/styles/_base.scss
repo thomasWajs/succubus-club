@@ -231,6 +231,15 @@ select {
         border-color: var(--ui-button-muted-border);
     }
 
+    // Dark theme only : the selected button of a toggle group takes the purple of the current
+    // turn phase, the others keep the normal button look ( light theme dims the muted ones instead )
+    &.is-highlighted {
+        @include dark-ui {
+            background: var(--ui-current-bg);
+            color: var(--ui-contrast-text);
+        }
+    }
+
     &.is-danger {
         background: var(--ui-button-danger-bg);
         border-color: var(--ui-button-danger-border);
@@ -273,7 +282,7 @@ select {
 }
 
 .context-submenu {
-    width: 220px;
+    width: 260px;
 }
 
 // A row of the context menus built around a PropertyStepper. A four-column grid so the buttons
@@ -340,7 +349,7 @@ select {
     padding: 8px 12px;
     border: solid 1px var(--ui-tooltip-border);
 
-    background: var(--ui-floating-bg);
+    background: var(--ui-tooltip-bg);
     color: var(--ui-text-on-dark);
 
     white-space: nowrap;

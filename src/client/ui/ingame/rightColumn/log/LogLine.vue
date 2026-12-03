@@ -9,7 +9,7 @@
             class="author-name"
             :style="{ color: authorTextColor }"
         >
-            {{ logEntry.authorName }}
+            {{ logAuthorName(logEntry) }}
         </span>
         <span
             v-if="timeVisible"
@@ -51,7 +51,7 @@
                     @mouseenter="emit('link', logEntry.cancelsMutationId ?? null)"
                     @mouseleave="emit('link', null)"
                 >
-                    {{ logEntry.resolvesConflict ? 'Conflict' : 'Undo' }}
+                    {{ logEntry.resolvesConflict ? t('log.conflict') : t('log.undo') }}
                 </span>
                 <!-- Use v-html only with mutation logs -->
                 <span
@@ -127,10 +127,15 @@ import {
     isCancelEntry,
     isChatEntry,
 } from '@/client/ui/ingame/rightColumn/log/logRows.ts'
+import { t } from '@/client/i18n/index.ts'
 import {
     findLogCard,
+    lineText,
     logAuthorBarColor,
+    logAuthorName,
     logDetailIcon,
+    logDetailLabel,
+    logDetailValue,
     logEntryCard,
     logTextHtml,
     logTime,
@@ -201,13 +206,14 @@ const authorTextColor = computed(() => logAuthorRgba(logEntry.value.authorColorR
 const entryCard = computed(() => logEntryCard(textEntry.value))
 
 const mutationLogHtml = computed(() =>
-    logTextHtml(groupLineText(isGroup.value ? entries : [textEntry.value]), entryCard.value),
+    logTextHtml(
+        lineText(groupLineText(isGroup.value ? entries : [textEntry.value])),
+        entryCard.value,
+    ),
 )
 
 const undoTagTitle = computed(() =>
-    logEntry.value.resolvesConflict ?
-        'Undone automatically, to resolve a conflict between players. The undone action is highlighted above'
-    :   'Undoes an earlier action, highlighted above',
+    logEntry.value.resolvesConflict ? t('log.conflictTitle') : t('log.undoTitle'),
 )
 
 /** Details **/
@@ -217,10 +223,10 @@ const undoTagTitle = computed(() =>
 const detailsHtml = computed(() => {
     const firstDetails = firstEntry.value.details ?? []
     return (logEntry.value.details ?? []).map((detail, index) => ({
-        label: detail.label,
+        label: logDetailLabel(detail.label),
         icon: detail.icon ? logDetailIcon(detail.icon) : undefined,
         from: isGroup.value ? (firstDetails[index]?.from ?? detail.from) : detail.from,
-        valueHtml: logTextHtml(detail.value, entryCard.value),
+        valueHtml: logTextHtml(logDetailValue(detail.value), entryCard.value),
     }))
 })
 

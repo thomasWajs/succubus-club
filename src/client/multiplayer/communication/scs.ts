@@ -1,3 +1,4 @@
+import { t, translate } from '@/client/i18n/index.ts'
 import {
     CommunicationMode,
     ErrorMessage,
@@ -41,7 +42,7 @@ interface ScsCommunication extends Communication {
  */
 
 export function onReceiveServerError(message: ErrorMessage) {
-    useBusStore().alertError(`SCS ${message.message}`)
+    useBusStore().alertError(t('alerts.scsError', { detail: translate(message.error) }))
 }
 
 // The server only talks to clients of its own version, and closes right after this message.
@@ -145,10 +146,10 @@ export const scsCommunication: ScsCommunication = {
                 router.currentRoute.value.name == ROUTES.Game &&
                 multiplayer.currentGameRoom?.communication == CommunicationMode.SCS
             ) {
-                useBusStore().alertError('Connection lost with SCS. Trying to reconnect...')
+                useBusStore().alertError(t('alerts.scsConnectionLost'))
 
                 await waitUntil(() => multiplayer.scsStatus == ScsStatus.Connected, 300)
-                useBusStore().alertSuccess("Connection with SCS restored. You're back online.")
+                useBusStore().alertSuccess(t('alerts.scsRestored'))
             }
         }, 2000)
     },

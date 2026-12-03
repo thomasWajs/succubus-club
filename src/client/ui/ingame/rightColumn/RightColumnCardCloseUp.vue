@@ -9,7 +9,7 @@
                     :class="{ active: cardTab === 'card' }"
                     @click="cardTab = 'card'"
                 >
-                    Card
+                    {{ t('closeUp.card') }}
                 </button>
                 <button
                     class="tab-button"
@@ -19,7 +19,7 @@
                     }"
                     @click="cardTab = 'rulings'"
                 >
-                    Rulings
+                    {{ t('closeUp.rulings') }}
                 </button>
             </div>
 
@@ -34,7 +34,7 @@
 
                 <button
                     class="bar-button"
-                    title="User preferences"
+                    :title="t('closeUp.userPreferences')"
                     @click="openPreferences"
                 >
                     <Icon name="preferences" />
@@ -42,7 +42,7 @@
 
                 <button
                     class="bar-button"
-                    title="Menu"
+                    :title="t('closeUp.menu')"
                     @click="gameMenu?.open()"
                 >
                     <Icon name="menu" />
@@ -71,7 +71,7 @@
                     v-if="closeUpCardRulings.length === 0"
                     class="no-rulings"
                 >
-                    No rulings for this card
+                    {{ t('closeUp.noRulings') }}
                 </div>
                 <div
                     v-for="ruling in closeUpCardRulings"
@@ -107,7 +107,7 @@
                     v-if="closeUpIsPinned"
                     class="pinned-marker"
                     :style="{ left: `${closeUpCardWidth}px` }"
-                    title="Pinned card. Click to unpin"
+                    :title="t('closeUp.pinnedCard')"
                     @click="gameBus.unpinCloseUpCard()"
                 >
                     <Icon name="pin" />
@@ -135,6 +135,8 @@ import {
     UiThemeChoice,
 } from '@/client/gateway/uiTheme.ts'
 import { IconName } from '@/client/resources/icons.ts'
+import { t } from '@/client/i18n/index.ts'
+import { msg } from '@/shared/i18n/message.ts'
 
 const core = useCoreStore()
 const gameBus = useGameBusStore()
@@ -171,7 +173,11 @@ function nextThemeChoice() {
 
 const themeButtonTitle = computed(() => {
     const current = UI_THEME_CHOICES[themeChoiceIndex()]
-    return `Theme : ${current?.label}. Click for ${nextThemeChoice()?.label}`
+    const next = nextThemeChoice()
+    if (!current || !next) {
+        return ''
+    }
+    return t('closeUp.themeButton', { current: msg(current.labelId), next: msg(next.labelId) })
 })
 
 function cycleUiTheme() {

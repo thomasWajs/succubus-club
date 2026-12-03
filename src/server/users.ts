@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { PermanentId, SetUserMessage, User } from '@/shared/types/multiplayer.ts'
 import { ConnectionInfo } from './types.ts'
+import { ServerError } from './errors.ts'
 import logger from './logger.ts'
 import { loadUserSecretHash, saveUserSecretHash, touchUserSecret } from './persistence.ts'
 
@@ -38,7 +39,7 @@ function verifySecret(permId: PermanentId, secret: unknown) {
         secret.length < MIN_SECRET_LENGTH ||
         secret.length > MAX_SECRET_LENGTH
     ) {
-        throw new Error('Missing or invalid user secret')
+        throw new ServerError('serverError.invalidSecret')
     }
 
     const hash = createHash('sha256').update(secret).digest()
@@ -46,7 +47,7 @@ function verifySecret(permId: PermanentId, secret: unknown) {
     if (!knownHex) {
         saveUserSecretHash(permId, hash.toString('hex'))
     } else if (!timingSafeEqual(hash, Buffer.from(knownHex, 'hex'))) {
-        throw new Error(`User ${permId} already exists`)
+        throw new ServerError('serverError.userExists', { user: permId })
     } else {
         touchUserSecret(permId)
     }
@@ -64,7 +65,7 @@ export async function handleSetUser(
     const { permId, name, isReady, secret, version } = message
 
     if (connection.permId && connection.permId != permId) {
-        throw new Error(`Connection is already set for another user : ${connection.permId}`)
+        throw new ServerError('serverError.connectionOtherUser', { user: connection.permId })
     }
 
     // Only the holder of the secret can speak as this permId

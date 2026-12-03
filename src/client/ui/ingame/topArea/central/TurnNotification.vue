@@ -1,6 +1,8 @@
 <template>
     <div class="turn-notification">
-        <span class="turn-notification-label">Turn #{{ gameState.turnNumber }}</span>
+        <span class="turn-notification-label">{{
+            t('turnNotification.turn', { number: gameState.turnNumber })
+        }}</span>
         <span
             class="inline-player-name turn-notification-player"
             :style="playerTagStyle(gameState.activePlayer)"
@@ -12,6 +14,7 @@
 
 <script setup lang="ts">
 import { useGameStateStore } from '@/client/store/gameState.ts'
+import { t } from '@/client/i18n/index.ts'
 import { playerTagStyle } from '@/client/colors.ts'
 
 const gameState = useGameStateStore()

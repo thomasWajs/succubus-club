@@ -1,7 +1,7 @@
 <template>
     <button
         class="game-button"
-        :class="{ 'is-muted': !isActive }"
+        :class="{ 'is-muted': !isActive, 'is-highlighted': isActive }"
         @click="giveControl()"
     >
         {{ player.name }}

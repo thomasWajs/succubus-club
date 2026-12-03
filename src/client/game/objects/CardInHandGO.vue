@@ -51,7 +51,7 @@
             :y="overlays.play.y"
             :width="60"
             :height="25"
-            text="Play"
+            :text="t('hand.play')"
             @pointerover="onPointerOver"
             @pointerout="onPointerOut"
             @click="overlayClick(playCardFromHand)"
@@ -84,7 +84,7 @@
         :y="overlays.moveToBottom.y"
         :width="MOVE_TO_BOTTOM_BUTTON_WIDTH"
         :height="MOVE_TO_BOTTOM_BUTTON_HEIGHT"
-        text="To Bottom"
+        text="t('hand.toBottom')"
         :textStyle="{ fontSize: '12px' }"
         :borderColor="offered.bottom ? Colors.CARD_GLOW : undefined"
         @pointerover="onPointerOver"
@@ -94,6 +94,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '@/client/i18n/index.ts'
 import { computed, ref, toRef } from 'vue'
 import { GameObjects, Geom, Input } from 'phaser'
 import { FxGlow, Image, Rectangle, refObj } from 'phavuer'

@@ -3,7 +3,7 @@
     <button
         v-if="hasUndo"
         class="undo-button"
-        title="Undo ( Backspace )"
+        :title="t('rightColumn.undoTitle')"
         @click.stop="undoLastAction()"
     >
         <Icon name="undo" />
@@ -12,6 +12,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { t } from '@/client/i18n/index.ts'
 import { useHistoryStore } from '@/client/store/history.ts'
 import { undoLastAction } from '@/client/state/gameMutations.ts'
 import Icon from '@/client/ui/components/Icon.vue'

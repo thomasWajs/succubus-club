@@ -25,7 +25,7 @@
     <Text
         v-if="!cardRegion.is.table"
         ref="regionName"
-        :text="cardRegion.name"
+        :text="term('region', cardRegion.name)"
         :style="{
             color: regionNameColor(color),
             fontSize: '13px',
@@ -58,6 +58,7 @@
 </template>
 
 <script setup lang="ts">
+import { term } from '@/client/i18n/terms.ts'
 import { computed } from 'vue'
 import Phaser, { GameObjects } from 'phaser'
 import { Line, Rectangle, Text } from 'phavuer'

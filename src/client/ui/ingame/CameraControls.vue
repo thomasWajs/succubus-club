@@ -8,7 +8,7 @@
         <button
             class="camera-trigger"
             :class="{ active: isOpen }"
-            title="Camera controls"
+            :title="t('cameraControls.title')"
             @click="isOpen = !isOpen"
         >
             <Icon name="camera" />
@@ -19,7 +19,7 @@
             class="camera-panel"
         >
             <div class="camera-panel-header">
-                <h2 class="section-title">Camera</h2>
+                <h2 class="section-title">{{ t('cameraControls.camera') }}</h2>
                 <button
                     class="close-button"
                     @click="isOpen = false"
@@ -30,16 +30,23 @@
 
             <div class="controls-list">
                 <div class="control-item">
-                    <span class="action"><Icon name="mouse" /> Wheel</span>
-                    <span class="result">Zoom in/out</span>
+                    <span class="action"
+                        ><Icon name="mouse" /> {{ t('cameraControls.wheel') }}</span
+                    >
+                    <span class="result">{{ t('cameraControls.zoom') }}</span>
                 </div>
                 <div class="control-item">
-                    <span class="action"><Icon name="mouse" /> Middle-click + Move</span>
-                    <span class="result">Pan</span>
+                    <span class="action"
+                        ><Icon name="mouse" /> {{ t('cameraControls.middleClick') }}</span
+                    >
+                    <span class="result">{{ t('cameraControls.pan') }}</span>
                 </div>
                 <div class="control-item">
-                    <span class="action"><kbd>Shift</kbd> + Click + Move</span>
-                    <span class="result">Rotate</span>
+                    <span class="action"
+                        ><kbd>{{ t('cameraControls.shift') }}</kbd> +
+                        {{ t('cameraControls.clickMove') }}</span
+                    >
+                    <span class="result">{{ t('cameraControls.rotate') }}</span>
                 </div>
             </div>
 
@@ -47,7 +54,7 @@
                 class="game-button reset-camera-button"
                 @click="resetFreeTableCamera"
             >
-                Reset Camera
+                {{ t('gameControls.resetCamera') }}
             </button>
         </div>
     </div>
@@ -55,6 +62,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { t } from '@/client/i18n/index.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { display, layout } from '@/client/game/display.ts'
 import { resetFreeTableCamera } from '@/client/game/camera.ts'

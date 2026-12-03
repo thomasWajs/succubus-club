@@ -4,6 +4,7 @@ import {
     GameMutationParams,
 } from '@/shared/state/gameMutations.ts'
 import { AvatarId, DeckList } from '@/shared/types/gateway.ts'
+import { Message } from '@/shared/i18n/message.ts'
 import { Player } from '@/shared/model/Player.ts'
 import { CardRegion } from '@/shared/model/CardRegion.ts'
 import { KnownCards } from '@/shared/types/state.ts'
@@ -210,6 +211,7 @@ export type InternedLogEntry = {
     w?: PlayerOid // activePlayerOid
     x?: GameMutationId // cancelsMutationId
     f?: true // resolvesConflict
+    e?: InternId // message, as a json string index in stringPool
     d?: InternId // details, as a json string index in stringPool
     // group key as string index in stringPool, group amount, 1 for a toggle
     g?: [InternId, number] | [InternId, number, 1]
@@ -306,7 +308,8 @@ export type GameMutationMessage = {
 
 export type ErrorMessage = {
     type: MultiplayerMessageType.Error
-    message: string
+    // Language-neutral : the client translates it
+    error: Message
 }
 
 /**

@@ -5,37 +5,52 @@
             <div class="current-room-header">
                 <div class="room-header-left">
                     <span class="teal-badge">
-                        {{ multiplayer.currentGameRoom.isCasual ? 'Casual' : 'Competitive' }}
+                        {{
+                            t(
+                                multiplayer.currentGameRoom.isCasual ?
+                                    'lobby.casual'
+                                :   'lobby.competitive',
+                            )
+                        }}
                     </span>
                     <span class="teal-badge">
                         {{
-                            multiplayer.currentGameRoom.communication === CommunicationMode.Ably ?
-                                'Direct'
-                            :   'SCS'
+                            t(
+                                (
+                                    multiplayer.currentGameRoom.communication ===
+                                        CommunicationMode.Ably
+                                ) ?
+                                    'lobby.direct'
+                                :   'lobby.scs',
+                            )
                         }}
                     </span>
                     <span
                         v-if="isSavedGame"
                         class="saved-game-badge"
                     >
-                        Saved Game
+                        {{ t('lobby.savedGame') }}
                     </span>
                     <span
                         v-if="multiplayer.judgeUsers.length > 0"
                         class="judge-badge"
                     >
-                        {{ multiplayer.judgeUsers.length }} Judge
+                        {{ t('room.judgeCount', { count: multiplayer.judgeUsers.length }) }}
                     </span>
                     <span
                         v-if="multiplayer.spectatorUsers.length > 0"
                         class="spectator-badge"
                     >
-                        {{ multiplayer.spectatorUsers.length }} Watching
+                        {{ t('room.watching', { total: multiplayer.spectatorUsers.length }) }}
                     </span>
                     <h3 class="panel-title">
-                        {{ multiplayer.currentGameRoom.name }} (
-                        {{ multiplayer.playerUsers.length }}/{{ MAX_PLAYERS }}
-                        )
+                        {{
+                            t('room.title', {
+                                name: multiplayer.currentGameRoom.name,
+                                total: multiplayer.playerUsers.length,
+                                max: MAX_PLAYERS,
+                            })
+                        }}
                     </h3>
                 </div>
 
@@ -44,7 +59,7 @@
                     v-if="isPickSeatingMode"
                     class="unseated-players"
                 >
-                    <span class="unseated-label">Waiting to pick:</span>
+                    <span class="unseated-label">{{ t('room.waitingToPick') }}</span>
                     <div class="unseated-list">
                         <div
                             v-for="user in unseatedUsers"
@@ -67,27 +82,26 @@
                     v-if="isSavedGame && !multiplayer.currentGameRoom.isStarted"
                     class="saved-game-message"
                 >
-                    <Icon name="save" /> This is a saved game. All non-ousted players must join to
-                    start.
+                    <Icon name="save" /> {{ t('room.savedGameMessage') }}
                 </span>
 
                 <span
                     v-else-if="multiplayer.isSeatingReady && !isPickSeatingMode"
                     class="seating-rolled-message"
                 >
-                    <Icon name="success" /> All players seated
+                    <Icon name="success" /> {{ t('room.allSeated') }}
                 </span>
 
                 <button
                     class="leave-btn"
                     @click="onLeaveRoom()"
                 >
-                    Leave Room
+                    {{ t('room.leave') }}
                 </button>
             </div>
 
             <div class="invite-link">
-                <span class="invite-label">Invite players with this link</span>
+                <span class="invite-label">{{ t('room.inviteLink') }}</span>
                 <input
                     class="input-field invite-url"
                     :value="joinUrl"
@@ -98,13 +112,13 @@
                     class="invite-copy-btn"
                     @click="copyJoinUrl(joinUrl)"
                 >
-                    {{ joinUrlCopied ? 'Copied !' : 'Copy link' }}
+                    {{ t(joinUrlCopied ? 'common.copied' : 'common.copyLink') }}
                 </button>
                 <span
                     v-if="multiplayer.currentGameRoom.hasPassword"
                     class="invite-hint"
                 >
-                    <Icon name="locked" /> They will be asked for the password
+                    <Icon name="locked" /> {{ t('room.passwordAsked') }}
                 </span>
             </div>
 
@@ -124,7 +138,7 @@
                             class="seat-icon"
                             name="seat"
                         />
-                        <div class="seat-label">Pick</div>
+                        <div class="seat-label">{{ t('room.pick') }}</div>
                     </div>
 
                     <template
@@ -152,7 +166,7 @@
                                     class="outdated-badge"
                                     :title="getOutdatedTitle(user)"
                                 >
-                                    <Icon name="warning" /> Outdated
+                                    <Icon name="warning" /> {{ t('room.outdated') }}
                                 </span>
                                 <button
                                     v-if="
@@ -162,7 +176,7 @@
                                     class="leave-seat-btn"
                                     @click="leaveSeat()"
                                 >
-                                    Leave Seat
+                                    {{ t('room.leaveSeat') }}
                                 </button>
                             </div>
                         </div>
@@ -177,7 +191,7 @@
                                 class="seat-icon"
                                 name="seat"
                             />
-                            <div class="seat-label">Pick</div>
+                            <div class="seat-label">{{ t('room.pick') }}</div>
                         </div>
                     </template>
 
@@ -191,7 +205,7 @@
                             class="seat-icon"
                             name="seat"
                         />
-                        <div class="seat-label">Pick First Seat</div>
+                        <div class="seat-label">{{ t('room.pickFirstSeat') }}</div>
                     </div>
                 </div>
 
@@ -224,7 +238,7 @@
                                     class="outdated-badge"
                                     :title="getOutdatedTitle(user)"
                                 >
-                                    <Icon name="warning" /> Outdated
+                                    <Icon name="warning" /> {{ t('room.outdated') }}
                                 </span>
                                 <span
                                     v-if="!multiplayer.currentGameRoom.isStarted"
@@ -242,7 +256,7 @@
                                         :key="idx"
                                         class="deck-warning"
                                     >
-                                        <Icon name="warning" /> {{ warning }}
+                                        <Icon name="warning" /> {{ translate(warning) }}
                                     </span>
                                 </div>
                             </div>
@@ -254,7 +268,7 @@
                             class="attack-arrow"
                         >
                             <div class="arrow-head">→</div>
-                            <div class="attack-label">attacks</div>
+                            <div class="attack-label">{{ t('room.attacks') }}</div>
                         </div>
 
                         <!-- Special arrow from last player back to first (circular) -->
@@ -267,7 +281,7 @@
                             class="attack-arrow circular"
                         >
                             <div class="circular-arrow">↩</div>
-                            <div class="attack-label">attacks</div>
+                            <div class="attack-label">{{ t('room.attacks') }}</div>
                         </div>
                     </template>
                 </div>
@@ -277,7 +291,7 @@
                     v-if="canChangeRoomRole"
                     class="room-seat-picker"
                 >
-                    <span class="room-seat-title">Your Role</span>
+                    <span class="room-seat-title">{{ t('room.yourRole') }}</span>
 
                     <button
                         v-for="role in ROOM_ROLES"
@@ -288,7 +302,7 @@
                         :title="getRoomRoleTitle(role)"
                         @click="changeRoomRole(role)"
                     >
-                        {{ role }}
+                        {{ t(ROLE_LABELS[role]) }}
                     </button>
                 </div>
             </div>
@@ -302,7 +316,7 @@
                     v-if="multiplayer.judgeUsers.length > 0"
                     class="side-seat-row"
                 >
-                    <span class="side-seat-label">Judges</span>
+                    <span class="side-seat-label">{{ t('room.judges') }}</span>
                     <div class="side-seat-list">
                         <div
                             v-for="user in multiplayer.judgeUsers"
@@ -322,7 +336,7 @@
                                 class="outdated-badge"
                                 :title="getOutdatedTitle(user)"
                             >
-                                <Icon name="warning" /> Outdated
+                                <Icon name="warning" /> {{ t('room.outdated') }}
                             </span>
                         </div>
                     </div>
@@ -332,7 +346,7 @@
                     v-if="multiplayer.spectatorUsers.length > 0"
                     class="side-seat-row"
                 >
-                    <span class="side-seat-label">Spectators</span>
+                    <span class="side-seat-label">{{ t('room.spectators') }}</span>
                     <div class="side-seat-list">
                         <div
                             v-for="user in multiplayer.spectatorUsers"
@@ -352,7 +366,7 @@
                                 class="outdated-badge"
                                 :title="getOutdatedTitle(user)"
                             >
-                                <Icon name="warning" /> Outdated
+                                <Icon name="warning" /> {{ t('room.outdated') }}
                             </span>
                         </div>
                     </div>
@@ -364,7 +378,7 @@
                 <!-- Left side of Game Controls -->
                 <div class="game-controls-left">
                     <template v-if="multiplayer.currentGameRoom.isStarted">
-                        <span class="game-started">Game is started</span>
+                        <span class="game-started">{{ t('room.gameStarted') }}</span>
                     </template>
 
                     <template v-else>
@@ -376,7 +390,7 @@
                                 :disabled="!isSavedGame && multiplayer.selfDeck == null"
                                 :title="
                                     !isSavedGame && multiplayer.selfDeck == null ?
-                                        'Select a deck to get ready'
+                                        t('room.selectDeckToReady')
                                     :   ''
                                 "
                                 @click="multiplayer.selfIsReady = true"
@@ -385,7 +399,7 @@
                                     class="ready-icon"
                                     name="ready"
                                 />
-                                I'm Ready
+                                {{ t('room.imReady') }}
                             </button>
                             <button
                                 v-else
@@ -396,14 +410,14 @@
                                     class="unready-icon"
                                     name="unready"
                                 />
-                                Not Ready
+                                {{ t('room.notReady') }}
                             </button>
 
                             <span
                                 v-if="!isSavedGame && !core.selfDeck"
                                 class="no-deck-message"
                             >
-                                Select a deck through the top bar to get ready
+                                {{ t('room.selectDeckHint') }}
                             </span>
                         </template>
 
@@ -411,14 +425,14 @@
                             v-else-if="multiplayer.selfIsJudge"
                             class="room-seat-message"
                         >
-                            You are a judge. You will see all cards.
+                            {{ t('room.youAreJudge') }}
                         </div>
 
                         <div
                             v-else
                             class="room-seat-message"
                         >
-                            You are a spectator. You won't play.
+                            {{ t('room.youAreSpectator') }}
                         </div>
                     </template>
                 </div>
@@ -432,7 +446,7 @@
                             v-if="!isSeatedPlayer && !multiplayer.currentGameRoom?.allowSpectators"
                             class="spectate-disallowed"
                         >
-                            Spectators are not allowed
+                            {{ t('room.spectatorsNotAllowed') }}
                         </div>
 
                         <button
@@ -443,10 +457,12 @@
                         >
                             <template v-if="isConnecting">
                                 <span class="reconnect-spinner" />
-                                Connecting...
+                                {{ t('room.connecting') }}
                             </template>
-                            <template v-else-if="isSeatedPlayer"> Reconnect to game </template>
-                            <template v-else> Spectate game </template>
+                            <template v-else-if="isSeatedPlayer">
+                                {{ t('room.reconnect') }}
+                            </template>
+                            <template v-else>{{ t('room.spectate') }}</template>
                         </button>
                     </template>
 
@@ -460,9 +476,12 @@
                                 class="outdated-message"
                             >
                                 <Icon name="warning" />
-                                Cannot start the game : {{ outdatedUserNames }}
-                                {{ multiplayer.outdatedRoomUsers.length > 1 ? 'run' : 'runs' }}
-                                an outdated version and must reload the page.
+                                {{
+                                    t('room.cannotStartOutdated', {
+                                        names: outdatedUserNames,
+                                        count: multiplayer.outdatedRoomUsers.length,
+                                    })
+                                }}
                             </div>
 
                             <template v-if="!isSavedGame">
@@ -470,7 +489,7 @@
                                     v-if="multiplayer.playerUsers.length == 0"
                                     class="wait-for-players"
                                 >
-                                    No players at the table
+                                    {{ t('room.noPlayers') }}
                                 </div>
 
                                 <template v-else>
@@ -479,12 +498,12 @@
                                         :disabled="!multiplayer.areAllPlayerUsersReady"
                                         :title="
                                             !multiplayer.areAllPlayerUsersReady ?
-                                                'Wait for all players to be ready'
+                                                t('room.waitForReady')
                                             :   ''
                                         "
                                         @click="startPickSeating()"
                                     >
-                                        Pick Seating
+                                        {{ t('room.pickSeating') }}
                                     </button>
 
                                     <button
@@ -492,12 +511,12 @@
                                         :disabled="!multiplayer.areAllPlayerUsersReady"
                                         :title="
                                             !multiplayer.areAllPlayerUsersReady ?
-                                                'Wait for all players to be ready'
+                                                t('room.waitForReady')
                                             :   ''
                                         "
                                         @click="rollSeating()"
                                     >
-                                        Roll Seating
+                                        {{ t('room.rollSeating') }}
                                     </button>
                                 </template>
                             </template>
@@ -506,7 +525,7 @@
                                 v-if="multiplayer.missingSavedGamePlayers"
                                 class="wait-for-players"
                             >
-                                Waiting for players from the saved game to join
+                                {{ t('room.waitingSavedPlayers') }}
                             </div>
 
                             <button
@@ -515,27 +534,25 @@
                                 :disabled="!multiplayer.isRoomReady || isStartingGame"
                                 :title="
                                     multiplayer.outdatedRoomUsers.length > 0 ?
-                                        'Some users run an outdated version and must reload'
-                                    : !multiplayer.areAllPlayerUsersReady ?
-                                        'Wait for all players to be ready'
-                                    : !multiplayer.isSeatingReady ?
-                                        'Pick or roll seating to start the game'
-                                    :   ''
+                                        t('room.someOutdated')
+                                    : !multiplayer.areAllPlayerUsersReady ? t('room.waitForReady')
+                                    : !multiplayer.isSeatingReady ? t('room.pickOrRoll')
+                                    : ''
                                 "
                                 @click="tryLaunchGame()"
                             >
                                 <template v-if="isStartingGame">
                                     <span class="reconnect-spinner" />
-                                    Starting...
+                                    {{ t('room.starting') }}
                                 </template>
-                                <template v-else> ▶ Start Game </template>
+                                <template v-else>{{ t('room.startGame') }}</template>
                             </button>
                         </div>
                         <div
                             v-else
                             class="host-message"
                         >
-                            The room host can launch the game when all players are ready
+                            {{ t('room.hostMessage') }}
                         </div>
                     </template>
                 </div>
@@ -548,7 +565,7 @@
             class="room-chat-section"
             :messages="history.logEntries"
             :disabled="isRoomChatDisabled"
-            disabledMessage="The game has started, room chat is not available. Players and judges can still chat in-game."
+            :disabledMessage="t('room.chatDisabled')"
             @send="onSendRoomChat"
         >
             <template #title>
@@ -560,7 +577,7 @@
                         :class="{ 'chat-tab-active': activeChatTab === tab.id }"
                         @click="activeChatTab = tab.id"
                     >
-                        {{ tab.title }}
+                        {{ t(tab.titleId) }}
                         <span
                             v-if="unreadCounts[tab.id] > 0"
                             class="chat-tab-badge"
@@ -592,7 +609,7 @@
                         :class="{ 'chat-tab-active': activeChatTab === tab.id }"
                         @click="activeChatTab = tab.id"
                     >
-                        {{ tab.title }}
+                        {{ t(tab.titleId) }}
                         <span
                             v-if="unreadCounts[tab.id] > 0"
                             class="chat-tab-badge"
@@ -643,6 +660,8 @@ import {
     warmUpChatAuth,
 } from '@/client/gateway/lobbyChat.ts'
 import { useCopyToClipboard } from '@/client/ui/composables/copyToClipboard.ts'
+import { t, tWithError, translate } from '@/client/i18n/index.ts'
+import { type Message, type MessageId, msg } from '@/shared/i18n/message.ts'
 
 const core = useCoreStore()
 const multiplayer = useMultiplayerStore()
@@ -678,9 +697,9 @@ function selectInviteUrl(event: FocusEvent) {
 
 type ChatTabId = 'room' | 'lobby'
 
-const chatTabs: { id: ChatTabId; title: string }[] = [
-    { id: 'room', title: 'Room Chat' },
-    { id: 'lobby', title: 'Lobby Chat' },
+const chatTabs: { id: ChatTabId; titleId: MessageId }[] = [
+    { id: 'room', titleId: 'room.chatTitle' },
+    { id: 'lobby', titleId: 'lobby.chatTitle' },
 ]
 const activeChatTab = ref<ChatTabId>('room')
 
@@ -845,15 +864,21 @@ function isRoomRoleDisabled(role: RoomRole) {
     return false
 }
 
+const ROLE_LABELS: Record<RoomRole, MessageId> = {
+    [RoomRole.Player]: 'room.roles.player',
+    [RoomRole.Judge]: 'room.roles.judge',
+    [RoomRole.Spectator]: 'room.roles.spectator',
+}
+
 function getRoomRoleTitle(role: RoomRole) {
     if (multiplayer.selfRoomRole == role) {
         return ''
     }
     if (role == RoomRole.Player && multiplayer.playerUsers.length >= MAX_PLAYERS) {
-        return 'The table is full'
+        return t('room.tableFull')
     }
     if (role == RoomRole.Spectator && !multiplayer.currentGameRoom?.allowSpectators) {
-        return 'Spectators are not allowed in this room'
+        return t('room.spectatorsNotAllowedHere')
     }
     return ''
 }
@@ -862,11 +887,7 @@ async function changeRoomRole(role: RoomRole) {
     try {
         await setSelfRoomRole(role)
     } catch (error) {
-        let message = 'Could not change role'
-        if (error instanceof Error) {
-            message = `${message} : ${error.message}`
-        }
-        bus.alertError(message)
+        bus.alertError(tWithError('room.changeRoleError', error))
     }
 }
 
@@ -887,8 +908,10 @@ function isUserOutdated(user: User) {
 }
 
 function getOutdatedTitle(user: User) {
-    const version = user.version ? `version ${user.version}` : 'a version too old to tell'
-    return `Runs ${version}, while the room is on ${multiplayer.newestRoomVersion}. Must reload the page.`
+    return t(user.version ? 'room.outdatedTitle' : 'room.outdatedTitleUnknown', {
+        version: user.version ?? '',
+        newest: multiplayer.newestRoomVersion ?? '',
+    })
 }
 
 /**
@@ -910,12 +933,12 @@ function getUserStatusClass(user: User) {
 
 function getUserStatusText(user: User) {
     if (!multiplayer.userDecks[user.permId]) {
-        return 'No Deck'
+        return t('room.noDeck')
     }
     if (user.isReady) {
-        return 'Ready'
+        return t('room.ready')
     }
-    return 'Not Ready'
+    return t('room.notReadyStatus')
 }
 
 function getDeckWarnings(user: User) {
@@ -925,13 +948,13 @@ function getDeckWarnings(user: User) {
     }
 
     const counter = countCards(deckList)
-    const warnings = []
+    const warnings: Message[] = []
 
     if (counter.lib < MIN_LIB_SIZE || counter.lib > MAX_LIB_SIZE) {
-        warnings.push(`lib: ${counter.lib}`)
+        warnings.push(msg('room.libWarning', { size: counter.lib }))
     }
     if (counter.crypt < MIN_CRYPT_SIZE) {
-        warnings.push(`crypt: ${counter.crypt}`)
+        warnings.push(msg('room.cryptWarning', { size: counter.crypt }))
     }
 
     return warnings
@@ -948,11 +971,7 @@ async function tryLaunchGame() {
     try {
         await launchGame()
     } catch (error) {
-        let message = 'An error occurred while starting the game'
-        if (error instanceof Error) {
-            message = `${message} : ${error.message}`
-        }
-        bus.alertError(message)
+        bus.alertError(tWithError('mainMenu.startError', error))
         logging.captureException(error)
         isStartingGame.value = false
     }
@@ -976,11 +995,7 @@ async function startConnectIntoGame(gameRoom?: any) {
     try {
         await connectIntoGame(gameRoom)
     } catch (error) {
-        let message = 'Failed to reconnect to the game'
-        if (error instanceof Error) {
-            message = `${message}: ${error.message}`
-        }
-        bus.alertError(message)
+        bus.alertError(tWithError('lobby.reconnectError', error))
         logging.captureException(error)
     } finally {
         isConnecting.value = false

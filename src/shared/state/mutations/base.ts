@@ -9,6 +9,7 @@ import { getGameState } from '@/shared/registries.ts'
 import { hashObject, serializeObject } from '@/shared/serialization.ts'
 import { LogDetail, LogGroup } from '@/shared/types/history.ts'
 import { ActionLineFold } from '@/shared/state/history/mutationLog.ts'
+import { type Message, msg } from '@/shared/i18n/message.ts'
 import type { gameMutations } from '@/shared/state/gameMutations.ts'
 
 export type GameMutationId = number
@@ -88,20 +89,23 @@ export abstract class GameMutation<ParamsType extends GameMutationParams> {
         // Ensure exclusive mutations are only applied by the correct player
         if (this.syncMode == MutationSyncMode.Exclusive) {
             if (!this.allowedPlayer) {
-                return Invalid(`No valid player for ${this.name}`)
+                return Invalid('validity.noValidPlayer', { mutation: this.name })
             }
             if (this.allowedPlayer != ANY_PLAYER && this.allowedPlayer != this.author) {
-                return Invalid(
-                    `${this.author.name} cannot apply ${this.name} to ${this.allowedPlayer.name}`,
-                )
+                return Invalid('validity.cannotApplyTo', {
+                    author: this.author.name,
+                    mutation: this.name,
+                    player: this.allowedPlayer.name,
+                })
             }
         }
 
         if (this.gameState.isStrictGame) {
             const strictValidity = this.getStrictValidity(this.gameState)
             if (strictValidity != VALID) {
-                strictValidity.reason = `[Strict game] ${strictValidity.reason}`
-                return strictValidity
+                return strictValidity.message ?
+                        Invalid('validity.strictGame', { reason: strictValidity.message })
+                    :   strictValidity
             }
         }
 
@@ -149,7 +153,7 @@ export abstract class GameMutation<ParamsType extends GameMutationParams> {
      * Log Formatting
      */
 
-    formatForLog(): string | null {
+    formatForLog(): Message | null {
         return null
     }
 
@@ -173,13 +177,13 @@ export abstract class GameMutation<ParamsType extends GameMutationParams> {
     playerHandDetails(player: Player): LogDetail[] {
         return [
             ...this.handSizeDetails(player),
-            { label: 'lib', value: `${player.library.length}` },
+            { label: msg('log.detail.lib'), value: `${player.library.length}` },
         ]
     }
 
     // After a discard
     handSizeDetails(player: Player): LogDetail[] {
-        return [{ label: 'hand', value: `${player.hand.length}` }]
+        return [{ label: msg('log.detail.hand'), value: `${player.hand.length}` }]
     }
 }
 
@@ -241,7 +245,7 @@ export abstract class ChangeCounterMutation<
 
     protected getStrictValidity(_gameState: GameState): Validity {
         if (this.params.card.controllerOid != this.author.oid) {
-            return Invalid(`Players can change counters only on cards they control`)
+            return Invalid('validity.ownCounters')
         }
 
         return VALID
@@ -271,15 +275,15 @@ export function validateCardMovement(movement: CardMovement, cardRegion: AnyCard
     const { position, x, y } = movement
 
     if (position === undefined && x === undefined && y === undefined) {
-        return Invalid(`Must specify position and/or x/y`)
+        return Invalid('validity.positionRequired')
     }
 
     if (position !== undefined) {
         if (position < 0) {
-            return Invalid(`Position must be positive`)
+            return Invalid('validity.positionPositive')
         }
         if (position > cardRegion.length) {
-            return Invalid(`Position must be less than ${cardRegion.length}`)
+            return Invalid('validity.positionTooLarge', { max: cardRegion.length })
         }
     }
 
