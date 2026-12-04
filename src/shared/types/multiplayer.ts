@@ -4,7 +4,7 @@ import {
     GameMutationParams,
 } from '@/shared/state/gameMutations.ts'
 import { AvatarId, DeckList } from '@/shared/types/gateway.ts'
-import { Message } from '@/shared/i18n/message.ts'
+import { I18NMessage } from '@/shared/i18n/message.ts'
 import { Player } from '@/shared/model/Player.ts'
 import { CardRegion } from '@/shared/model/CardRegion.ts'
 import { KnownCards } from '@/shared/types/state.ts'
@@ -309,7 +309,7 @@ export type GameMutationMessage = {
 export type ErrorMessage = {
     type: MultiplayerMessageType.Error
     // Language-neutral : the client translates it
-    error: Message
+    error: I18NMessage
 }
 
 /**

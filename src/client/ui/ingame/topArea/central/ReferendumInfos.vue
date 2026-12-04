@@ -30,7 +30,7 @@
                     <span class="methuselah-votes-cell">
                         <PropertyStepper
                             v-if="row.isSelf"
-                            :readOnly="!manualControlsEnabled"
+                            :readOnly="gameState.isEngine"
                             :value="row.votes[VoteSide.InFavour]"
                             @change="changePlayerVotes(row.player, VoteSide.InFavour, $event)"
                         />
@@ -41,7 +41,7 @@
                     <span class="methuselah-votes-cell">
                         <PropertyStepper
                             v-if="row.isSelf"
-                            :readOnly="!manualControlsEnabled"
+                            :readOnly="gameState.isEngine"
                             :value="row.votes[VoteSide.Against]"
                             @change="changePlayerVotes(row.player, VoteSide.Against, $event)"
                         />
@@ -55,7 +55,7 @@
             <div class="referendum-summary">
                 <!-- Same two columns as the tally, so each button sits right above its counter -->
                 <div
-                    v-if="manualControlsEnabled"
+                    v-if="!gameState.isEngine"
                     class="referendum-bulk-votes"
                 >
                     <div class="bulk-votes-side">
@@ -127,7 +127,7 @@
                 </div>
 
                 <div
-                    v-if="manualControlsEnabled"
+                    v-if="!gameState.isEngine"
                     class="referendum-controls"
                 >
                     <!--
@@ -220,7 +220,6 @@ import { Player } from '@/shared/model/Player.ts'
 import PropertyStepper from '@/client/ui/components/PropertyStepper.vue'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
 import { playerTagStyle } from '@/client/colors.ts'
-import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 
 const props = defineProps<{
     referendum: ReferendumState
@@ -228,7 +227,6 @@ const props = defineProps<{
 
 const gameState = useGameStateStore()
 const players = usePlayersStore()
-const { manualControlsEnabled } = useUIFeatures()
 
 /**
  * Last call countdown

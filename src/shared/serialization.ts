@@ -19,7 +19,7 @@ import { GameId, PlayerCardRegions, PlayerOid } from '@/shared/types/model.ts'
 import { getGameState, registerGameState } from '@/shared/registries.ts'
 import { HistoryStore } from '@/shared/state/history/historyStore.ts'
 import { LogDetail } from '@/shared/types/history.ts'
-import type { Message } from '@/shared/i18n/message.ts'
+import type { I18NMessage } from '@/shared/i18n/message.ts'
 import { PlayerVision } from '@/shared/types/state.ts'
 import { Card, CryptCard, LibraryCard } from '@/shared/model/Card.ts'
 import { GameState } from '@/shared/state/gameState.ts'
@@ -383,7 +383,8 @@ export function deserializeHistory(
 
         return {
             text: resolveString(logEntry.t),
-            message: logEntry.e ? (JSON.parse(resolveString(logEntry.e)) as Message) : undefined,
+            message:
+                logEntry.e ? (JSON.parse(resolveString(logEntry.e)) as I18NMessage) : undefined,
             timestamp: deserializeValueRecursive(logEntry.i, gameId) as Date,
             authorName: resolveString(logEntry.a),
             authorColorRgba: resolveString(logEntry.r),

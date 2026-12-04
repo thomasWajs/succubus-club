@@ -5,10 +5,16 @@ import { HistoryStore } from '@/shared/state/history/historyStore.ts'
 import { joinsUndoGroup } from '@/shared/state/history/logEntries.ts'
 import { MutationHistoryEntry } from '@/shared/types/history.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
+import { useGameStateStore } from '@/client/store/gameState.ts'
 import { AnyGameMutation } from '@/shared/state/gameMutations.ts'
 
 export class ClientHistoryStore extends HistoryStore {
     get nextCancellableMutation(): MutationHistoryEntry | null {
+        // The table of an engine game follows the engine, which has its own undo
+        if (useGameStateStore().isEngine) {
+            return null
+        }
+
         const players = usePlayersStore()
 
         // Search for the latest mutation that can be cancelled

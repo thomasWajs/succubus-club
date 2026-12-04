@@ -6,7 +6,7 @@ import { CardBaseAttribute, Invalid, VALID, Validity } from '@/shared/types/stat
 import { MutationSyncMode, VersioningId, VersioningTarget } from '@/shared/types/multiplayer.ts'
 import { getCardAttribute, setCardAttribute } from '@/shared/state/cards/cardAttributes.ts'
 import { secureNameParam } from '@/shared/state/cards/cardVisibility.ts'
-import { type Message, type MessageId, msg } from '@/shared/i18n/message.ts'
+import { type I18NMessage, type I18NMessageId, msg } from '@/shared/i18n/message.ts'
 import { attributeMessage, logAttributeMessage, markerMessage } from '@/shared/i18n/gameMessages.ts'
 import { signedAmount } from '@/shared/state/history/logEntries.ts'
 import { GameState } from '@/shared/state/gameState.ts'
@@ -87,13 +87,13 @@ export class ChangeBlood extends ChangeCounterMutation {
     }
 }
 
-const COUNTER_MESSAGE_IDS: Record<CounterColor, MessageId> = {
+const COUNTER_MESSAGE_IDS: Record<CounterColor, I18NMessageId> = {
     green: 'log.detail.greenCounter',
     orange: 'log.detail.orangeCounter',
     purple: 'log.detail.purpleCounter',
 }
 
-function counterMessage(color: CounterColor): Message {
+function counterMessage(color: CounterColor): I18NMessage {
     return msg(COUNTER_MESSAGE_IDS[color])
 }
 

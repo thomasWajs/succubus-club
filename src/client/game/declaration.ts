@@ -1,7 +1,7 @@
 import { t } from '@/client/i18n/index.ts'
 import { minionActionName } from '@/client/i18n/gameTerms.ts'
 import { CardMovement, gameMutations } from '@/shared/state/gameMutations.ts'
-import { GameType, MinionAction, MinionActionType } from '@/shared/types/state.ts'
+import { MinionAction, MinionActionType } from '@/shared/types/state.ts'
 import { Player } from '@/shared/model/Player.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { useBusStore, useGameBusStore } from '@/client/store/bus.ts'
@@ -32,12 +32,11 @@ function applyAutomaticCost(card: Card, byMinion: Minion | undefined) {
     const gameBus = useGameBusStore()
     const { automaticCostPaymentEnabled } = useUIFeatures()
     // In Puppeteer mode the local user plays for every player
-    const isPuppeteer = useGameStateStore().gameType === GameType.Puppeteer
 
     if (
         !automaticCostPaymentEnabled.value ||
         !(card instanceof LibraryCard) ||
-        !(isPuppeteer || card.controller.oid == players.selfPlayerOid)
+        !(useGameStateStore().isPuppeteer || card.controller.oid == players.selfPlayerOid)
     ) {
         return
     }
@@ -97,13 +96,12 @@ function applyAutoReplace(card: Card, wasInHand: boolean) {
     const players = usePlayersStore()
     const { autoReplaceCardsEnabled } = useUIFeatures()
     // In Puppeteer mode the local user plays for every player
-    const isPuppeteer = useGameStateStore().gameType === GameType.Puppeteer
 
     if (
         !autoReplaceCardsEnabled.value ||
         !wasInHand ||
         !(card instanceof LibraryCard) ||
-        !(isPuppeteer || card.controller.oid == players.selfPlayerOid) ||
+        !(useGameStateStore().isPuppeteer || card.controller.oid == players.selfPlayerOid) ||
         card.hasDoNotReplaceClause ||
         card.controller.library.isEmpty
     ) {

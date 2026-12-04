@@ -1,5 +1,5 @@
 ﻿import en from '@/shared/i18n/locales/en.json'
-import type { Message, MessageParam } from '@/shared/i18n/message.ts'
+import type { I18NMessage, I18NMessageParam } from '@/shared/i18n/message.ts'
 
 /**
  * The English text of a message. Shared code and the server use it for what stays in English
@@ -23,11 +23,11 @@ function lookup(id: string): string {
     return find(id) ?? id
 }
 
-function paramText(param: MessageParam): string {
+function paramText(param: I18NMessageParam): string {
     return typeof param === 'object' ? englishText(param) : String(param)
 }
 
-export function englishText(message: Message): string {
+export function englishText(message: I18NMessage): string {
     const params = message.params ?? {}
     let text = lookup(message.id)
 

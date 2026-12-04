@@ -35,10 +35,10 @@
             :y="y + height / 2 - DISC_OFFSET_Y"
         >
             <FxGlow
-                v-if="usable"
+                v-if="shouldGlow"
                 :color="Colors.CARD_GLOW.color"
-                :outerStrength="CARD_IN_HAND_GLOW_OUTER_STRENGTH"
-                :innerStrength="CARD_IN_HAND_GLOW_INNER_STRENGTH"
+                :outerStrength="DEFAULT_GLOW_OUTER_STRENGTH"
+                :innerStrength="DEFAULT_GLOW_INNER_STRENGTH"
             />
         </Image>
 
@@ -65,8 +65,8 @@ import { Circle, FxGlow, Image, Rectangle, Text } from 'phavuer'
 import { Texture } from '@/client/resources/textures.ts'
 import { Colors, regionNameColor } from '@/client/colors.ts'
 import {
-    CARD_IN_HAND_GLOW_INNER_STRENGTH,
-    CARD_IN_HAND_GLOW_OUTER_STRENGTH,
+    DEFAULT_GLOW_INNER_STRENGTH,
+    DEFAULT_GLOW_OUTER_STRENGTH,
     THE_EDGE_IDLE_EMBLEM_ALPHA,
 } from '@/shared/const/game.ts'
 import { edgeOptions } from '@/client/engine/interaction.ts'
@@ -87,8 +87,6 @@ const { color, player } = defineProps<{
 const gameState = useGameStateStore()
 const players = usePlayersStore()
 
-const usable = computed(() => player == players.selfPlayer && edgeOptions.value.length > 0)
-
 const DISC_RADIUS = 24
 // How far above the zone's centre the disc sits, to leave room for the label below it
 const DISC_OFFSET_Y = 11
@@ -103,6 +101,10 @@ function onTheEdgeCreate(theEdge: GameObjects.Rectangle) {
         cursor: 'pointer',
     })
 }
+
+/** Engine **/
+
+const shouldGlow = computed(() => player == players.selfPlayer && edgeOptions.value.length > 0)
 </script>
 
 <style lang="scss"></style>

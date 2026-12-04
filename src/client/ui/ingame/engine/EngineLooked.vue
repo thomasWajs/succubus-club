@@ -19,11 +19,11 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { t } from '@/client/i18n/index.ts'
+import { t } from '@/client/i18n'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
-import EngineText from '@/client/ui/ingame/EngineText.vue'
+import EngineText from '@/client/ui/ingame/engine/EngineText.vue'
 import { useEngineStore } from '@/client/store/engine.ts'
-import type { TextSegment } from '@/client/engine/cardNames.ts'
+import type { TextSegment } from '@/client/engine/types.ts'
 import { gameResources } from '@/shared/registries.ts'
 import { isCryptId } from '@/shared/model/Card.ts'
 import { cardDisplayName, lookedName } from '@/client/engine/labels.ts'

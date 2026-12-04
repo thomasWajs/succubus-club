@@ -57,7 +57,7 @@ import { useGameBusStore } from '@/client/store/bus.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import Icon from '@/client/ui/components/Icon.vue'
 import { TurnPhase } from '@/shared/const/model.ts'
-import { type MessageId, msg } from '@/shared/i18n/message.ts'
+import { type I18NMessageId, msg } from '@/shared/i18n/message.ts'
 import { Player } from '@/shared/model/Player.ts'
 
 interface CardRow {
@@ -70,7 +70,7 @@ interface CardRow {
 const MAX_ROWS = 6
 
 // With their article, to be used in a sentence
-const PHASE_IDS: Record<TurnPhase, MessageId> = {
+const PHASE_IDS: Record<TurnPhase, I18NMessageId> = {
     [TurnPhase.Unlock]: 'turnControls.phaseInSentence.unlock',
     [TurnPhase.Master]: 'turnControls.phaseInSentence.master',
     [TurnPhase.Minion]: 'turnControls.phaseInSentence.minion',

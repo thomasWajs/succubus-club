@@ -78,11 +78,11 @@
         @pointerdown="topCardInteractions.onPointerDown"
     >
         <FxGlow
-            v-if="searched || drawn"
-            :key="searched ? 'searched' : 'drawn'"
-            :color="searched ? Colors.CARD_GLOW_CANDIDATE.color : Colors.CARD_GLOW.color"
-            :outerStrength="CARD_IN_HAND_GLOW_OUTER_STRENGTH"
-            :innerStrength="CARD_IN_HAND_GLOW_INNER_STRENGTH"
+            v-if="shouldGlow"
+            :key="engineSearched ? 'searched' : 'drawn'"
+            :color="engineSearched ? Colors.CARD_GLOW_CANDIDATE.color : Colors.CARD_GLOW.color"
+            :outerStrength="DEFAULT_GLOW_OUTER_STRENGTH"
+            :innerStrength="DEFAULT_GLOW_INNER_STRENGTH"
         />
     </Image>
 
@@ -117,11 +117,11 @@ import Phaser, { GameObjects } from 'phaser'
 import { FxGlow, Image, Rectangle, refObj, Text } from 'phavuer'
 import { Colors, regionNameColor } from '@/client/colors.ts'
 import {
-    CARD_IN_HAND_GLOW_INNER_STRENGTH,
-    CARD_IN_HAND_GLOW_OUTER_STRENGTH,
     CARD_IN_STACK_SCALE,
     CARD_OUTLINE_THICKNESS,
     DARK_PLAY_AREA_TEXT_COLOR,
+    DEFAULT_GLOW_INNER_STRENGTH,
+    DEFAULT_GLOW_OUTER_STRENGTH,
     NUMBER_FONT_FAMILY,
 } from '@/shared/const/game.ts'
 import { drawnRegions, searchedRegions } from '@/client/engine/interaction.ts'
@@ -149,9 +149,6 @@ const { color, cardRegion, draw } = defineProps<{
 
 const players = usePlayersStore()
 const gameBus = useGameBusStore()
-
-const searched = computed(() => searchedRegions.value.includes(cardRegion))
-const drawn = computed(() => drawnRegions.value.includes(cardRegion))
 
 const image = refObj<GameObjects.Image>()
 
@@ -221,4 +218,11 @@ function onBoundariesPointerDown() {
     gameBus.wieldCardStack.show = true
     gameBus.wieldCardStack.cardRegion = cardRegion
 }
+
+/** Engine **/
+
+const engineSearched = computed(() => searchedRegions.value.includes(cardRegion))
+const engineDrawn = computed(() => drawnRegions.value.includes(cardRegion))
+
+const shouldGlow = computed(() => engineSearched.value || engineDrawn.value)
 </script>

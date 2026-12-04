@@ -23,7 +23,6 @@ import {
     engineClaims,
     staging,
 } from '@/client/engine/interaction.ts'
-import { useEngineMode } from '@/client/engine/mode.ts'
 import Pointer = Phaser.Input.Pointer
 
 const DOUBLE_CLICK_DELAY = 300
@@ -54,7 +53,6 @@ export function useCardClick(cardRef: Ref<Card>, invertLockOnDoubleClick: boolea
     const scene = useScene()
     const gameBus = useGameBusStore()
     const gameState = useGameStateStore()
-    const { isEngine } = useEngineMode()
 
     function onLeftClick(pointer: Pointer) {
         const card = cardRef.value
@@ -136,7 +134,7 @@ export function useCardClick(cardRef: Ref<Card>, invertLockOnDoubleClick: boolea
 
         const card = cardRef.value
 
-        if (isEngine.value && card) {
+        if (gameState.isEngine && card) {
             if (pointer.rightButtonDown() && staging.value) {
                 cancelStaging()
                 return

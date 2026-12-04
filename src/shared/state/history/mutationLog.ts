@@ -4,7 +4,7 @@ import { cardLogRef, playerLogRef, revealedCardLogRef } from '@/shared/const/gam
 import { MinionAction, MinionActionType } from '@/shared/types/state.ts'
 import { AnyCardRegion } from '@/shared/types/model.ts'
 import { LogDetail, LogDetailIcon } from '@/shared/types/history.ts'
-import { type Message, msg } from '@/shared/i18n/message.ts'
+import { type I18NMessage, msg } from '@/shared/i18n/message.ts'
 import {
     logActionNameMessage,
     logActionVerbMessage,
@@ -35,7 +35,7 @@ export function logRevealedCard(card: Card): string {
 // A counter after a change of `amount`, with its value before ( "pool 15 → 12" ). The icon,
 // when there's one, replaces the label
 export function counterDetail(
-    label: Message,
+    label: I18NMessage,
     value: number,
     amount: number,
     icon?: LogDetailIcon,
@@ -44,7 +44,7 @@ export function counterDetail(
 }
 
 // "blood" for a vampire, "life" for an ally
-export function bloodNameMessage(card: Card): Message {
+export function bloodNameMessage(card: Card): I18NMessage {
     return card.bloodName === 'blood' ? msg('log.detail.blood') : msg('log.detail.life')
 }
 
@@ -63,7 +63,7 @@ export function poolDetail(player: Player, amount: number): LogDetail {
 }
 
 // A region of a player : "Bob's Hand"
-export function logRegionOf(region: AnyCardRegion): Message {
+export function logRegionOf(region: AnyCardRegion): I18NMessage {
     const owner = region.owner
     const name = regionMessage(region.name)
     return owner ? msg('log.regionOf', { owner: logPlayer(owner), region: name }) : name
@@ -71,14 +71,14 @@ export function logRegionOf(region: AnyCardRegion): Message {
 
 // A region in a log message : its owner is named unless it is the author ( the author heads the
 // log block )
-export function logRegion(region: AnyCardRegion, author: Player): Message {
+export function logRegion(region: AnyCardRegion, author: Player): I18NMessage {
     const owner = region.owner
     return owner && owner.oid !== author.oid ? logRegionOf(region) : regionMessage(region.name)
 }
 
 // The action in a log message : its card from hand, the card in play providing it ( "Powerbase's
 // action", "Eulogio's action" for a vampire's own ), else its name
-export function logActionName(minionAction: MinionAction): Message | string {
+export function logActionName(minionAction: MinionAction): I18NMessage | string {
     if (minionAction.type == MinionActionType.ActionCardFromHand) {
         return logRevealedCard(minionAction.card)
     }
@@ -99,7 +99,7 @@ function logTarget(target: Card | Player): string {
 // the Unaligned ( disciplines ) X=2 on Bob". The minion's own actions are the name of the action
 // as a verb : "Eulogio hunts", "Eulogio bleeds Bob". Logged again by each mutation completing it,
 // its line shows the latest
-export function declarationLogMessage(minionAction: MinionAction): Message {
+export function declarationLogMessage(minionAction: MinionAction): I18NMessage {
     const minion = logCard(minionAction.actingMinion)
     const action = logActionName(minionAction)
     const target = minionAction.target ? logTarget(minionAction.target) : undefined

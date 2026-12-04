@@ -20,9 +20,6 @@ export const BLACK = 'rgb(0,0,0)'
 export const WHITE = 'rgb(255,255,255)'
 
 export const OPAQUE_ALPHA = 255
-export const TRANSPARENT_ALPHA = 0
-
-export const HIGHLIGHT_YELLOW = 'rgb(255,200,80)'
 
 // Font of the numbers drawn on the canvas ( counters, pool, card counts, costs ). Verdana digits
 // render poorly, so these keep the Phaser default look. Written with a fallback so that it is not
@@ -32,6 +29,11 @@ export const NUMBER_FONT_FAMILY = 'Courier, monospace'
 
 export const HD_WIDTH = 1920
 export const HD_HEIGHT = 1080
+
+export const DEFAULT_GLOW_INNER_STRENGTH = 0
+export const DEFAULT_GLOW_OUTER_STRENGTH = 2
+
+export const HIGHLIGHT_YELLOW = 'rgb(255,200,80)'
 
 /**
  * Card in play
@@ -52,14 +54,8 @@ export const CARD_OUTLINE_COLOR_HOVER = HIGHLIGHT_YELLOW
 export const CARD_OUTLINE_COLOR_SELECTED = 'rgb(140,70,255)'
 export const CARD_OUTLINE_COLOR_INDIRECT_HOVER = 'rgb(255, 228, 169)'
 export const ACTION_DECLARATION_OUTLINE_COLOR = 'rgb(70,150,255)'
-export const CARD_GLOW_CANDIDATE_COLOR = ACTION_DECLARATION_OUTLINE_COLOR
-export const CARD_GLOW_STAGED_COLOR = WHITE
-export const CARD_IN_PLAY_GLOW_ACTOR_OUTER_STRENGTH = 1.5
 
 export const CARD_GLOW_COLOR = 'rgb(180,90,40)'
-export const CARD_IN_HAND_GLOW_INNER_STRENGTH = 0
-export const CARD_IN_HAND_GLOW_OUTER_STRENGTH = 2
-export const CARD_IN_PLAY_GLOW_INNER_STRENGTH = 0
 export const CARD_IN_PLAY_GLOW_OUTER_STRENGTH = 3
 
 export const CARD_PING_DURATION = 2000 // Total duration of the ping animation in ms
@@ -319,20 +315,6 @@ export const MARKERS_TEXT_STYLE = {
     fontSize: '10px',
 }
 
-export const CHIP_RADIUS = 10
-export const CHIP_GAP = 2
-export const CHIP_TEXT_STYLE = {
-    color: 'black',
-    fontFamily: NUMBER_FONT_FAMILY,
-    fontStyle: 'bold',
-    fontSize: '14px',
-}
-export const HOSTAGE_CHIP_FILL_COLOR = 'rgb(90,160,230)'
-export const NIGHTMARE_CHIP_FILL_COLOR = 'rgb(175,120,230)'
-export const TORTURE_CHIP_FILL_COLOR = 'rgb(230,130,175)'
-export const EFFECT_CHIP_FILL_COLOR = 'rgb(200,200,200)'
-export const VANDAL_CHIP_FILL_COLOR = 'rgb(230,170,80)'
-
 /**
  * Wield Card Stack
  */
@@ -446,3 +428,23 @@ export const FREE_TABLE_CRYPT_CARDS_SPACING = 8
 // resetFreeTableCamera ), so seats don't land flush against the top edge
 export const FREE_TABLE_TOP_MARGIN = 10
 export const FREE_TABLE_BOTTOM_MARGIN = 75
+
+/** Engine **/
+
+export const CARD_GLOW_CANDIDATE_COLOR = ACTION_DECLARATION_OUTLINE_COLOR
+export const CARD_GLOW_STAGED_COLOR = WHITE
+export const CARD_IN_PLAY_GLOW_ACTOR_OUTER_STRENGTH = 1.5
+
+export const CHIP_RADIUS = 10
+export const CHIP_GAP = 2
+export const CHIP_TEXT_STYLE = {
+    color: 'black',
+    fontFamily: NUMBER_FONT_FAMILY,
+    fontStyle: 'bold',
+    fontSize: '14px',
+}
+export const HOSTAGE_CHIP_FILL_COLOR = 'rgb(90,160,230)'
+export const NIGHTMARE_CHIP_FILL_COLOR = 'rgb(175,120,230)'
+export const TORTURE_CHIP_FILL_COLOR = 'rgb(230,130,175)'
+export const EFFECT_CHIP_FILL_COLOR = 'rgb(200,200,200)'
+export const VANDAL_CHIP_FILL_COLOR = 'rgb(230,170,80)'

@@ -35,8 +35,8 @@
             v-if="engineGlowColor != null && !dragAttrs.isDragging"
             :key="engineGlowColor"
             :color="engineGlowColor"
-            :outerStrength="CARD_IN_HAND_GLOW_OUTER_STRENGTH"
-            :innerStrength="CARD_IN_HAND_GLOW_INNER_STRENGTH"
+            :outerStrength="DEFAULT_GLOW_OUTER_STRENGTH"
+            :innerStrength="DEFAULT_GLOW_INNER_STRENGTH"
         />
     </Image>
 
@@ -157,10 +157,10 @@ import { FxGlow, Image, Rectangle, refObj } from 'phavuer'
 import {
     CARD_DRAGGING_ALPHA,
     CARD_HEIGHT,
-    CARD_IN_HAND_GLOW_INNER_STRENGTH,
-    CARD_IN_HAND_GLOW_OUTER_STRENGTH,
     CARD_OUTLINE_THICKNESS,
     CARD_WIDTH,
+    DEFAULT_GLOW_INNER_STRENGTH,
+    DEFAULT_GLOW_OUTER_STRENGTH,
     WIELD_CARD_DISPLAY_WIDTH,
     WIELD_CARDS_OFFSET,
     WIELD_INDICATOR_WIDTH,
@@ -181,7 +181,7 @@ import { AnyCardRegion } from '@/shared/types/model.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import ButtonGO from '@/client/game/objects/ButtonGO.vue'
 import { playCard } from '@/client/game/declaration.ts'
-import { engineGlow } from '@/client/engine/interaction.ts'
+import { engineCardGlowColor } from '@/client/engine/interaction.ts'
 
 const STACK_CARD_Y = 15
 const BUTTON_HEIGHT = 24
@@ -197,7 +197,6 @@ const gameBus = useGameBusStore()
 const gameState = useGameStateStore()
 const players = usePlayersStore()
 const { displayedTexture } = useCardTexture(card)
-const engineGlowColor = computed(() => engineGlow(card))
 
 const image = refObj<GameObjects.Image>()
 const dragPlaceholder = refObj<GameObjects.Image>()
@@ -209,6 +208,7 @@ const moveToRemovedButton = ref<typeof ButtonGO>()
 const moveToAshHeapButton = ref<typeof ButtonGO>()
 
 const key = computed(() => `wield${card.oid.toString()}`)
+const engineGlowColor = computed(() => engineCardGlowColor(card))
 
 const cardAttrs = computed((): CardAttrs => {
     // When a search filter is active, use the display index as-is (no gap reordering)

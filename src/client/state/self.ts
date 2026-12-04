@@ -10,7 +10,6 @@ import * as cardVisibility from '@/shared/state/cards/cardVisibility.ts'
 import { secureName } from '@/shared/state/cards/cardVisibility.ts'
 import { TurnPhase } from '@/shared/const/model.ts'
 import { Player } from '@/shared/model/Player.ts'
-import { GameType } from '@/shared/types/state.ts'
 import { playerCanAttemptBlock } from '@/shared/state/gameplay/actionState.ts'
 
 /**
@@ -25,7 +24,7 @@ export function selfIsJudge(): boolean {
 
 export function selfCanSee(card: Card): boolean {
     // Special-case in Pupeteer mode, where the user can see all hands :
-    if (card.isIn.hand && useGameStateStore().gameType === GameType.Puppeteer) {
+    if (card.isIn.hand && useGameStateStore().isPuppeteer) {
         return true
     }
 
@@ -43,7 +42,7 @@ export function selfCanSee(card: Card): boolean {
 
 export function selfCanSeeOrPeek(card: Card): boolean {
     // Special-case in Pupeteer mode, where the user can see all hands :
-    if (card.isIn.hand && useGameStateStore().gameType === GameType.Puppeteer) {
+    if (card.isIn.hand && useGameStateStore().isPuppeteer) {
         return true
     }
 

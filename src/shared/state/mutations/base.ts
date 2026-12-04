@@ -9,7 +9,7 @@ import { getGameState } from '@/shared/registries.ts'
 import { hashObject, serializeObject } from '@/shared/serialization.ts'
 import { LogDetail, LogGroup } from '@/shared/types/history.ts'
 import { ActionLineFold } from '@/shared/state/history/mutationLog.ts'
-import { type Message, msg } from '@/shared/i18n/message.ts'
+import { type I18NMessage, msg } from '@/shared/i18n/message.ts'
 import type { gameMutations } from '@/shared/state/gameMutations.ts'
 
 export type GameMutationId = number
@@ -153,7 +153,7 @@ export abstract class GameMutation<ParamsType extends GameMutationParams> {
      * Log Formatting
      */
 
-    formatForLog(): Message | null {
+    formatForLog(): I18NMessage | null {
         return null
     }
 

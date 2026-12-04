@@ -5,7 +5,12 @@ import { Discipline, DisciplineLevel } from '@/shared/const/model.ts'
 import { AnyCardRegion, CardOid, CardRegionOid, PlayerOid, Point2D } from '@/shared/types/model.ts'
 import { KrcgId } from '@/shared/types/gateway.ts'
 import { englishText } from '@/shared/i18n/english.ts'
-import { type Message, type MessageId, type MessageParams, msg } from '@/shared/i18n/message.ts'
+import {
+    type I18NMessage,
+    type I18NMessageId,
+    type I18NMessageParams,
+    msg,
+} from '@/shared/i18n/message.ts'
 
 export enum GameType {
     Unset = 'Unset',
@@ -24,12 +29,12 @@ export class Validity {
         // In English, for the logs and the bots
         public reason: string,
         // The same, for the player : the client translates it
-        public message?: Message,
+        public message?: I18NMessage,
     ) {}
 }
 
 export const VALID = new Validity(true, '')
-export const Invalid = (id: MessageId, params?: MessageParams) => {
+export const Invalid = (id: I18NMessageId, params?: I18NMessageParams) => {
     const message = msg(id, params)
     return new Validity(false, englishText(message), message)
 }

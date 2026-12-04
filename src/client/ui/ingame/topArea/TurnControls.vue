@@ -2,7 +2,7 @@
     <div class="turn-controls">
         <div class="turn">
             <CommandButton
-                v-if="players.isPlayer && manualControlsEnabled"
+                v-if="controlsEnabled"
                 :command="commands.BackTurn"
             >
                 &lt;
@@ -19,7 +19,7 @@
             </span>
 
             <CommandButton
-                v-if="players.isPlayer && manualControlsEnabled"
+                v-if="controlsEnabled"
                 :command="commands.AdvanceTurn"
             >
                 &gt;
@@ -32,7 +32,7 @@
 
         <div class="phases">
             <CommandButton
-                v-if="players.isPlayer && manualControlsEnabled"
+                v-if="controlsEnabled"
                 :command="commands.BackTurnPhase"
             />
 
@@ -49,14 +49,14 @@
                 <span
                     v-else
                     class="phase-box"
-                    @click="manualControlsEnabled && gameMutations.goToTurnPhase.actSelf({ index })"
+                    @click="!gameState.isEngine && gameMutations.goToTurnPhase.actSelf({ index })"
                 >
                     {{ t(PHASE_SHORT_IDS[phase]) }}
                 </span>
             </template>
 
             <CommandButton
-                v-if="players.isPlayer && manualControlsEnabled"
+                v-if="controlsEnabled"
                 :command="commands.AdvanceTurnPhase"
             />
         </div>
@@ -68,7 +68,7 @@ import { useGameStateStore } from '@/client/store/gameState.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import { TurnPhase, TurnSequence } from '@/shared/const/model.ts'
-import type { MessageId } from '@/shared/i18n/message.ts'
+import type { I18NMessageId } from '@/shared/i18n/message.ts'
 import { t } from '@/client/i18n/index.ts'
 import { term } from '@/client/i18n/terms.ts'
 import { fittedFontSize } from '@/client/i18n/fit.ts'
@@ -77,24 +77,24 @@ import { useCommands } from '@/client/game/composables/useCommands.ts'
 import CommandButton from '@/client/ui/ingame/CommandButton.vue'
 import TimerDisplay from '@/client/ui/ingame/topArea/TimerDisplay.vue'
 import { playerTagStyle } from '@/client/colors.ts'
-import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 
 const gameState = useGameStateStore()
 const players = usePlayersStore()
 const commands = useCommands()
-const { manualControlsEnabled } = useUIFeatures()
-
-// The name of the current phase, in the box of 70px : a long one gets a smaller font
-const activePhaseName = computed(() => term('phase', gameState.turnPhase))
 
 // Master and Minion share their first letter : each language gives its own short names
-const PHASE_SHORT_IDS: Record<TurnPhase, MessageId> = {
+const PHASE_SHORT_IDS: Record<TurnPhase, I18NMessageId> = {
     [TurnPhase.Unlock]: 'turnControls.phaseShort.unlock',
     [TurnPhase.Master]: 'turnControls.phaseShort.master',
     [TurnPhase.Minion]: 'turnControls.phaseShort.minion',
     [TurnPhase.Influence]: 'turnControls.phaseShort.influence',
     [TurnPhase.Discard]: 'turnControls.phaseShort.discard',
 }
+
+// The name of the current phase, in the box of 70px : a long one gets a smaller font
+const activePhaseName = computed(() => term('phase', gameState.turnPhase))
+
+const controlsEnabled = computed(() => players.isPlayer && !gameState.isEngine)
 </script>
 
 <style lang="scss">

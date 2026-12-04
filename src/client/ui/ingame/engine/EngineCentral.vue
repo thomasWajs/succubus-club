@@ -54,19 +54,19 @@
 </template>
 
 <script setup lang="ts">
-import { t } from '@/client/i18n/index.ts'
+import { t } from '@/client/i18n'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
 import ActionInfos from '@/client/ui/ingame/topArea/central/ActionInfos.vue'
 import ReferendumInfos from '@/client/ui/ingame/topArea/central/ReferendumInfos.vue'
-import EngineHeader from '@/client/ui/ingame/topArea/central/EngineHeader.vue'
-import EngineStaging from '@/client/ui/ingame/topArea/central/EngineStaging.vue'
-import EngineChoices from '@/client/ui/ingame/topArea/central/EngineChoices.vue'
-import EnginePlayed from '@/client/ui/ingame/topArea/central/EnginePlayed.vue'
-import EngineLooked from '@/client/ui/ingame/topArea/central/EngineLooked.vue'
-import EngineText from '@/client/ui/ingame/EngineText.vue'
+import EngineHeader from '@/client/ui/ingame/engine/EngineHeader.vue'
+import EngineStaging from '@/client/ui/ingame/engine/EngineStaging.vue'
+import EngineChoices from '@/client/ui/ingame/engine/EngineChoices.vue'
+import EnginePlayed from '@/client/ui/ingame/engine/EnginePlayed.vue'
+import EngineLooked from '@/client/ui/ingame/engine/EngineLooked.vue'
+import EngineText from '@/client/ui/ingame/engine/EngineText.vue'
 
 const gameState = useGameStateStore()
 const engine = useEngineStore()

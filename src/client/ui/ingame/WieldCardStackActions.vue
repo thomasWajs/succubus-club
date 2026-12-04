@@ -9,9 +9,9 @@
         </div>
 
         <button
-            v-if="searchPass"
+            v-if="engineSearchPass"
             class="game-button search-pass"
-            :title="searchPass.text ?? undefined"
+            :title="engineSearchPass.text ?? undefined"
             @click="passEngine"
         >
             {{ t('engine.pass') }}
@@ -137,12 +137,6 @@ const gameState = useGameStateStore()
 const players = usePlayersStore()
 const gameBus = useGameBusStore()
 
-const searchPass = computed(() =>
-    searchedRegions.value.some(region => region.oid == cardRegion.oid) ?
-        enginePassOption()
-    :   undefined,
-)
-
 const mode = ref<'reveal' | 'control'>('reveal')
 
 const shuffleSelection = computed(() => getShuffleSelection(cardRegion))
@@ -171,6 +165,14 @@ const controlTargets = computed(() => {
         players.getNthNeighbour(i + 1),
     ).filter(player => player.oid != owner.oid)
 })
+
+/** Engine **/
+
+const engineSearchPass = computed(() =>
+    searchedRegions.value.some(region => region.oid == cardRegion.oid) ?
+        enginePassOption()
+    :   undefined,
+)
 </script>
 
 <style scoped lang="scss">

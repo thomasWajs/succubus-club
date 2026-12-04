@@ -289,7 +289,7 @@ import {
 import { t } from '@/client/i18n/index.ts'
 import { UI_LANGUAGES, type UiLanguage } from '@/client/i18n/languages.ts'
 import { setUiLanguage, uiLanguage } from '@/client/i18n/uiLanguage.ts'
-import type { MessageId } from '@/shared/i18n/message.ts'
+import type { I18NMessageId } from '@/shared/i18n/message.ts'
 
 const core = useCoreStore()
 const bus = useBusStore()
@@ -303,7 +303,7 @@ function onOpen() {
     bus.userPanelInitialTab = 'userProfile'
 }
 
-const tabs: Array<{ id: string; titleId: MessageId }> = [
+const tabs: Array<{ id: string; titleId: I18NMessageId }> = [
     { id: 'userProfile', titleId: 'userPanel.tabs.userProfile' },
     { id: 'preferences', titleId: 'userPanel.tabs.preferences' },
     { id: 'keyBindings', titleId: 'userPanel.tabs.keyBindings' },
@@ -449,7 +449,7 @@ type PreferenceKey = keyof Omit<UserPreferences, 'keyBindings'>
 interface BasePreference {
     /** Not always a profile preference key: see the in-game theme, which is stored apart */
     key: string
-    labelId: MessageId
+    labelId: I18NMessageId
 }
 
 interface CheckboxPreference extends BasePreference {
@@ -459,7 +459,7 @@ interface CheckboxPreference extends BasePreference {
 /** A choice is either a message of the catalog, or a text that is the same in every language */
 interface SelectOption {
     value: string
-    labelId?: MessageId
+    labelId?: I18NMessageId
     text?: string
 }
 
@@ -474,7 +474,7 @@ function optionText(option: SelectOption): string {
 
 function createCheckboxPreference(
     key: PreferenceKey,
-    labelId: MessageId,
+    labelId: I18NMessageId,
     defaultOn = true,
 ): CheckboxPreference {
     return {
@@ -493,7 +493,7 @@ function createCheckboxPreference(
 
 function createSelectPreference(
     key: PreferenceKey,
-    labelId: MessageId,
+    labelId: I18NMessageId,
     options: SelectOption[],
 ): SelectPreference {
     return {
@@ -544,7 +544,7 @@ const uiLanguagePreference: SelectPreference = {
 }
 
 /** Left column. A group with a title is set apart by a separator. */
-const checkboxGroups: Array<{ titleId?: MessageId; preferences: CheckboxPreference[] }> = [
+const checkboxGroups: Array<{ titleId?: I18NMessageId; preferences: CheckboxPreference[] }> = [
     {
         preferences: [
             createCheckboxPreference('actionDeclaration', 'preferences.actionDeclaration'),

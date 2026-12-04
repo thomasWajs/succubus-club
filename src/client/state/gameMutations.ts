@@ -1,7 +1,7 @@
 import { t, translate } from '@/client/i18n/index.ts'
 import { useCoreStore } from '@/client/store/core.ts'
 import { useBusStore, useGameBusStore } from '@/client/store/bus.ts'
-import { GameType, Invalid, VALID, Validity } from '@/shared/types/state.ts'
+import { Invalid, VALID, Validity } from '@/shared/types/state.ts'
 import { broadcastGameMutation } from '@/client/multiplayer/room.ts'
 import { enqueueBotMutation } from '@/client/bot/mutationQueue.ts'
 import {
@@ -21,8 +21,6 @@ import { Player } from '@/shared/model/Player.ts'
 import { MutationHistoryEntry } from '@/shared/types/history.ts'
 import { deserializeGameMutation } from '@/shared/serialization.ts'
 import { AnyCardRegion } from '@/shared/types/model.ts'
-import { CommunicationMode } from '@/shared/types/multiplayer.ts'
-import { useMultiplayerStore } from '@/client/store/multiplayer.ts'
 import {
     sendRandomResultRequest,
     sendShuffleRequest,
@@ -31,9 +29,7 @@ import { getLogger } from '@/shared/registries.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { getShuffleSelection } from '@/client/utils.ts'
 import { NotInAGameRoom } from '@/client/types.ts'
-import { useEngineStore } from '@/client/store/engine.ts'
-import { engineGesture, isEngineProjecting } from '@/client/engine/driver.ts'
-import { isEngineGame } from '@/client/engine/mode.ts'
+import { engineGesture, isEngineGesture } from '@/client/engine/driver.ts'
 
 /**
  * Apply the mutation locally, if it's valid.
@@ -44,9 +40,6 @@ export function applyMutationIfValid(gameMutation: AnyGameMutation) {
         gameMutation.apply()
 
         try {
-            if (isEngineGame()) {
-                gameMutation._isUserCancellable = false
-            }
             useHistoryStore().addGameMutation(gameMutation)
 
             // Special handlings
@@ -64,14 +57,12 @@ export function applyMutationIfValid(gameMutation: AnyGameMutation) {
     }
 }
 
-const ENGINE_USER_MUTATIONS = /^(moveCard|UI_.*)$/
-
 /**
  * In multiplayer, apply immediately.
  * With TrainBot, enqueue the mutation to maintain correct ordering.
  */
 export function applyMutationLocally(gameMutation: AnyGameMutation) {
-    if (useGameStateStore().gameType == GameType.TrainBot) {
+    if (useGameStateStore().isTrainBot) {
         enqueueBotMutation(gameMutation)
     } else {
         applyMutationIfValid(gameMutation)
@@ -86,12 +77,8 @@ export function dispatchMutation(gameMutation: AnyGameMutation) {
     const gameState = useGameStateStore()
     const bus = useBusStore()
 
-    if (isEngineGame() && !isEngineProjecting() && !ENGINE_USER_MUTATIONS.test(gameMutation.name)) {
-        const validity = engineGesture(gameMutation)
-        if (validity.message) {
-            useEngineStore().tellNotice(validity.message)
-        }
-        return validity
+    if (isEngineGesture(gameMutation)) {
+        return engineGesture(gameMutation)
     }
 
     const validity = gameMutation.canApply()
@@ -102,7 +89,7 @@ export function dispatchMutation(gameMutation: AnyGameMutation) {
 
     applyMutationLocally(gameMutation)
 
-    if (gameState.gameType == GameType.Multiplayer) {
+    if (gameState.isMultiplayer) {
         broadcastGameMutation(gameMutation).catch(error => {
             if (error instanceof NotInAGameRoom) {
                 bus.alertError(t('alerts.disconnected'))
@@ -179,7 +166,6 @@ export async function shuffleCardRegion(cardRegion: AnyCardRegion) {
     const subset = selection.length ? selection : undefined
     const players = usePlayersStore()
     const history = useHistoryStore()
-    const multiplayer = useMultiplayerStore()
     const bus = useBusStore()
     const gameState = useGameStateStore()
 
@@ -195,18 +181,14 @@ export async function shuffleCardRegion(cardRegion: AnyCardRegion) {
     }
 
     // For SCS mode, request server-side shuffle
-    if (gameState.gameType == GameType.Multiplayer) {
-        const gameRoom = multiplayer.currentGameRoom
-
-        if (gameRoom && gameRoom.communication == CommunicationMode.SCS) {
-            if (gameState.isStrictGame && cardRegion.owner?.oid != players.selfPlayer.oid) {
-                bus.alertWarning(t('alerts.strictShuffle'))
-                return
-            }
-
-            await sendShuffleRequest(cardRegion, subset)
+    if (gameState.isScs) {
+        if (gameState.isStrictGame && cardRegion.owner?.oid != players.selfPlayer.oid) {
+            bus.alertWarning(t('alerts.strictShuffle'))
             return
         }
+
+        await sendShuffleRequest(cardRegion, subset)
+        return
     }
 
     // For other modes, use client-side shuffle
@@ -222,16 +204,12 @@ export async function shuffleCardRegion(cardRegion: AnyCardRegion) {
  */
 
 export function rollRandomResult(randomType: 'coin' | 'd6') {
-    const multiplayer = useMultiplayerStore()
     const gameState = useGameStateStore()
 
     // For SCS mode, request server-side random result
-    if (gameState.gameType == GameType.Multiplayer) {
-        const gameRoom = multiplayer.currentGameRoom
-        if (gameRoom && gameRoom.communication == CommunicationMode.SCS) {
-            sendRandomResultRequest(randomType)
-            return
-        }
+    if (gameState.isScs) {
+        sendRandomResultRequest(randomType)
+        return
     }
 
     // For other modes, generate the result client-side

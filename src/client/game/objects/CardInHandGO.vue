@@ -23,8 +23,8 @@
             v-if="showGlowEffect"
             :key="glowColor"
             :color="glowColor"
-            :outerStrength="CARD_IN_HAND_GLOW_OUTER_STRENGTH"
-            :innerStrength="CARD_IN_HAND_GLOW_INNER_STRENGTH"
+            :outerStrength="DEFAULT_GLOW_OUTER_STRENGTH"
+            :innerStrength="DEFAULT_GLOW_INNER_STRENGTH"
         />
     </Image>
 
@@ -60,7 +60,7 @@
 
     <!-- Discard -->
     <ButtonGO
-        v-if="(showOverlayButtons || offered.burnForVote) && !dragAttrs.isDragging"
+        v-if="(showOverlayButtons || engineOffered.burnForVote) && !dragAttrs.isDragging"
         ref="discardButton"
         name="discardButton"
         :x="overlays.ashHeap.x"
@@ -69,7 +69,7 @@
         :height="ASH_HEAP_BUTTON_SIZE"
         icon="burn"
         :iconColor="Colors.BURN_ICON"
-        :borderColor="offered.burnForVote ? Colors.CARD_GLOW : undefined"
+        :borderColor="engineOffered.burnForVote ? Colors.CARD_GLOW : undefined"
         @pointerover="onPointerOver"
         @pointerout="onPointerOut"
         @click="overlayClick(commands.MoveToAshHeap.cardAction)"
@@ -77,7 +77,7 @@
 
     <!-- Move to Bottom of Library -->
     <ButtonGO
-        v-if="(showOverlayButtons || offered.bottom) && !dragAttrs.isDragging"
+        v-if="(showOverlayButtons || engineOffered.bottom) && !dragAttrs.isDragging"
         ref="moveToBottomButton"
         name="moveToBottomButton"
         :x="overlays.moveToBottom.x"
@@ -86,7 +86,7 @@
         :height="MOVE_TO_BOTTOM_BUTTON_HEIGHT"
         :text="t('hand.toBottom')"
         :textStyle="{ fontSize: '12px' }"
-        :borderColor="offered.bottom ? Colors.CARD_GLOW : undefined"
+        :borderColor="engineOffered.bottom ? Colors.CARD_GLOW : undefined"
         @pointerover="onPointerOver"
         @pointerout="onPointerOut"
         @click="overlayClick(commands.MoveToLibBottom.cardAction)"
@@ -103,11 +103,11 @@ import { Colors } from '@/client/colors.ts'
 import {
     CARD_DRAGGING_ALPHA,
     CARD_HEIGHT,
-    CARD_IN_HAND_GLOW_INNER_STRENGTH,
-    CARD_IN_HAND_GLOW_OUTER_STRENGTH,
     CARD_IN_HAND_SCALE,
     CARD_OUTLINE_THICKNESS,
     CARD_WIDTH,
+    DEFAULT_GLOW_INNER_STRENGTH,
+    DEFAULT_GLOW_OUTER_STRENGTH,
     HAND_WIDTH,
     OVERLAY_BUTTON_EDGE_GAP,
     OVERLAY_BUTTON_SIZE,
@@ -132,7 +132,7 @@ import { declareActionCardFromHand, playCard } from '@/client/game/declaration.t
 import { selfCanPlay } from '@/client/state/self.ts'
 import { useCardTexture } from '@/client/game/composables/useCardTexture.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
-import { engineGlow } from '@/client/engine/interaction.ts'
+import { engineCardGlowColor } from '@/client/engine/interaction.ts'
 import { engineOptionCards } from '@/client/engine/driver.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
@@ -146,6 +146,7 @@ const { card, handWidth, interactive } = defineProps<{
 const players = usePlayersStore()
 const gameBus = useGameBusStore()
 const gameState = useGameStateStore()
+const engineStore = useEngineStore()
 const commands = useCommands()
 const { glowInHandEnabled } = useUIFeatures()
 const { primedMinion } = useSelection(() => gameBus.selectedCards)
@@ -360,8 +361,27 @@ function onDragEndFromHand(
  * Glow effect on usable card, depending on the phase of the turn.
  */
 
-const engineStore = useEngineStore()
-const offered = computed(() => {
+const showGlowEffect = computed(() => {
+    if (dragAttrs.isDragging) {
+        return false
+    }
+
+    // The engine decides: a color means glow, null means no glow.
+    if (gameState.isEngine) {
+        return engineGlowColor.value !== null
+    }
+
+    // Regular game rules.
+    return glowInHandEnabled.value && selfCanPlay(card)
+})
+
+const glowColor = computed(() => engineGlowColor.value ?? Colors.CARD_GLOW.color)
+
+/**
+ * Engine
+ */
+
+const engineOffered = computed(() => {
     const options = (engineStore.pending?.options ?? []).filter(option =>
         engineOptionCards(option).some(c => c.oid == card.oid),
     )
@@ -371,17 +391,7 @@ const offered = computed(() => {
     }
 })
 
-const engineGlowColor = computed(() => engineGlow(card))
-
-const showGlowEffect = computed(
-    () =>
-        !dragAttrs.isDragging &&
-        (engineGlowColor.value !== undefined ?
-            engineGlowColor.value !== null
-        :   glowInHandEnabled.value && selfCanPlay(card)),
-)
-
-const glowColor = computed(() => engineGlowColor.value ?? Colors.CARD_GLOW.color)
+const engineGlowColor = computed(() => engineCardGlowColor(card))
 
 /**
  * Expose/Emit

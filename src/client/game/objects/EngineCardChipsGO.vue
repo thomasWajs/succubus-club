@@ -79,7 +79,7 @@ import { Card } from '@/shared/model/Card.ts'
 import { Point2D } from '@/shared/types/model.ts'
 import { rotateAroundPivot } from '@/shared/state/freeTableLayout.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
-import type { ChipKind, EngineChip } from '@/client/engine/labels.ts'
+import type { ChipKind, EngineChip } from '@/client/engine/types.ts'
 
 const {
     card,

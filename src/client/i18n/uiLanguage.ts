@@ -32,14 +32,6 @@ watch(
     { immediate: true },
 )
 
-// Whether the player ever picked a language ( otherwise the browser's applies )
-let languageWasPicked = false
-
-/** Whether the player ever picked a language. Valid after {@link initUiLanguage}. */
-export function uiLanguageWasPicked(): boolean {
-    return languageWasPicked
-}
-
 function parseChoice(value: unknown): UiLanguage | undefined {
     return UI_LANGUAGES.find(candidate => candidate.code === value)?.code
 }
@@ -53,13 +45,11 @@ function show(value: UiLanguage) {
 /** Load the persisted language, or detect it. Call once at startup. */
 export async function initUiLanguage() {
     const stored = parseChoice((await db.settings.get(SETTINGS_KEY))?.value)
-    languageWasPicked = stored !== undefined
     show(stored ?? detectUiLanguage(navigator.languages))
 }
 
 export async function setUiLanguage(value: UiLanguage) {
     show(value)
-    languageWasPicked = true
     await db.settings.put({ key: SETTINGS_KEY, value })
 }
 

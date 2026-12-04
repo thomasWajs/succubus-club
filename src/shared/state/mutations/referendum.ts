@@ -1,7 +1,7 @@
 import { Player } from '@/shared/model/Player.ts'
 import { Card } from '@/shared/model/Card.ts'
 import { CARD_LOG_PLACEHOLDER } from '@/shared/const/game.ts'
-import { type Message, msg } from '@/shared/i18n/message.ts'
+import { type I18NMessage, msg } from '@/shared/i18n/message.ts'
 import { signedAmount } from '@/shared/state/history/logEntries.ts'
 import { logActionName } from '@/shared/state/history/mutationLog.ts'
 import {
@@ -36,7 +36,7 @@ import {
 } from '@/shared/state/mutations/base.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 
-function sideMessage(side: VoteSide): Message {
+function sideMessage(side: VoteSide): I18NMessage {
     return msg(side == VoteSide.InFavour ? 'log.side.inFavour' : 'log.side.against')
 }
 
@@ -125,7 +125,7 @@ export class CloseReferendum extends ReferendumMutation<EmptyParams> {
     // The referendum, the action and its target arrows are kept to bring them back on cancel
     declare public previousState: {
         tally: VoteCount
-        actionName: Message | string | null
+        actionName: I18NMessage | string | null
         referendum: ReferendumState
         action: ActionState | null
         targetDeclarations: TargetDeclaration[]

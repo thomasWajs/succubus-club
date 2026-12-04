@@ -1,6 +1,6 @@
 <template>
     <div
-        v-if="editor && gameState.action && manualControlsEnabled"
+        v-if="editor && gameState.action && !gameState.isEngine"
         class="action-usage-editor"
         :class="{ 'read-only': !editor.editable }"
         :style="editor.style"
@@ -124,7 +124,7 @@ import { minionActionName } from '@/client/i18n/gameTerms.ts'
 const gameBus = useGameBusStore()
 const gameState = useGameStateStore()
 const players = usePlayersStore()
-const { usageEditorEnabled, manualControlsEnabled } = useUIFeatures()
+const { usageEditorEnabled } = useUIFeatures()
 
 // An action card keeps its name, any other action reads in the language of the interface
 const actionTitle = computed(() => {

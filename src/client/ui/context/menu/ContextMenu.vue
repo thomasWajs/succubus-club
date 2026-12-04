@@ -12,7 +12,7 @@
         @touchstart.stop
     >
         <CommandContextMenuButton
-            v-if="firstCard.isIn.controlled"
+            v-if="firstCard.isIn.controlled && !gameState.isEngine"
             :closeOnClick="true"
             :command="commands.DeclareTarget"
         />

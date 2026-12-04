@@ -3,7 +3,7 @@ import { Card, CounterColor } from '@/shared/model/Card.ts'
 import { GameMutationId, GameMutationName } from '@/shared/state/gameMutations.ts'
 import { SerializedGameMutation } from '@/shared/types/multiplayer.ts'
 import { PlayerOid } from '@/shared/types/model.ts'
-import type { Message } from '@/shared/i18n/message.ts'
+import type { I18NMessage } from '@/shared/i18n/message.ts'
 
 export type MutationHistoryEntry = {
     id: GameMutationId
@@ -16,8 +16,8 @@ export type MutationHistoryEntry = {
 // The value may hold card and player references ( see LOG_REF_REGEX ), or be a message ( "Heads" ).
 // A changed counter also has its value before the change ( "pool 15 → 12" )
 export type LogDetail = {
-    label?: Message
-    value: string | Message
+    label?: I18NMessage
+    value: string | I18NMessage
     from?: string
     // Shown before the value, instead of the label ( the label stays as its tooltip ) : the blood
     // drop, the pool, a counter, the die of a d6...
@@ -53,7 +53,7 @@ export type LogEntry = {
     // an earlier version has its English text here, and no message
     text: string
     // What a game log entry says, translated by the client
-    message?: Message
+    message?: I18NMessage
     timestamp: Date
     authorName: string
     authorColorRgba: string

@@ -8,7 +8,7 @@
             <h3>{{ t('gameMenu.title') }}</h3>
 
             <button
-                v-if="manualControlsEnabled"
+                v-if="!gameState.isEngine"
                 class="menu-button"
                 :disabled="gameBus.savingState != SavingState.None"
                 @click="saveGame(false)"
@@ -29,7 +29,7 @@
             </button>
 
             <button
-                v-if="gameState.gameType == GameType.Multiplayer"
+                v-if="gameState.isMultiplayer"
                 class="menu-button"
                 @click="resyncGame"
             >
@@ -52,7 +52,7 @@
             </button>
 
             <button
-                v-if="gameState.gameType == GameType.Multiplayer"
+                v-if="gameState.isMultiplayer"
                 class="menu-button"
                 :disabled="!multiplayer.selfIsRoomWriter"
                 :title="multiplayer.selfIsRoomWriter ? '' : t('gameMenu.onlyHostNewTable')"
@@ -126,20 +126,17 @@ import { ref } from 'vue'
 import { t, tWithError } from '@/client/i18n/index.ts'
 import { useBusStore, useGameBusStore } from '@/client/store/bus.ts'
 import { saveGame, SavingState } from '@/client/gateway/savedGames.ts'
-import { GameType } from '@/shared/types/state.ts'
 import { requestResyncGameState, startNewTable } from '@/client/multiplayer/room.ts'
 import Icon from '@/client/ui/components/Icon.vue'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { useMultiplayerStore } from '@/client/store/multiplayer.ts'
 import { leaveGame } from '@/client/state/setup.ts'
 import { isFeedbackAvailable, openFeedbackForm } from '@/client/logging.ts'
-import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 
 const gameState = useGameStateStore()
 const bus = useBusStore()
 const gameBus = useGameBusStore()
 const multiplayer = useMultiplayerStore()
-const { manualControlsEnabled } = useUIFeatures()
 
 const menuDialog = ref<HTMLDialogElement>()
 const leaveDialog = ref<HTMLDialogElement>()

@@ -20,7 +20,7 @@ import {
     reuseLogRows,
 } from '@/client/ui/ingame/rightColumn/log/logRows.ts'
 import { joinsUndoGroup, signedAmount } from '@/shared/state/history/logEntries.ts'
-import { type Message, msg } from '@/shared/i18n/message.ts'
+import { type I18NMessage, msg } from '@/shared/i18n/message.ts'
 import { englishText } from '@/shared/i18n/english.ts'
 
 /**
@@ -42,7 +42,7 @@ const game: {
 } = { turn: 1, phase: UNLOCK, author: 'Alice', nextId: 1 }
 
 function entry(
-    message: string | Message,
+    message: string | I18NMessage,
     mutationName: GameMutationName,
     extra: Partial<LogEntry> = {},
 ): LogEntry {
@@ -84,12 +84,12 @@ function undo(undone: LogEntry, text: string, extra: Partial<LogEntry> = {}): Lo
     })
 }
 
-function counter(key: string, amount: number, message: Message): Partial<LogEntry> {
+function counter(key: string, amount: number, message: I18NMessage): Partial<LogEntry> {
     const group: LogGroup = { key, amount }
     return { group, message }
 }
 
-function poolMessage(amount: number): Message {
+function poolMessage(amount: number): I18NMessage {
     return msg('log.changePool', { amount: signedAmount(amount), player: 'P' })
 }
 

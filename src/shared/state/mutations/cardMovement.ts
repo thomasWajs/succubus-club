@@ -5,14 +5,7 @@ import {
     PLAY_AREA_WIDTH,
     TORPOR_ZONE_Y,
 } from '@/shared/const/game.ts'
-import {
-    ANY_PLAYER,
-    GameType,
-    Invalid,
-    MinionActionType,
-    VALID,
-    Validity,
-} from '@/shared/types/state.ts'
+import { ANY_PLAYER, Invalid, MinionActionType, VALID, Validity } from '@/shared/types/state.ts'
 import {
     MutationSyncMode,
     SerializedCard,
@@ -134,7 +127,7 @@ export class DrawCrypt extends PlayerMutation {
     get allowedPlayer() {
         // Normally, players can only draw from their own stacks.
         // But in Puppeteer mode, the user can make anyone draw
-        if (this.params.player.gameState.gameType === GameType.Puppeteer) {
+        if (this.params.player.gameState.isPuppeteer) {
             return ANY_PLAYER
         }
         return this.params.player
@@ -193,7 +186,7 @@ export class DrawLibrary extends PlayerMutation {
     get allowedPlayer() {
         // Normally, players can only draw from their own stacks.
         // But in Puppeteer mode, the user can make anyone draw
-        if (this.params.player.gameState.gameType === GameType.Puppeteer) {
+        if (this.params.player.gameState.isPuppeteer) {
             return ANY_PLAYER
         }
         return this.params.player

@@ -5,7 +5,7 @@ import {
     RegionName,
     TurnPhase,
 } from '@/shared/const/model.ts'
-import { type Message, type MessageId, msg } from '@/shared/i18n/message.ts'
+import { type I18NMessage, type I18NMessageId, msg } from '@/shared/i18n/message.ts'
 import { termId } from '@/shared/i18n/termKey.ts'
 import { CardBaseAttribute, MinionActionType } from '@/shared/types/state.ts'
 
@@ -17,7 +17,7 @@ import { CardBaseAttribute, MinionActionType } from '@/shared/types/state.ts'
  */
 
 /** Name of a minion's own action : "Leave torpor" */
-export const MINION_ACTION_NAME_IDS: Record<MinionActionType, MessageId> = {
+export const MINION_ACTION_NAME_IDS: Record<MinionActionType, I18NMessageId> = {
     [MinionActionType.Bleed]: 'actionName.bleed',
     [MinionActionType.Hunt]: 'actionName.hunt',
     [MinionActionType.LeaveTorpor]: 'actionName.leaveTorpor',
@@ -29,7 +29,7 @@ export const MINION_ACTION_NAME_IDS: Record<MinionActionType, MessageId> = {
 }
 
 /** The same action as the verb of a sentence : "Leaves torpor". Only the minion's own actions. */
-export const MINION_ACTION_VERB_IDS: Partial<Record<MinionActionType, MessageId>> = {
+export const MINION_ACTION_VERB_IDS: Partial<Record<MinionActionType, I18NMessageId>> = {
     [MinionActionType.Bleed]: 'actionVerb.bleed',
     [MinionActionType.Hunt]: 'actionVerb.hunt',
     [MinionActionType.LeaveTorpor]: 'actionVerb.leaveTorpor',
@@ -39,7 +39,7 @@ export const MINION_ACTION_VERB_IDS: Partial<Record<MinionActionType, MessageId>
 }
 
 /** Verb of the type of an action card : "Recruits" for an ally */
-const CARD_VERB_IDS: Record<keyof typeof ActionVerb, MessageId> = {
+const CARD_VERB_IDS: Record<keyof typeof ActionVerb, I18NMessageId> = {
     [LibraryCardType.Action]: 'cardVerb.action',
     [LibraryCardType.PoliticalAction]: 'cardVerb.politicalAction',
     [LibraryCardType.Ally]: 'cardVerb.ally',
@@ -51,11 +51,11 @@ const CARD_VERB_IDS: Record<keyof typeof ActionVerb, MessageId> = {
  * Id of the verb of a card type. A type with no dedicated verb ( modifiers, reactions ) reads
  * "Plays".
  */
-export function cardVerbId(type: string | undefined): MessageId {
+export function cardVerbId(type: string | undefined): I18NMessageId {
     return (type && CARD_VERB_IDS[type as keyof typeof CARD_VERB_IDS]) || 'cardVerb.plays'
 }
 
-const REGION_IDS: Record<RegionName, MessageId> = {
+const REGION_IDS: Record<RegionName, I18NMessageId> = {
     [RegionName.Library]: 'terms.region.library',
     [RegionName.Crypt]: 'terms.region.crypt',
     [RegionName.AshHeap]: 'terms.region.ash_heap',
@@ -69,7 +69,7 @@ const REGION_IDS: Record<RegionName, MessageId> = {
 }
 
 /** The name of a region, as a parameter of a message */
-export function regionMessage(name: RegionName): Message {
+export function regionMessage(name: RegionName): I18NMessage {
     return msg(REGION_IDS[name])
 }
 
@@ -78,7 +78,7 @@ export function regionMessage(name: RegionName): Message {
  * own ids, so each language words them as it needs.
  */
 
-const LOG_ACTION_NAME_IDS: Partial<Record<MinionActionType, MessageId>> = {
+const LOG_ACTION_NAME_IDS: Partial<Record<MinionActionType, I18NMessageId>> = {
     [MinionActionType.Bleed]: 'log.actionName.bleed',
     [MinionActionType.Hunt]: 'log.actionName.hunt',
     [MinionActionType.LeaveTorpor]: 'log.actionName.leaveTorpor',
@@ -87,7 +87,7 @@ const LOG_ACTION_NAME_IDS: Partial<Record<MinionActionType, MessageId>> = {
     [MinionActionType.BecomeAnarch]: 'log.actionName.becomeAnarch',
 }
 
-const LOG_ACTION_VERB_IDS: Partial<Record<MinionActionType, MessageId>> = {
+const LOG_ACTION_VERB_IDS: Partial<Record<MinionActionType, I18NMessageId>> = {
     [MinionActionType.Bleed]: 'log.actionVerb.bleed',
     [MinionActionType.Hunt]: 'log.actionVerb.hunt',
     [MinionActionType.LeaveTorpor]: 'log.actionVerb.leaveTorpor',
@@ -96,7 +96,7 @@ const LOG_ACTION_VERB_IDS: Partial<Record<MinionActionType, MessageId>> = {
     [MinionActionType.BecomeAnarch]: 'log.actionVerb.becomeAnarch',
 }
 
-const LOG_CARD_VERB_IDS: Record<keyof typeof ActionVerb, MessageId> = {
+const LOG_CARD_VERB_IDS: Record<keyof typeof ActionVerb, I18NMessageId> = {
     [LibraryCardType.Action]: 'log.cardVerb.action',
     [LibraryCardType.PoliticalAction]: 'log.cardVerb.politicalAction',
     [LibraryCardType.Ally]: 'log.cardVerb.ally',
@@ -105,24 +105,24 @@ const LOG_CARD_VERB_IDS: Record<keyof typeof ActionVerb, MessageId> = {
 }
 
 /** A minion's own action, as a noun of a log sentence : "bleed". Null for the other actions. */
-export function logActionNameMessage(type: MinionActionType): Message | null {
+export function logActionNameMessage(type: MinionActionType): I18NMessage | null {
     const id = LOG_ACTION_NAME_IDS[type]
     return id ? msg(id) : null
 }
 
 /** A minion's own action, as the verb of a log sentence : "bleeds". Null for the other actions. */
-export function logActionVerbMessage(type: MinionActionType): Message | null {
+export function logActionVerbMessage(type: MinionActionType): I18NMessage | null {
     const id = LOG_ACTION_VERB_IDS[type]
     return id ? msg(id) : null
 }
 
 /** The verb of the type of an action card, in a log sentence : "recruits" */
-export function logCardVerbMessage(type: string | undefined): Message {
+export function logCardVerbMessage(type: string | undefined): I18NMessage {
     const id = type && LOG_CARD_VERB_IDS[type as keyof typeof LOG_CARD_VERB_IDS]
     return msg(id || 'log.cardVerb.plays')
 }
 
-const LOG_ATTRIBUTE_IDS: Record<string, MessageId> = {
+const LOG_ATTRIBUTE_IDS: Record<string, I18NMessageId> = {
     [CardBaseAttribute.Bleed]: 'log.detail.bleed',
     [CardBaseAttribute.Stealth]: 'log.detail.stealth',
     [CardBaseAttribute.Intercept]: 'log.detail.intercept',
@@ -133,12 +133,12 @@ const LOG_ATTRIBUTE_IDS: Record<string, MessageId> = {
 }
 
 /** An attribute of a card or of an action, in a log sentence or as the label of a detail : "bleed" */
-export function logAttributeMessage(attribute: string): Message {
+export function logAttributeMessage(attribute: string): I18NMessage {
     const id = LOG_ATTRIBUTE_IDS[attribute]
     return id ? msg(id) : msg('log.raw', { text: attribute })
 }
 
-const PHASE_IDS: Record<string, MessageId> = {
+const PHASE_IDS: Record<string, I18NMessageId> = {
     [TurnPhase.Unlock]: 'terms.phase.unlock',
     [TurnPhase.Master]: 'terms.phase.master',
     [TurnPhase.Minion]: 'terms.phase.minion',
@@ -147,7 +147,7 @@ const PHASE_IDS: Record<string, MessageId> = {
 }
 
 /** The name of a turn phase, as a parameter of a message */
-export function phaseMessage(phase: string): Message {
+export function phaseMessage(phase: string): I18NMessage {
     const id = PHASE_IDS[phase]
     return id ? msg(id) : msg('log.raw', { text: phase })
 }
@@ -156,7 +156,7 @@ export function phaseMessage(phase: string): Message {
  * A marker on a card : the sect, trait or path markers have a name in the catalog, any other is
  * text the player typed and stays as it is.
  */
-export function markerMessage(marker: string): Message {
+export function markerMessage(marker: string): I18NMessage {
     // The built-in markers are known from the code : the English catalog can't be read here, the
     // browser build compiles it into functions
     const categories = { Sect: 'sect', Trait: 'trait', Path: 'path' } as const
@@ -165,13 +165,13 @@ export function markerMessage(marker: string): Message {
         (typeof categories)[keyof typeof categories],
     ][]) {
         if (MainMarkers[group].some(builtin => builtin === marker)) {
-            return msg(termId(category, marker) as MessageId)
+            return msg(termId(category, marker) as I18NMessageId)
         }
     }
     return msg('log.raw', { text: marker })
 }
 
-const ATTRIBUTE_IDS: Record<CardBaseAttribute, MessageId> = {
+const ATTRIBUTE_IDS: Record<CardBaseAttribute, I18NMessageId> = {
     [CardBaseAttribute.Bleed]: 'attributes.bleed',
     [CardBaseAttribute.Stealth]: 'attributes.stealth',
     [CardBaseAttribute.Intercept]: 'attributes.intercept',
@@ -182,6 +182,6 @@ const ATTRIBUTE_IDS: Record<CardBaseAttribute, MessageId> = {
 }
 
 /** The name of a card attribute, as a parameter of a message */
-export function attributeMessage(attribute: CardBaseAttribute): Message {
+export function attributeMessage(attribute: CardBaseAttribute): I18NMessage {
     return msg(ATTRIBUTE_IDS[attribute])
 }

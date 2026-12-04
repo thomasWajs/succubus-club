@@ -8,7 +8,7 @@
             <CommandButton
                 class="is-danger cancel-button"
                 :command="commands.Cancel"
-                :disabled="!isEngine && !history.nextCancellableMutation"
+                :disabled="!gameState.isEngine && !history.nextCancellableMutation"
             >
                 {{ t('commands.undo') }}
             </CommandButton>
@@ -54,43 +54,38 @@
                 </button>
             </PopupMenu>
 
+            <!-- Manual table tools : the engine handles all of them itself -->
             <PopupMenu
+                v-if="!gameState.isEngine"
                 ref="gameMenu"
                 :label="t('gameControls.game')"
             >
                 <button
-                    v-if="manualControlsEnabled"
                     class="game-button"
                     :disabled="!!gameState.referendum"
                     @click="callReferendum"
                 >
                     {{ t('gameControls.callReferendum') }}
                 </button>
-                <CommandButton
-                    v-if="manualControlsEnabled"
-                    :command="commands.DiscardAtRandom"
-                >
+                <CommandButton :command="commands.DiscardAtRandom">
                     {{ t('commands.discardAtRandom') }}
                 </CommandButton>
                 <CommandButton :command="commands.ClearDeclaredTargets">
                     {{ t('commands.clearTargets') }}
                 </CommandButton>
                 <button
-                    v-if="manualControlsEnabled"
                     class="game-button"
                     @click="rollRandomResult('coin')"
                 >
                     {{ t('gameControls.flipCoin') }}
                 </button>
                 <button
-                    v-if="manualControlsEnabled"
                     class="game-button"
                     @click="rollRandomResult('d6')"
                 >
                     {{ t('gameControls.rollD6') }}
                 </button>
                 <button
-                    v-if="manualControlsEnabled"
                     class="game-button"
                     @click="openSecretInterface"
                 >
@@ -102,7 +97,7 @@
         <!-- Right-anchored controls, aligned under the phases block -->
         <div class="right-controls">
             <CommandButton
-                v-if="players.isPlayer && manualControlsEnabled"
+                v-if="players.isPlayer && !gameState.isEngine"
                 class="unlock-all-button"
                 :command="commands.UnlockAll"
             >
@@ -110,7 +105,7 @@
             </CommandButton>
 
             <CommandButton
-                v-if="players.isPlayer && isEngine"
+                v-if="players.isPlayer && gameState.isEngine"
                 class="unlock-all-button"
                 :command="commands.AdvanceTurnPhase"
                 :title="passOption?.text ?? undefined"
@@ -140,7 +135,6 @@ import { useHistoryStore } from '@/client/store/history.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import { rollRandomResult } from '@/client/state/gameMutations.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
-import { useEngineMode } from '@/client/engine/mode.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 import { enginePassOption } from '@/client/engine/driver.ts'
 
@@ -149,11 +143,10 @@ const gameBus = useGameBusStore()
 const players = usePlayersStore()
 const history = useHistoryStore()
 const commands = useCommands()
-const { isEngine } = useEngineMode()
 const engine = useEngineStore()
-const passOption = computed(() => (isEngine.value ? enginePassOption() : undefined))
+const passOption = computed(() => (gameState.isEngine ? enginePassOption() : undefined))
 
-const { glowInPlayEnabled, manualControlsEnabled } = useUIFeatures()
+const { glowInPlayEnabled } = useUIFeatures()
 
 const gameMenu = ref<InstanceType<typeof PopupMenu> | null>(null)
 

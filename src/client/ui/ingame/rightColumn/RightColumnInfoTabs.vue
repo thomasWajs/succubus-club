@@ -206,7 +206,6 @@ import { I18nT } from 'vue-i18n'
 import { t } from '@/client/i18n/index.ts'
 import { term } from '@/client/i18n/terms.ts'
 import { useHistoryStore } from '@/client/store/history.ts'
-import { GameType } from '@/shared/types/state.ts'
 import { sendChat } from '@/client/multiplayer/room.ts'
 import UserManual from '@/client/ui/ingame/rightColumn/UserManual.vue'
 import RightColumnPlayers from '@/client/ui/ingame/rightColumn/RightColumnPlayers.vue'
@@ -441,7 +440,7 @@ function sendChatMessage() {
     chatMessageText.value = ''
     chatInput.value?.focus()
 
-    if (gameState.gameType == GameType.Multiplayer) {
+    if (gameState.isMultiplayer) {
         // The transport echoes/delivers ( and, in SCS, the server sets the author ).
         sendChat(chatMessage)
     } else {

@@ -35,12 +35,8 @@
             v-if="showGlowEffect"
             :key="`${glowColor}-${engineActor}`"
             :color="glowColor"
-            :outerStrength="
-                engineActor ?
-                    CARD_IN_PLAY_GLOW_ACTOR_OUTER_STRENGTH
-                :   CARD_IN_PLAY_GLOW_OUTER_STRENGTH
-            "
-            :innerStrength="CARD_IN_PLAY_GLOW_INNER_STRENGTH"
+            :outerStrength="glowOuterStrength"
+            :innerStrength="DEFAULT_GLOW_INNER_STRENGTH"
         />
 
         <FxPingCard
@@ -66,11 +62,7 @@
         "
         :texture="displayedTexture.textureName"
         :frame="displayedTexture.frameName"
-        :alpha="
-            dragAttrs.isDragging ? CARD_DRAGGING_ALPHA
-            : inLimbo ? LIMBO_ALPHA
-            : 1
-        "
+        :alpha="cardAlpha"
         :scale="dragAttrs.isDragging ? dragAttrs.cardScale : cardAttrs.scale"
         :rotation="cardAttrs.rotation"
         :tween="rotationTween"
@@ -106,15 +98,15 @@
         v-if="players.isPlayer"
         ref="cardOutline"
         :key="key + 'cardOutline'"
-        :visible="!!outlineColor"
+        :visible="!!outline.color"
         :origin="0.5"
         :x="cardAttrs.x"
         :y="cardAttrs.y"
         :width="displaySize.width"
         :height="displaySize.height"
         :rotation="cardAttrs.rotation"
-        :lineWidth="outlineThickness"
-        :strokeColor="outlineColor"
+        :lineWidth="outline.thickness"
+        :strokeColor="outline.color"
         :tween="rotationTween"
     />
 
@@ -210,7 +202,7 @@
     />
 
     <EngineCardChipsGO
-        v-if="isEngine"
+        v-if="gameState.isEngine"
         ref="engineChips"
         :key="key + 'engineChips'"
         :card="card"
@@ -243,10 +235,10 @@ import {
     CARD_DRAGGING_ALPHA,
     CARD_HEIGHT,
     CARD_IN_PLAY_GLOW_ACTOR_OUTER_STRENGTH,
-    CARD_IN_PLAY_GLOW_INNER_STRENGTH,
     CARD_IN_PLAY_GLOW_OUTER_STRENGTH,
     CARD_OUTLINE_THICKNESS,
     CARD_WIDTH,
+    DEFAULT_GLOW_INNER_STRENGTH,
 } from '@/shared/const/game.ts'
 import { Card } from '@/shared/model/Card.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
@@ -266,8 +258,8 @@ import FxPingCard from './FxPingCard.vue'
 import FxCardCost from './FxCardCost.vue'
 import { useCardTexture } from '@/client/game/composables/useCardTexture.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
-import { useEngineMode } from '@/client/engine/mode.ts'
-import { engineClaims, engineGlow, engineHighlight } from '@/client/engine/interaction.ts'
+import { useGameStateStore } from '@/client/store/gameState.ts'
+import { engineCardGlowColor, engineClaims, engineHighlight } from '@/client/engine/interaction.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 
 const { card, regionName } = defineProps<{
@@ -277,7 +269,7 @@ const { card, regionName } = defineProps<{
 
 const key = computed(() => regionName + card.oid.toString())
 
-const { isEngine } = useEngineMode()
+const gameState = useGameStateStore()
 const players = usePlayersStore()
 const gameBus = useGameBusStore()
 const { displayedTexture } = useCardTexture(card)
@@ -375,19 +367,34 @@ function startRotationTween(newAttrs: CardAttrs, oldAttrs: CardAttrs) {
  * Glow effect on usable card, depending on the phase of the turn.
  */
 
-const engineGlowColor = computed(() => engineGlow(card))
-const LIMBO_ALPHA = 0.6
-const inLimbo = computed(() => isEngine.value && useEngineStore().limbo.includes(card.oid))
+const showGlowEffect = computed(() => {
+    if (dragAttrs.isDragging) {
+        return false
+    }
 
-const showGlowEffect = computed(
-    () =>
-        !dragAttrs.isDragging &&
-        (engineGlowColor.value !== undefined ?
-            engineGlowColor.value !== null
-        :   glowInPlayEnabled.value && card.isDuringCurrentPhase()),
-)
+    // The engine decides: a color means glow, null means no glow.
+    if (gameState.isEngine) {
+        return engineGlowColor.value !== null
+    }
+
+    // Regular game rules.
+    return glowInPlayEnabled.value && card.isDuringCurrentPhase()
+})
 
 const glowColor = computed(() => engineGlowColor.value ?? Colors.CARD_GLOW.color)
+const glowOuterStrength = computed(() =>
+    engineActor.value ? CARD_IN_PLAY_GLOW_ACTOR_OUTER_STRENGTH : CARD_IN_PLAY_GLOW_OUTER_STRENGTH,
+)
+
+/**
+ * Card Alpha
+ */
+
+const cardAlpha = computed(() =>
+    dragAttrs.isDragging ? CARD_DRAGGING_ALPHA
+    : engineCardInLimbo.value ? ENGINE_LIMBO_ALPHA
+    : 1,
+)
 
 /**
  * Ping
@@ -433,28 +440,8 @@ function bringToTop() {
  */
 
 const showBloodCounter = computed(
-    () => card.blood > 0 || (card.isMinion() && !isTweening.value && !inLimbo.value),
+    () => card.blood > 0 || (card.isMinion() && !isTweening.value && !engineCardInLimbo.value),
 )
-
-const engineCandidate = computed(() => engineHighlight(card) == 'candidate')
-const engineActor = computed(() => engineHighlight(card) == 'actor')
-const engineChoosing = computed(() => {
-    const highlight = engineHighlight(card)
-    return highlight == 'candidate' || highlight == 'staged'
-})
-
-const ENGINE_CANDIDATE_HIT_PADDING = 6
-const engineClaimed = computed(() => isEngine.value && engineClaims(card))
-watchEffect(() => {
-    const img = image.value
-    if (!img?.input || !isEngine.value) {
-        return
-    }
-    img.scene.input.setDraggable(img, !engineClaimed.value)
-    const pad = engineCandidate.value ? ENGINE_CANDIDATE_HIT_PADDING / Math.abs(img.scaleX) : 0
-    const hitArea = img.input.hitArea as Phaser.Geom.Rectangle
-    hitArea.setTo(-pad, -pad, img.frame.width + 2 * pad, img.frame.height + 2 * pad)
-})
 
 const showOverlay = computed(() => {
     return (
@@ -492,16 +479,23 @@ const {
     true,
 )
 
-const outlineColor = computed(
-    () =>
-        getCardOutlineColor.value ??
-        (engineCandidate.value ? Colors.CARD_GLOW_CANDIDATE.color : undefined),
-)
-const outlineThickness = computed(() =>
-    !getCardOutlineColor.value && engineCandidate.value ?
-        2 * CARD_OUTLINE_THICKNESS
-    :   CARD_OUTLINE_THICKNESS,
-)
+const outline = computed(() => {
+    if (getCardOutlineColor.value !== undefined) {
+        return {
+            thickness: CARD_OUTLINE_THICKNESS,
+            color: getCardOutlineColor.value,
+        }
+    } else if (engineCandidate.value) {
+        return {
+            thickness: 2 * CARD_OUTLINE_THICKNESS,
+            color: Colors.CARD_GLOW_CANDIDATE.color,
+        }
+    }
+    return {
+        thickness: 0,
+        color: undefined,
+    }
+})
 
 function onPointerOver() {
     outlineOver()
@@ -596,5 +590,37 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
     delete gameBus.cardsInGame[card.oid]
+})
+
+/**
+ * Engine
+ */
+
+const ENGINE_CANDIDATE_HIT_PADDING = 6
+const ENGINE_LIMBO_ALPHA = 0.6
+
+const engineGlowColor = computed(() => engineCardGlowColor(card))
+
+const engineCardInLimbo = computed(
+    () => gameState.isEngine && useEngineStore().limbo.includes(card.oid),
+)
+
+const engineCandidate = computed(() => engineHighlight(card) == 'candidate')
+const engineActor = computed(() => engineHighlight(card) == 'actor')
+const engineChoosing = computed(() => {
+    const highlight = engineHighlight(card)
+    return highlight == 'candidate' || highlight == 'staged'
+})
+
+const engineClaimed = computed(() => gameState.isEngine && engineClaims(card))
+watchEffect(() => {
+    const img = image.value
+    if (!img?.input || !gameState.isEngine) {
+        return
+    }
+    img.scene.input.setDraggable(img, !engineClaimed.value)
+    const pad = engineCandidate.value ? ENGINE_CANDIDATE_HIT_PADDING / Math.abs(img.scaleX) : 0
+    const hitArea = img.input.hitArea as Phaser.Geom.Rectangle
+    hitArea.setTo(-pad, -pad, img.frame.width + 2 * pad, img.frame.height + 2 * pad)
 })
 </script>

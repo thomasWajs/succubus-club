@@ -19,6 +19,12 @@ import { computed } from 'vue'
 import { Card } from '@/shared/model/Card.ts'
 import type { ActionKind, OptionView, Target } from '@/client/engine/api.ts'
 import { actionName, effectsText, modeTags } from '@/client/engine/labels.ts'
+import type {
+    Highlight,
+    MinionMenuEntry,
+    StagingChoice,
+    StagingStep,
+} from '@/client/engine/types.ts'
 import { t } from '@/client/i18n/index.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 import {
@@ -34,7 +40,6 @@ import { AnyCardRegion } from '@/shared/types/model.ts'
 import { Colors } from '@/client/colors.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import Phaser from 'phaser'
-import { isEngineGame } from '@/client/engine/mode.ts'
 import { onCardLabel } from '@/client/engine/gestures.ts'
 import { getCardRectangle } from '@/client/game/utils.ts'
 
@@ -45,20 +50,6 @@ function overlappingCards(card: Card): Card[] {
             other.oid != card.oid &&
             Phaser.Geom.Rectangle.Overlaps(rectangle, getCardRectangle(other)),
     )
-}
-
-// How a card of the table is highlighted : a card that can be played, a minion that can act
-// ( or play something ), a candidate of the choice under way ( or of a pick ), the card that
-// choice is about
-export type Highlight = 'usable' | 'actor' | 'candidate' | 'staged'
-
-// One way to narrow the choice under way : its options, and the card that stands for it
-export type StagingChoice = { key: string; options: OptionView[]; card?: Card; label: string }
-
-// What the choice under way asks next
-export type StagingStep = {
-    ask: 'card' | 'ability' | 'actor' | 'mode' | 'target' | 'option'
-    choices: StagingChoice[]
 }
 
 // The decisions that pick a card of the table : the card glows as a candidate, a click picks it
@@ -313,20 +304,9 @@ export const staging = computed(() => {
     return { card: same ? card : undefined, step: stagingStep(options) }
 })
 
-// The entries of SC's menu of actions for a minion, by identifier ( the label shown is translated )
-export type MinionMenuEntry =
-    | 'bleed'
-    | 'hunt'
-    | 'diablerize'
-    | 'rescue'
-    | 'leaveTorpor'
-    | 'cardInHand'
-    | 'cardInPlay'
-    | 'other'
-
 /**
  * The options SC's menu of actions offers for a minion, by entry ( see
- * FloatingActionsCloud ) : the actions it can take, the cards it can play
+ * EngineFloatingActionsCloud ) : the actions it can take, the cards it can play
  * from hand, the abilities it can use. Null when it can take no action.
  */
 export function minionMenuOptions(minion: Card): Record<MinionMenuEntry, OptionView[]> | null {
@@ -406,8 +386,8 @@ export function engineHighlight(card: Card): Highlight | null {
  * The glow of a card in a game with the rules engine : its color, or null for
  * none. Undefined in any other game ( SC's own glow applies ).
  */
-export function engineGlow(card: Card): number | null | undefined {
-    if (!isEngineGame()) {
+export function engineCardGlowColor(card: Card): number | null | undefined {
+    if (!useGameStateStore().isEngine) {
         return undefined
     }
     const highlight = highlights.value.get(card.oid)

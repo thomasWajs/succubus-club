@@ -110,6 +110,24 @@ export class GameState {
 
     // Getters
 
+    /** Game type **/
+
+    get isEngine(): boolean {
+        return this.gameType == GameType.Engine
+    }
+
+    get isPuppeteer(): boolean {
+        return this.gameType == GameType.Puppeteer
+    }
+
+    get isMultiplayer(): boolean {
+        return this.gameType == GameType.Multiplayer
+    }
+
+    get isTrainBot(): boolean {
+        return this.gameType == GameType.TrainBot
+    }
+
     /**
      * All instances of BaseModel in the game state
      * ObjectId -> Card | Player | CardRegion

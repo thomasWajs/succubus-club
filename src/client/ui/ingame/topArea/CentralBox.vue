@@ -1,5 +1,5 @@
 <template>
-    <EngineCentral v-if="isEngine" />
+    <EngineCentral v-if="gameState.isEngine" />
     <div
         v-else
         class="central-box"
@@ -70,9 +70,7 @@ import ReferendumInfos from '@/client/ui/ingame/topArea/central/ReferendumInfos.
 import TimerSetup from '@/client/ui/ingame/topArea/central/TimerSetup.vue'
 import NextTurn from '@/client/ui/ingame/topArea/central/NextTurn.vue'
 import TurnNotification from '@/client/ui/ingame/topArea/central/TurnNotification.vue'
-import EngineCentral from '@/client/ui/ingame/topArea/central/EngineCentral.vue'
-import { useEngineMode } from '@/client/engine/mode.ts'
-import { GameType } from '@/shared/types/state.ts'
+import EngineCentral from '@/client/ui/ingame/engine/EngineCentral.vue'
 
 const gameState = useGameStateStore()
 const gameBus = useGameBusStore()
@@ -81,7 +79,6 @@ const multiplayer = useMultiplayerStore()
 const timer = useTimer(gameState.gameId)
 
 const { aidsEnabled, turnNotificationEnabled } = useUIFeatures()
-const { isEngine } = useEngineMode()
 
 /**
  * New turn notification
@@ -105,7 +102,7 @@ watch(
         }
 
         const duration =
-            gameState.gameType == GameType.TrainBot ?
+            gameState.isTrainBot ?
                 TURN_NOTIFICATION_DURATION_SHORT
             :   TURN_NOTIFICATION_DURATION_LONG
 

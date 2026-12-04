@@ -248,7 +248,6 @@ import { PhaserDataKey } from '@/client/game/types.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
-import { GameType } from '@/shared/types/state.ts'
 import CardGroupGO from '@/client/game/objects/CardGroupGO.vue'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import { Snap } from '@/shared/utils.ts'
@@ -265,9 +264,7 @@ const gameState = useGameStateStore()
 
 // Other players' library and crypt show their card back only in Puppeteer mode,
 // where the user can make anyone draw
-const showDrawStackTopCard = computed(
-    () => player == players.selfPlayer || gameState.gameType === GameType.Puppeteer,
-)
+const showDrawStackTopCard = computed(() => player == players.selfPlayer || gameState.isPuppeteer)
 
 const oustedOverlay = refObj<GameObjects.Rectangle>()
 const oustedText = refObj<GameObjects.Text>()

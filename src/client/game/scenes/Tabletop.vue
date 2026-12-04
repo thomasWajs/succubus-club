@@ -20,7 +20,7 @@
 
         <!-- Order of declaration is important here :
         Hand MUST come after the other regions for drag alpha -->
-        <template v-if="gameState.gameType === GameType.Puppeteer">
+        <template v-if="gameState.isPuppeteer">
             <HandGO
                 v-for="hand in puppetsHands"
                 :key="'PuppetHand-' + hand.player?.oid"
@@ -107,7 +107,6 @@ import ContextMenu from '@/client/ui/context/menu/ContextMenu.vue'
 import ContextSubmenu from '@/client/ui/context/menu/ContextSubmenu.vue'
 import WieldCardStack from '@/client/game/objects/WieldCardStack.vue'
 import { useCoreStore } from '@/client/store/core.ts'
-import { GameType } from '@/shared/types/state.ts'
 import { setupKeyboardHandlers, setupPointerHandlers } from '@/client/game/input.ts'
 import { setupCamera } from '@/client/game/camera.ts'
 import { setupTextResolution } from '@/client/game/textResolution.ts'

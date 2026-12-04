@@ -1,0 +1,110 @@
+import type {
+    Allocation,
+    Decision,
+    Event,
+    OptionView,
+    TableView,
+    VoteTotals,
+    Window,
+} from '@/client/engine/api.ts'
+import type { Card } from '@/shared/model/Card.ts'
+import type { Player } from '@/shared/model/Player.ts'
+import type { KrcgId } from '@/shared/types/gateway.ts'
+
+// The decision the user is asked, as the engine store holds it
+export type EngineDecision = {
+    decision: number
+    seat: number
+    window: Window
+    options: OptionView[]
+    prompt?: string | null
+    undo: boolean
+    allocation?: Allocation | null
+    votes?: VoteTotals | null
+    combat: EngineCombat | null
+    decline: boolean
+}
+
+export type EngineCombat = {
+    minions: [string, string]
+    involved: boolean
+    round: number
+    range: string
+    sides: EngineCombatSideView[]
+}
+
+export type EngineCombatSideView = {
+    name: string
+    own: boolean
+    strike?: string
+    second?: string
+    secondStrike?: string
+    maneuvers: number
+    presses: number
+}
+
+// A counted marker : a round chip on the minion ( a location's vandal counters ), one color a kind
+export type EngineChip = { kind: ChipKind; n: number; name: string }
+export type ChipKind = 'hostage' | 'nightmare' | 'torture' | 'effect' | 'vandal'
+
+// A piece of a text, a card name or not : the name has the card's identity
+export type TextSegment = { text: string; krcgId?: KrcgId; isCrypt?: boolean }
+
+// What an option names on the table, by role
+export type Roles = {
+    card?: Card // the card played, used, moved ; the uncontrolled vampire influenced
+    minion?: Card // the minion it is about ( a minion's action : its menu )
+    actor?: Card // the minion playing the card, using the ability
+    target?: Card | Player
+}
+
+// How a card of the table is highlighted : a card that can be played, a minion that can act
+// ( or play something ), a candidate of the choice under way ( or of a pick ), the card that
+// choice is about
+export type Highlight = 'usable' | 'actor' | 'candidate' | 'staged'
+
+// One way to narrow the choice under way : its options, and the card that stands for it
+export type StagingChoice = { key: string; options: OptionView[]; card?: Card; label: string }
+
+// What the choice under way asks next
+export type StagingStep = {
+    ask: 'card' | 'ability' | 'actor' | 'mode' | 'target' | 'option'
+    choices: StagingChoice[]
+}
+
+// The entries of SC's menu of actions for a minion, by identifier ( the label shown is translated )
+export type MinionMenuEntry =
+    | 'bleed'
+    | 'hunt'
+    | 'diablerize'
+    | 'rescue'
+    | 'leaveTorpor'
+    | 'cardInHand'
+    | 'cardInPlay'
+    | 'other'
+
+type DecidedOut = {
+    type: 'decided'
+    decision: number
+    seat: number
+    window: Window
+    // The option taken ( a pass, when it passed by itself )
+    choice: OptionView
+    events: Event[]
+    actionEnded: boolean
+    // Taken while an action is under way ( its declaration included )
+    duringAction: boolean
+    // The table right after this decision : the events told with it, before it, may end an
+    // action this view is past ( the next one declared )
+    view: TableView
+}
+
+/**
+ * One step of the game for the driver : a decision of the user's, a decision taken ( by anyone, the
+ * table after it ), or the end ; with the events told since the previous step, and whether an action
+ * ended among them.
+ */
+export type EngineOut =
+    | ({ type: 'decision'; events: Event[]; actionEnded: boolean } & Decision)
+    | DecidedOut
+    | { type: 'over'; vps: number[]; events: Event[]; actionEnded: boolean; view: TableView }

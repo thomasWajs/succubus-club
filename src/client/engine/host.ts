@@ -10,7 +10,6 @@ import type {
     CatalogDeck,
     ClaimResponse,
     CreatedGame,
-    Decision,
     Event,
     GameSpec,
     Joined,
@@ -18,48 +17,22 @@ import type {
     Out,
     SpecError,
     TableView,
-    Window,
 } from '@/client/engine/api.ts'
+import type { EngineOut } from '@/client/engine/types.ts'
 import { isCryptId } from '@/shared/model/Card.ts'
-import { MessageError, msg } from '@/shared/i18n/message.ts'
-
-type DecidedOut = {
-    type: 'decided'
-    decision: number
-    seat: number
-    window: Window
-    // The option taken ( a pass, when it passed by itself )
-    choice: OptionView
-    events: Event[]
-    actionEnded: boolean
-    // Taken while an action is under way ( its declaration included )
-    duringAction: boolean
-    // The table right after this decision : the events told with it, before it, may end an
-    // action this view is past ( the next one declared )
-    view: TableView
-}
-
-/**
- * One step of the game for the driver : a decision of the user's, a decision taken ( by anyone, the
- * table after it ), or the end ; with the events told since the previous step, and whether an action
- * ended among them.
- */
-export type EngineOut =
-    | ({ type: 'decision'; events: Event[]; actionEnded: boolean } & Decision)
-    | DecidedOut
-    | { type: 'over'; vps: number[]; events: Event[]; actionEnded: boolean; view: TableView }
+import { I18NMessageError, msg } from '@/shared/i18n/message.ts'
 
 // The engine server : engine.krcg.org, or another one in development ( a local zvtes-server )
 const ENGINE_SERVER = import.meta.env.VITE_ENGINE_SERVER ?? 'https://engine.krcg.org'
 
 // The server unreachable, or answering with an error status
-function unreachable(status?: number): MessageError {
+function unreachable(status?: number): I18NMessageError {
     return status === undefined ?
-            new MessageError(
+            new I18NMessageError(
                 msg('engine.errors.unreachable'),
                 'The engine server cannot be reached',
             )
-        :   new MessageError(
+        :   new I18NMessageError(
                 msg('engine.errors.unreachableStatus', { status }),
                 `The engine server cannot be reached : ${status}`,
             )
@@ -90,7 +63,7 @@ export function engineLibraryCards(): Promise<{ id: number; name: string }[]> {
 }
 
 // A game the server refuses to create ( a deck it cannot play... )
-export class EngineRefused extends MessageError {
+export class EngineRefused extends I18NMessageError {
     constructor(
         public refusal: SpecError | null,
         text: string,
@@ -103,7 +76,7 @@ export class EngineRefused extends MessageError {
 }
 
 // The game the server no longer holds ( it ended a while ago, or the server restarted )
-export class EngineGone extends MessageError {
+export class EngineGone extends I18NMessageError {
     constructor() {
         super(msg('engine.errors.gone'), 'The engine server ended the game')
     }
@@ -111,7 +84,7 @@ export class EngineGone extends MessageError {
 
 // The seat joined from another tab ( a duplicated tab shares its seat ) : the game plays there now,
 // never joined again from here ; a refresh takes it back
-export class EngineTaken extends MessageError {
+export class EngineTaken extends I18NMessageError {
     constructor() {
         super(msg('engine.errors.taken'), 'The game was opened in another tab : it plays there now')
     }
@@ -158,12 +131,9 @@ const RATE_LIMITED_RETRY = 1000
 // change ) : the game fails after the last, a minute on ( the server keeps the seat longer )
 const REJOIN_DELAYS = [500, 1000, 2000, 4000, 8000, 15000, 30000]
 
-// What the server sends while a command is answered, then the decision or the end
-type Waiter = () => void
-
 export class EngineHost {
     private queue: EngineOut[] = []
-    private waiting: Waiter[] = []
+    private waiting: VoidFunction[] = []
     // Events told since the last message given to the driver
     private told: Event[] = []
     // An action ended among the events told since the last message given to the driver
@@ -220,7 +190,7 @@ export class EngineHost {
         const created: CreatedGame = await res.json()
         const seatClaim = created.seats[0]
         if (!seatClaim) {
-            throw new MessageError(
+            throw new I18NMessageError(
                 msg('engine.errors.noSeat'),
                 'The engine server returned no seat claim',
             )
@@ -231,7 +201,7 @@ export class EngineHost {
             body: JSON.stringify({ claim: seatClaim.claim }),
         })
         if (!claimRes.ok) {
-            throw new MessageError(
+            throw new I18NMessageError(
                 msg('engine.errors.claimRefused', { status: claimRes.status }),
                 `The engine server refused the seat claim : ${claimRes.status}`,
             )
@@ -485,7 +455,7 @@ export class EngineHost {
                     break
                 }
                 this.fail(
-                    new MessageError(
+                    new I18NMessageError(
                         msg('engine.errors.serverRefused', { error: m.error }),
                         `The engine server refused : ${m.error}`,
                     ),

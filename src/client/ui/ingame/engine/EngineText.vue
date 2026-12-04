@@ -24,8 +24,8 @@ import {
     cardWithId,
     hoverEngineCard,
     pinEngineCard,
-    type TextSegment,
 } from '@/client/engine/cardNames.ts'
+import type { TextSegment } from '@/client/engine/types.ts'
 import { KrcgId } from '@/shared/types/gateway.ts'
 
 const props = defineProps<{ text?: string; pieces?: TextSegment[] }>()

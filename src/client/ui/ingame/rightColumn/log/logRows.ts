@@ -1,7 +1,7 @@
 import { LogEntry } from '@/shared/types/history.ts'
 import { GameMutationId } from '@/shared/state/gameMutations.ts'
 import { continuesLogGroup, signedAmount } from '@/shared/state/history/logEntries.ts'
-import type { Message, MessageId, MessageParams } from '@/shared/i18n/message.ts'
+import type { I18NMessage, I18NMessageId, I18NMessageParams } from '@/shared/i18n/message.ts'
 import { TurnSequence } from '@/shared/const/model.ts'
 import { PlayerOid } from '@/shared/types/model.ts'
 import { AMOUNT_LOG_PLACEHOLDER, COUNT_LOG_PLACEHOLDER } from '@/shared/const/game.ts'
@@ -115,14 +115,14 @@ export function reuseLogRows(previousRows: LogRow[] | undefined, rows: LogRow[])
 
 // What a line says, before its card and refs are rendered : a message to translate, or the English
 // text of an entry saved by an earlier version
-export type LineText = { message: Message } | { text: string }
+export type LineText = { message: I18NMessage } | { text: string }
 
 function entryLineText(entry: LogEntry): LineText {
     return entry.message ? { message: entry.message } : { text: entry.text }
 }
 
 // The line of a toggle going back where it started : "Lock and unlock <card>"
-const TOGGLE_BACK_IDS: Partial<Record<MessageId, MessageId>> = {
+const TOGGLE_BACK_IDS: Partial<Record<I18NMessageId, I18NMessageId>> = {
     'log.lock': 'log.lockAndUnlock',
     'log.unlock': 'log.unlockAndLock',
 }
@@ -152,12 +152,12 @@ export function groupLineText(entries: LogEntry[]): LineText {
 
 // The message of a group, its amount replaced with the total : signed ( "±0" when the changes
 // cancel out ), or its size ( "Retro 2" )
-function groupMessage(message: Message, total: number): Message {
+function groupMessage(message: I18NMessage, total: number): I18NMessage {
     const params = message.params
     if (!params) {
         return message
     }
-    const overrides: MessageParams = {}
+    const overrides: I18NMessageParams = {}
     if ('amount' in params) {
         overrides.amount = signedAmount(total)
     }

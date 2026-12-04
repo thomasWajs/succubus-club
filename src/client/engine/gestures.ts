@@ -10,7 +10,7 @@
  */
 
 import { t } from '@/client/i18n/index.ts'
-import { AnyGameMutation } from '@/shared/state/gameMutations.ts'
+import { AnyGameMutation, gameMutations } from '@/shared/state/gameMutations.ts'
 import { Card } from '@/shared/model/Card.ts'
 import { Player } from '@/shared/model/Player.ts'
 import { AnyCardRegion } from '@/shared/types/model.ts'
@@ -36,6 +36,24 @@ const ACTIONS: Partial<Record<MinionActionType, ActionKind[]>> = {
     [MinionActionType.LeaveTorpor]: ['leave_torpor'],
     [MinionActionType.RescueFromTorpor]: ['rescue'],
     [MinionActionType.Diablerize]: ['diablerie'],
+}
+
+// The moves the engine leaves to the user : a card moved around the table, and the interface
+// ( target arrows, timers, scale... ). Any other move is a decision of the game
+const TABLE_MOVES = [
+    gameMutations.moveCard,
+    gameMutations.UI_addTargetDeclaration,
+    gameMutations.UI_removeTargetDeclaration,
+    gameMutations.UI_changeTargetDeclaration,
+    gameMutations.UI_changeScale,
+    gameMutations.UI_changeSeparators,
+    gameMutations.UI_startTimer,
+    gameMutations.UI_pauseTimer,
+    gameMutations.UI_pingCard,
+].map(definition => definition.gameMutationClass)
+
+export function isTableMove(gameMutation: AnyGameMutation): boolean {
+    return TABLE_MOVES.some(moveClass => gameMutation instanceof moveClass)
 }
 
 function named(projection: Projection, option: OptionView): Named {

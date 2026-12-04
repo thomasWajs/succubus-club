@@ -413,8 +413,8 @@ import { db, DbDeck, DeckSource } from '@/client/gateway/db.ts'
 import { gameResources } from '@/shared/registries.ts'
 import { DeckList } from '@/shared/types/gateway.ts'
 import { I18nT } from 'vue-i18n'
-import { t, tWithError, translate } from '@/client/i18n/index.ts'
-import type { MessageId } from '@/shared/i18n/message.ts'
+import { t, translate, tWithError } from '@/client/i18n/index.ts'
+import type { I18NMessageId } from '@/shared/i18n/message.ts'
 
 const core = useCoreStore()
 const bus = useBusStore()
@@ -440,7 +440,7 @@ function onOpen() {
     bus.deckPanelInitialTab = 'history'
 }
 
-const tabs: Array<{ id: string; titleId: MessageId }> = [
+const tabs: Array<{ id: string; titleId: I18NMessageId }> = [
     { id: 'history', titleId: 'deckPanel.tabs.history' },
     { id: 'vdb-import', titleId: 'deckPanel.tabs.vdb' },
     { id: 'vtesdecks-import', titleId: 'deckPanel.tabs.vtesDecks' },

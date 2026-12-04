@@ -4,7 +4,6 @@ import { gameMutations } from '@/shared/state/gameMutations.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
-import { GameType } from '@/shared/types/state.ts'
 import { positionContextMenu } from '@/client/game/utils.ts'
 import { AnyCardRegion } from '@/shared/types/model.ts'
 import { Card } from '@/shared/model/Card.ts'
@@ -38,8 +37,7 @@ export function useStackTopCard(options: {
     const canDraw = computed(() => {
         const cardRegion = options.cardRegion()
         return (
-            !!options.draw?.() &&
-            (cardRegion.owner == players.selfPlayer || gameState.gameType === GameType.Puppeteer)
+            !!options.draw?.() && (cardRegion.owner == players.selfPlayer || gameState.isPuppeteer)
         )
     })
 

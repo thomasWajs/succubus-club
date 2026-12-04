@@ -14,9 +14,10 @@ import type {
     Window,
     Zone,
 } from '@/client/engine/api.ts'
+import type { EngineChip } from '@/client/engine/types.ts'
 import { t, translate } from '@/client/i18n/index.ts'
 import { term } from '@/client/i18n/terms.ts'
-import { type Message, type MessageId, msg } from '@/shared/i18n/message.ts'
+import { type I18NMessage, type I18NMessageId, msg } from '@/shared/i18n/message.ts'
 import { gameResources, getCardTranslation } from '@/shared/registries.ts'
 import type { KrcgId } from '@/shared/types/gateway.ts'
 
@@ -41,7 +42,7 @@ export function clanName(clan: string): string {
 }
 
 // A window's name
-const WINDOWS: Partial<Record<Window, MessageId>> = {
+const WINDOWS: Partial<Record<Window, I18NMessageId>> = {
     unlock_abilities: 'engine.windows.unlockAbilities',
     master_phase: 'engine.windows.masterPhase',
     play_terms: 'engine.windows.playTerms',
@@ -86,7 +87,7 @@ const WINDOWS: Partial<Record<Window, MessageId>> = {
 }
 
 // An action's name
-const ACTIONS: Partial<Record<ActionKind, MessageId>> = {
+const ACTIONS: Partial<Record<ActionKind, I18NMessageId>> = {
     bleed: 'engine.actions.bleed',
     hunt: 'engine.actions.hunt',
     leave_torpor: 'engine.actions.leaveTorpor',
@@ -109,7 +110,7 @@ const ACTIONS: Partial<Record<ActionKind, MessageId>> = {
 }
 
 // As a message, for what is kept and shown later : the language may change meanwhile
-export function windowMessage(w: Window): Message {
+export function windowMessage(w: Window): I18NMessage {
     const id = WINDOWS[w]
     return id ? msg(id) : msg('log.raw', { text: spaced(w) })
 }
@@ -124,7 +125,7 @@ export function actionName(a: ActionKind): string {
 }
 
 // A strike's name
-const STRIKES: Partial<Record<StrikeKind, MessageId>> = {
+const STRIKES: Partial<Record<StrikeKind, I18NMessageId>> = {
     hand: 'engine.strikes.hand',
     melee: 'engine.strikes.melee',
     dodge: 'engine.strikes.dodge',
@@ -162,7 +163,7 @@ export function strikeName(strike: Strike): string {
 }
 
 // What an effect is called, once it is told by its amount ( "+1 stealth" ) or alone ( "lock" )
-const EFFECTS: Partial<Record<EffectKind, MessageId>> = {
+const EFFECTS: Partial<Record<EffectKind, I18NMessageId>> = {
     pool: 'engine.effects.pool',
     blood: 'engine.effects.blood',
     counters: 'engine.effects.counters',
@@ -274,10 +275,6 @@ export function modeTags(mode: Mode | null | undefined): string[] {
  * label. Corruption is SC's green counter, neither.
  */
 
-// A counted marker : a round chip on the minion ( a location's vandal counters ), one color a kind
-export type EngineChip = { kind: ChipKind; n: number; name: string }
-export type ChipKind = 'hostage' | 'nightmare' | 'torture' | 'effect' | 'vandal'
-
 // A marker's name, as the engine tells it ( its count in it : "2 hostage counters", "Expelled" )
 function markerName(marker: Marker): string {
     const text = marker.text ?? marker.kind.replace(/_/g, ' ')
@@ -313,7 +310,7 @@ export function minionMarkers(markers: Marker[]): { chips: EngineChip[]; labels:
 // the hand
 const LOOKED: Record<
     'hand' | 'library' | 'crypt' | 'uncontrolled',
-    { own: MessageId; other: MessageId }
+    { own: I18NMessageId; other: I18NMessageId }
 > = {
     hand: { own: 'engine.looked.own.hand', other: 'engine.looked.other.hand' },
     library: { own: 'engine.looked.own.library', other: 'engine.looked.other.library' },

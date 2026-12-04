@@ -110,7 +110,7 @@ import LoadingIndicator from '@/client/ui/components/LoadingIndicator.vue'
 import * as logging from '@/client/logging.ts'
 import { I18nT } from 'vue-i18n'
 import { t, translate } from '@/client/i18n/index.ts'
-import { type Message, msg } from '@/shared/i18n/message.ts'
+import { type I18NMessage, msg } from '@/shared/i18n/message.ts'
 
 type JoinStep = 'connecting' | 'form' | 'joining' | 'notFound' | 'error'
 
@@ -129,7 +129,7 @@ const router = useRouter()
 
 const step = ref<JoinStep>('connecting')
 const gameRoom = ref<GameRoom | null>(null)
-const error = ref<Message | null>(null)
+const error = ref<I18NMessage | null>(null)
 
 const isRoomIdRef = /^room-[\w-]{21}$/.test(roomRef)
 const displayName = computed(() => gameRoom.value?.name ?? (isRoomIdRef ? '' : roomRef))
@@ -248,7 +248,7 @@ async function enter(key?: Key) {
     }
 }
 
-function fail(message: Message) {
+function fail(message: I18NMessage) {
     error.value = message
     step.value = 'error'
 }

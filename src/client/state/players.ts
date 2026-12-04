@@ -4,7 +4,6 @@ import { useGameStateStore } from '@/client/store/gameState.ts'
 import { Player } from '@/shared/model/Player.ts'
 import { PlayerOid } from '@/shared/types/model.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
-import { GameType } from '@/shared/types/state.ts'
 import { useMultiplayerStore } from '@/client/store/multiplayer.ts'
 
 export const usePlayersStore = defineStore('players', {
@@ -45,7 +44,7 @@ export const usePlayersStore = defineStore('players', {
         // May be undefined for spectators, or during temporary loading states
         // In Puppeteer mode, always tracks the active player so the user manages each turn
         selfPlayer(): Player | undefined {
-            if (useGameStateStore().gameType === GameType.Puppeteer) {
+            if (useGameStateStore().isPuppeteer) {
                 return this.activePlayer
             }
             const gameState = useGameStateStore()
@@ -53,7 +52,7 @@ export const usePlayersStore = defineStore('players', {
         },
 
         selfIsActive(): boolean {
-            if (useGameStateStore().gameType === GameType.Puppeteer) {
+            if (useGameStateStore().isPuppeteer) {
                 return true
             }
             return this.activePlayer && this.selfPlayerOid ?
@@ -72,7 +71,7 @@ export const usePlayersStore = defineStore('players', {
         // Human players of a multiplayer game who have left the room
         disconnectedPlayers(): Set<PlayerOid> {
             const gameState = useGameStateStore()
-            if (gameState.gameType != GameType.Multiplayer) {
+            if (!gameState.isMultiplayer) {
                 return new Set()
             }
             const multiplayer = useMultiplayerStore()

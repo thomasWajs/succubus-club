@@ -68,24 +68,18 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted } from 'vue'
-import { t } from '@/client/i18n/index.ts'
-import type { MessageId } from '@/shared/i18n/message.ts'
+import { t } from '@/client/i18n'
+import type { I18NMessageId } from '@/shared/i18n/message.ts'
 import { clanName, windowName } from '@/client/engine/labels.ts'
 import { hoverEngineCard } from '@/client/engine/cardNames.ts'
-import EngineText from '@/client/ui/ingame/EngineText.vue'
+import EngineText from '@/client/ui/ingame/engine/EngineText.vue'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
 import DisciplineIcon from '@/client/ui/components/DisciplineIcon.vue'
 import { useEngineStore } from '@/client/store/engine.ts'
 import { chooseEngineOption, engineOptionCards } from '@/client/engine/driver.ts'
 import type { OptionView } from '@/client/engine/api.ts'
-import {
-    cancelStaging,
-    isPick,
-    narrowStaging,
-    staging,
-    StagingChoice,
-    StagingStep,
-} from '@/client/engine/interaction.ts'
+import { cancelStaging, isPick, narrowStaging, staging } from '@/client/engine/interaction.ts'
+import type { StagingChoice, StagingStep } from '@/client/engine/types.ts'
 import { Discipline, DisciplineLevel } from '@/shared/const/model.ts'
 import { disciplineUses } from '@/client/engine/projection.ts'
 
@@ -99,7 +93,7 @@ function pick(option: OptionView) {
     chooseEngineOption(option.index)
 }
 
-const PROMPTS: Record<StagingStep['ask'], MessageId> = {
+const PROMPTS: Record<StagingStep['ask'], I18NMessageId> = {
     card: 'engine.staging.askCard',
     ability: 'engine.staging.askAbility',
     actor: 'engine.staging.askActor',

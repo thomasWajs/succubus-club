@@ -5,7 +5,7 @@ import { MAX_LIB_SIZE, MIN_CRYPT_SIZE, MIN_LIB_SIZE } from '@/shared/const/model
 import { Deck, DeckList } from '@/shared/types/gateway.ts'
 import { isCryptId } from '@/shared/model/Card.ts'
 import { importTextDeck } from '@/client/gateway/importTextDeck.ts'
-import { type Message, MessageError, msg } from '@/shared/i18n/message.ts'
+import { type I18NMessage, I18NMessageError, msg } from '@/shared/i18n/message.ts'
 
 type UrlDeckSource =
     | typeof DeckSource.Vdb
@@ -26,7 +26,7 @@ async function updateDeck(dbDeck: DbDeck, deck: Deck) {
     await db.decks.update(dbDeck.id, { cards: deck.cards })
     const updatedDeck = await DbDeck.get(dbDeck.id)
     if (!updatedDeck) {
-        throw new MessageError(msg('deck.errors.refresh'), 'Error while refreshing the deck')
+        throw new I18NMessageError(msg('deck.errors.refresh'), 'Error while refreshing the deck')
     }
     return updatedDeck
 }
@@ -98,9 +98,9 @@ export function countCards(deckList: DeckList) {
     return counter
 }
 
-export function validateDeckList(deckList: DeckList): Message[] {
+export function validateDeckList(deckList: DeckList): I18NMessage[] {
     const counter = countCards(deckList)
-    const warnings: Message[] = []
+    const warnings: I18NMessage[] = []
     if (counter.crypt < MIN_CRYPT_SIZE) {
         warnings.push(msg('deck.warnings.cryptMin', { min: MIN_CRYPT_SIZE, got: counter.crypt }))
     }

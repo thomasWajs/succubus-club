@@ -660,8 +660,8 @@ import {
     warmUpChatAuth,
 } from '@/client/gateway/lobbyChat.ts'
 import { useCopyToClipboard } from '@/client/ui/composables/copyToClipboard.ts'
-import { t, tWithError, translate } from '@/client/i18n/index.ts'
-import { type Message, type MessageId, msg } from '@/shared/i18n/message.ts'
+import { t, translate, tWithError } from '@/client/i18n/index.ts'
+import { type I18NMessage, type I18NMessageId, msg } from '@/shared/i18n/message.ts'
 
 const core = useCoreStore()
 const multiplayer = useMultiplayerStore()
@@ -697,7 +697,7 @@ function selectInviteUrl(event: FocusEvent) {
 
 type ChatTabId = 'room' | 'lobby'
 
-const chatTabs: { id: ChatTabId; titleId: MessageId }[] = [
+const chatTabs: { id: ChatTabId; titleId: I18NMessageId }[] = [
     { id: 'room', titleId: 'room.chatTitle' },
     { id: 'lobby', titleId: 'lobby.chatTitle' },
 ]
@@ -864,7 +864,7 @@ function isRoomRoleDisabled(role: RoomRole) {
     return false
 }
 
-const ROLE_LABELS: Record<RoomRole, MessageId> = {
+const ROLE_LABELS: Record<RoomRole, I18NMessageId> = {
     [RoomRole.Player]: 'room.roles.player',
     [RoomRole.Judge]: 'room.roles.judge',
     [RoomRole.Spectator]: 'room.roles.spectator',
@@ -948,7 +948,7 @@ function getDeckWarnings(user: User) {
     }
 
     const counter = countCards(deckList)
-    const warnings: Message[] = []
+    const warnings: I18NMessage[] = []
 
     if (counter.lib < MIN_LIB_SIZE || counter.lib > MAX_LIB_SIZE) {
         warnings.push(msg('room.libWarning', { size: counter.lib }))

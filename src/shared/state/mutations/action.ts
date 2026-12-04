@@ -1,6 +1,6 @@
 import { Card, Minion } from '@/shared/model/Card.ts'
 import { CARD_LOG_PLACEHOLDER } from '@/shared/const/game.ts'
-import { type Message, msg } from '@/shared/i18n/message.ts'
+import { type I18NMessage, msg } from '@/shared/i18n/message.ts'
 import { logAttributeMessage } from '@/shared/i18n/gameMessages.ts'
 import { signedAmount } from '@/shared/state/history/logEntries.ts'
 import {
@@ -401,7 +401,7 @@ export class EndAction extends GameMutation<EmptyParams> {
     readonly syncMode = MutationSyncMode.Merge
     // The action and its target arrows are kept to bring them back on cancel
     declare public previousState: {
-        actionName: Message | string
+        actionName: I18NMessage | string
         action: ActionState
         targetDeclarations: TargetDeclaration[]
     }
@@ -467,7 +467,7 @@ export class EndActionInverse extends GameMutation<EndActionInverseParams> {
 export class ResolveAction extends GameMutation<EmptyParams> {
     _isUserCancellable = false
     readonly syncMode = MutationSyncMode.Exclusive
-    declare public previousState: { actionName: Message | string }
+    declare public previousState: { actionName: I18NMessage | string }
 
     get allowedPlayer() {
         return this.gameState.activePlayer

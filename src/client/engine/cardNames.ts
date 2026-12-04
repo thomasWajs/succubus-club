@@ -5,8 +5,7 @@ import { gameResources } from '@/shared/registries.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { cardDisplayName } from '@/client/engine/labels.ts'
-
-export type TextSegment = { text: string; krcgId?: KrcgId; isCrypt?: boolean }
+import type { TextSegment } from '@/client/engine/types.ts'
 
 const seen = new Map<string, KrcgId>()
 const matcher = shallowRef<RegExp | null>(null)

@@ -75,7 +75,7 @@ import { gameMutations } from '@/shared/state/gameMutations.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { t } from '@/client/i18n/index.ts'
 import { term, type TermCategory } from '@/client/i18n/terms.ts'
-import type { MessageId } from '@/shared/i18n/message.ts'
+import type { I18NMessageId } from '@/shared/i18n/message.ts'
 import Icon from '@/client/ui/components/Icon.vue'
 
 const gameBus = useGameBusStore()
@@ -90,7 +90,7 @@ function toggleMarker(card: Card, marker: Marker) {
 
 type MarkerGroup = keyof typeof MainMarkers
 
-const MARKER_GROUPS: Record<MarkerGroup, { nameId: MessageId; category: TermCategory }> = {
+const MARKER_GROUPS: Record<MarkerGroup, { nameId: I18NMessageId; category: TermCategory }> = {
     Sect: { nameId: 'contextMenu.markerGroup.sect', category: 'sect' },
     Trait: { nameId: 'contextMenu.markerGroup.trait', category: 'trait' },
     Path: { nameId: 'contextMenu.markerGroup.path', category: 'path' },

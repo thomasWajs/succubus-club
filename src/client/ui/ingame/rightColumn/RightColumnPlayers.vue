@@ -42,7 +42,7 @@
             />
         </div>
 
-        <template v-if="gameState.gameType == GameType.Multiplayer">
+        <template v-if="gameState.isMultiplayer">
             <template v-if="multiplayer.judgeUsers.length > 0">
                 <div class="separator">{{ t('room.judges') }}</div>
                 <div
@@ -76,7 +76,6 @@
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { useMultiplayerStore } from '@/client/store/multiplayer.ts'
 import { t } from '@/client/i18n/index.ts'
-import { GameType } from '@/shared/types/state.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { playerNameRgba } from '@/client/colors.ts'
 import Icon from '@/client/ui/components/Icon.vue'

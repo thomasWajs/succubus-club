@@ -1,20 +1,21 @@
 import { EngineHost, EngineTaken } from '@/client/engine/host.ts'
-import { Projection, Roles } from '@/client/engine/projection.ts'
+import { Projection } from '@/client/engine/projection.ts'
 import type { OptionView, TableView, Target, Window, ZoneRef } from '@/client/engine/api.ts'
 import { Player } from '@/shared/model/Player.ts'
 import { strikeName, windowMessage } from '@/client/engine/labels.ts'
 import { t } from '@/client/i18n/index.ts'
-import { MessageError, msg } from '@/shared/i18n/message.ts'
-import type { EngineOut } from '@/client/engine/host.ts'
+import { I18NMessageError, msg } from '@/shared/i18n/message.ts'
 import { AnyCardRegion } from '@/shared/types/model.ts'
-import { EngineCombat, useEngineStore } from '@/client/store/engine.ts'
+import { useEngineStore } from '@/client/store/engine.ts'
+import type { EngineCombat, EngineOut, Roles } from '@/client/engine/types.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { Card, LibraryCard } from '@/shared/model/Card.ts'
 import { LibraryCardType } from '@/shared/const/model.ts'
 import * as logging from '@/client/logging.ts'
 import { AnyGameMutation } from '@/shared/state/gameMutations.ts'
 import { Invalid, VALID, Validity } from '@/shared/types/state.ts'
-import { matchGesture, onCardLabel } from '@/client/engine/gestures.ts'
+import { isTableMove, matchGesture, onCardLabel } from '@/client/engine/gestures.ts'
+import { useGameStateStore } from '@/client/store/gameState.ts'
 import { declinesBlock, narrowStaging, searchedRegions } from '@/client/engine/interaction.ts'
 import { forgetCardNames, learnCardNames } from '@/client/engine/cardNames.ts'
 
@@ -76,8 +77,10 @@ function fromHand(gameMutation: AnyGameMutation): LibraryCard | undefined {
 let running: Running | null = null
 let projecting = false
 
-export function isEngineProjecting() {
-    return projecting
+// A move of the user in an engine game which is a decision, not a free move on the table : the
+// projection of the engine's own answers is applied as is
+export function isEngineGesture(gameMutation: AnyGameMutation): boolean {
+    return useGameStateStore().isEngine && !projecting && !isTableMove(gameMutation)
 }
 
 export function stopEngine() {
@@ -166,7 +169,16 @@ function combatOf(view: TableView, seat: number): EngineCombat | null {
     }
 }
 
+// Answer the decision with the user's move, telling why when it can't
 export function engineGesture(gameMutation: AnyGameMutation): Validity {
+    const validity = decideGesture(gameMutation)
+    if (validity.message) {
+        useEngineStore().tellNotice(validity.message)
+    }
+    return validity
+}
+
+function decideGesture(gameMutation: AnyGameMutation): Validity {
     const engine = useEngineStore()
     if (!running || !engine.pending) {
         return engine.status ?
@@ -430,10 +442,7 @@ export async function runEngine(host: EngineHost, projection: Projection) {
                     resolve({ index: again.index })
                 }
                 if (deferred && deferred.window == out.window) {
-                    const validity = engineGesture(deferred.gameMutation)
-                    if (validity.message) {
-                        engine.tellNotice(validity.message)
-                    }
+                    engineGesture(deferred.gameMutation)
                 }
             })
             current.answer = null
@@ -470,7 +479,7 @@ export async function runEngine(host: EngineHost, projection: Projection) {
         }
         engine.status = msg('engine.state.stopped', {
             reason:
-                error instanceof MessageError ? error.descriptor
+                error instanceof I18NMessageError ? error.descriptor
                 : error instanceof Error ? error.message
                 : String(error),
         })

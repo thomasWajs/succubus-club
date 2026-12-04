@@ -10,7 +10,7 @@ import {
     leaveRoom,
 } from './rooms'
 import { errorMessageOf, RoomNotFound, UserNotIdentified } from './errors.ts'
-import { Message, msg } from '@/shared/i18n/message.ts'
+import { I18NMessage, msg } from '@/shared/i18n/message.ts'
 
 import {
     handleChat,
@@ -387,7 +387,7 @@ export function send(webSocket: WebSocket, message: ScsServerMessage) {
 /**
  * Utility: Send error to a client
  */
-export function sendError(webSocket: WebSocket, error: Message) {
+export function sendError(webSocket: WebSocket, error: I18NMessage) {
     const message: ErrorMessage = {
         type: MultiplayerMessageType.Error,
         error,

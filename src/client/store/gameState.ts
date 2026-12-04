@@ -5,8 +5,18 @@ import { useGameBusStore } from '@/client/store/bus.ts'
 import { Card } from '@/shared/model/Card.ts'
 import { AnyCardRegion } from '@/shared/types/model.ts'
 import { KnownCards } from '@/shared/types/state.ts'
+import { useMultiplayerStore } from '@/client/store/multiplayer.ts'
+import { CommunicationMode } from '@/shared/types/multiplayer.ts'
 
 export class ClientGameState extends GameState {
+    // A multiplayer game through the authoritative server, client-only as it depends on the room
+    get isScs(): boolean {
+        return (
+            this.isMultiplayer &&
+            useMultiplayerStore().currentGameRoom?.communication == CommunicationMode.SCS
+        )
+    }
+
     updateKnownCards(knownCards?: KnownCards) {
         if (!knownCards) {
             return

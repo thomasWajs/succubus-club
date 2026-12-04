@@ -267,13 +267,14 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { t } from '@/client/i18n/index.ts'
+import { t } from '@/client/i18n'
 import { windowName } from '@/client/engine/labels.ts'
 import { hoverEngineCard } from '@/client/engine/cardNames.ts'
-import EngineText from '@/client/ui/ingame/EngineText.vue'
-import EngineNameCard from '@/client/ui/ingame/topArea/central/EngineNameCard.vue'
+import EngineText from '@/client/ui/ingame/engine/EngineText.vue'
+import EngineNameCard from '@/client/ui/ingame/engine/EngineNameCard.vue'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
-import { EngineCombatSideView, useEngineStore } from '@/client/store/engine.ts'
+import { useEngineStore } from '@/client/store/engine.ts'
+import type { EngineCombatSideView, StagingChoice } from '@/client/engine/types.ts'
 import {
     allocateEngine,
     chooseEngineOption,
@@ -287,7 +288,6 @@ import {
     leftoverOptions,
     methuselahVoteOptions,
     narrowStaging,
-    StagingChoice,
     xOptions,
 } from '@/client/engine/interaction.ts'
 import type { OptionView, Target } from '@/client/engine/api.ts'

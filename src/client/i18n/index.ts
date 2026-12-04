@@ -2,11 +2,11 @@ import type { App } from 'vue'
 import { createI18n, type PluralizationRule } from 'vue-i18n'
 import type en from '@/shared/i18n/locales/en.json'
 import {
-    type Message,
-    MessageError,
-    type MessageId,
-    type MessageParam,
-    type MessageParams,
+    type I18NMessage,
+    I18NMessageError,
+    type I18NMessageId,
+    type I18NMessageParam,
+    type I18NMessageParams,
 } from '@/shared/i18n/message.ts'
 import { DEFAULT_UI_LANGUAGE, UI_LANGUAGES, type UiLanguage } from '@/client/i18n/languages.ts'
 
@@ -22,7 +22,7 @@ import { DEFAULT_UI_LANGUAGE, UI_LANGUAGES, type UiLanguage } from '@/client/i18
  */
 
 // Every catalog has the shape of the English one ( checked by `npm run i18n:check` )
-type Catalog = typeof en
+type I18NCatalog = typeof en
 
 /**
  * Two forms follow the CLDR plural categories of the language ( so in French 0 is singular, as in
@@ -44,12 +44,12 @@ function pluralRule(language: UiLanguage): PluralizationRule {
 
 // All the catalogs are bundled : they weigh about 60 KB each, and fetching one when the player
 // changes language made the switch wait for the network
-const catalogs = import.meta.glob<Catalog>('@/shared/i18n/locales/*.json', {
+const catalogs = import.meta.glob<I18NCatalog>('@/shared/i18n/locales/*.json', {
     eager: true,
     import: 'default',
 })
 
-function catalogOf(language: UiLanguage): Catalog {
+function catalogOf(language: UiLanguage): I18NCatalog {
     const path = Object.keys(catalogs).find(key => key.endsWith(`/${language}.json`))
     if (!path) {
         throw new Error(`No catalog for the language ${language}`)
@@ -88,12 +88,12 @@ export function currentLanguage(): UiLanguage {
     return i18n.global.locale.value as UiLanguage
 }
 
-function resolveParam(param: MessageParam): string | number {
+function resolveParam(param: I18NMessageParam): string | number {
     return typeof param === 'object' ? translate(param) : param
 }
 
 /** Text of a message id in the language of the interface */
-export function t(id: MessageId, params?: MessageParams): string {
+export function t(id: I18NMessageId, params?: I18NMessageParams): string {
     if (!params) {
         return i18n.global.t(id)
     }
@@ -116,12 +116,12 @@ export function tDynamic(id: string): string {
 }
 
 /**
- * Text of a message followed by what an exception says. The text of a {@link MessageError} is
+ * Text of a message followed by what an exception says. The text of a {@link I18NMessageError} is
  * translated, any other exception says what the code threw.
  */
-export function tWithError(id: MessageId, error: unknown): string {
+export function tWithError(id: I18NMessageId, error: unknown): string {
     const message = t(id)
-    if (error instanceof MessageError) {
+    if (error instanceof I18NMessageError) {
         return t('common.errorWithDetail', { message, detail: translate(error.descriptor) })
     }
     return error instanceof Error ?
@@ -130,6 +130,6 @@ export function tWithError(id: MessageId, error: unknown): string {
 }
 
 /** Text of a message built elsewhere ( shared code, server ) */
-export function translate(message: Message): string {
+export function translate(message: I18NMessage): string {
     return t(message.id, message.params)
 }

@@ -3,21 +3,17 @@ import { useMultiplayerStore } from '@/client/store/multiplayer.ts'
 import { useCoreStore } from '@/client/store/core.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { WorldAlignment } from '@/client/gateway/db.ts'
-import { useEngineMode } from '@/client/engine/mode.ts'
 
 export function useUIFeatures() {
     const multiplayer = useMultiplayerStore()
     const core = useCoreStore()
     const gameState = useGameStateStore()
-    const { isEngine } = useEngineMode()
     const preferences = computed(() => core.userProfile.preferences)
 
     const aidsEnabled = computed(() => multiplayer.currentGameRoom?.isCasual ?? true)
-    const manualControlsEnabled = computed(() => !isEngine.value)
 
     return {
         aidsEnabled,
-        manualControlsEnabled,
         worldAlignment: computed(() => preferences.value.worldAlignment ?? WorldAlignment.Center),
         glowInHandEnabled: computed(
             () => aidsEnabled.value && (preferences.value.glowInHand ?? 1) === 1,
@@ -25,7 +21,7 @@ export function useUIFeatures() {
         glowInPlayEnabled: computed(
             () =>
                 aidsEnabled.value &&
-                manualControlsEnabled.value &&
+                !gameState.isEngine &&
                 (preferences.value.glowInPlay ?? 1) === 1,
         ),
         snapToGrid: computed(
@@ -38,11 +34,10 @@ export function useUIFeatures() {
         turnNotificationEnabled: computed(() => (preferences.value.turnNotification ?? 1) === 1),
         showBleedTargetEnabled: computed(() => (preferences.value.showBleedTarget ?? 1) === 1),
         automaticCostPaymentEnabled: computed(
-            () =>
-                manualControlsEnabled.value && (preferences.value.automaticCostPayment ?? 0) === 1,
+            () => !gameState.isEngine && (preferences.value.automaticCostPayment ?? 0) === 1,
         ),
         autoReplaceCardsEnabled: computed(
-            () => manualControlsEnabled.value && (preferences.value.autoReplaceCards ?? 0) === 1,
+            () => !gameState.isEngine && (preferences.value.autoReplaceCards ?? 0) === 1,
         ),
     }
 }

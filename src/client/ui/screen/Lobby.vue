@@ -327,7 +327,7 @@ import {
 } from '@/client/gateway/lobbyChat.ts'
 import ToggleSwitch, { type ToggleOption } from '@/client/ui/components/ToggleSwitch.vue'
 import { t, tWithError } from '@/client/i18n/index.ts'
-import type { MessageId } from '@/shared/i18n/message.ts'
+import type { I18NMessageId } from '@/shared/i18n/message.ts'
 import Icon from '@/client/ui/components/Icon.vue'
 import { NotInAGameRoom } from '@/client/types.ts'
 import router, { ROUTES } from '@/client/ui/router.ts'
@@ -341,7 +341,7 @@ const languagePreference = useLanguagePreferenceStore()
  *  SCS status pill
  */
 
-const SCS_STATUS_LABELS: Record<ScsStatus, MessageId> = {
+const SCS_STATUS_LABELS: Record<ScsStatus, I18NMessageId> = {
     [ScsStatus.Connecting]: 'lobby.scsStatuses.connecting',
     [ScsStatus.Connected]: 'lobby.scsStatuses.online',
     [ScsStatus.Disconnecting]: 'lobby.scsStatuses.offline',

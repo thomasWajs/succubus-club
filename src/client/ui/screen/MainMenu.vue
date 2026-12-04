@@ -296,11 +296,15 @@ async function startPuppeteerGame() {
     }
 }
 
+/**
+ *  Engine Game
+ */
+
 async function startEngineGame() {
     if (core.gameIsStarted) {
         throw new Error(`Game is already started`)
     }
-    if (resuming) {
+    if (resumingEngine) {
         return
     }
 
@@ -325,13 +329,13 @@ async function startEngineGame() {
     }
 }
 
-let resuming = false
+let resumingEngine = false
 async function resumeEngine() {
     if (core.gameIsStarted) {
         return
     }
 
-    resuming = true
+    resumingEngine = true
     try {
         const runEngine = await resumeEngineGame()
         if (!runEngine) {
@@ -347,19 +351,13 @@ async function resumeEngine() {
         bus.alertError(tWithError('mainMenu.engineResumeError', error))
         logging.captureException(error)
     } finally {
-        resuming = false
+        resumingEngine = false
     }
 }
 
 if (savedEngineSeat()) {
     waitUntil(() => core.resourcesAreReady, 500).then(() => {
         resumeEngine()
-    })
-}
-
-if (import.meta.env.VITE_FAST_TRACK_TRAIN_GAME) {
-    waitUntil(() => core.resourcesAreReady, 500).then(() => {
-        startTrainGame()
     })
 }
 
@@ -383,6 +381,16 @@ const showMobileMessage = isMobileDevice && !isCrawler()
  */
 
 const showSmallScreenBanner = computed(() => !showMobileMessage && screenTooSmall.value)
+
+/**
+ *  Dev helper
+ */
+
+if (import.meta.env.VITE_FAST_TRACK_TRAIN_GAME) {
+    waitUntil(() => core.resourcesAreReady, 500).then(() => {
+        startTrainGame()
+    })
+}
 </script>
 
 <style lang="scss" scoped>

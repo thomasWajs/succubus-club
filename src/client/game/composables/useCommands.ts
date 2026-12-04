@@ -17,8 +17,6 @@ import { t } from '@/client/i18n/index.ts'
 import { term } from '@/client/i18n/terms.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 import { enginePassOption, passEngine, undoEngineStep } from '@/client/engine/driver.ts'
-import { useEngineMode } from '@/client/engine/mode.ts'
-import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import KeyCodes = Phaser.Input.Keyboard.KeyCodes
 
 const KEYCODE_EQUALS_PLUS_FIREFOX = 61
@@ -46,8 +44,6 @@ function createCommands(): Commands {
     const core = useCoreStore()
     const gameBus = useGameBusStore()
     const gameState = useGameStateStore()
-    const { isEngine } = useEngineMode()
-    const { manualControlsEnabled } = useUIFeatures()
     const players = usePlayersStore()
 
     // Initialize shortcuts object if it doesn't exist
@@ -153,7 +149,7 @@ function createCommands(): Commands {
             repr: index.toString(),
             keyCodes,
             isDisabled: () => {
-                return !manualControlsEnabled.value || gameState.turnPhaseIndex == index
+                return gameState.isEngine || gameState.turnPhaseIndex == index
             },
             trigger: () => {
                 gameMutations.goToTurnPhase.actSelf({ index })
@@ -168,7 +164,7 @@ function createCommands(): Commands {
             repr: '↵',
             keyCodes: [KeyCodes.ENTER],
             isDisabled: () => {
-                return !manualControlsEnabled.value || !!gameState.action || !!gameState.combat
+                return gameState.isEngine || !!gameState.action || !!gameState.combat
             },
             trigger: () => {
                 gameMutations.goToTurn.actSelf({ index: gameState.turnNumber + 1 })
@@ -177,7 +173,7 @@ function createCommands(): Commands {
         BackTurn: createCommand({
             isDisabled: () => {
                 return (
-                    !manualControlsEnabled.value ||
+                    gameState.isEngine ||
                     gameState.turnNumber == 1 ||
                     !!gameState.action ||
                     !!gameState.combat
@@ -194,7 +190,7 @@ function createCommands(): Commands {
             repr: '→',
             keyCodes: [KeyCodes.RIGHT, KeyCodes.SPACE],
             isDisabled: () => {
-                if (isEngine.value) {
+                if (gameState.isEngine) {
                     return !enginePassOption()
                 }
                 return (
@@ -204,7 +200,7 @@ function createCommands(): Commands {
                 )
             },
             trigger: () => {
-                if (isEngine.value) {
+                if (gameState.isEngine) {
                     passEngine()
                     return
                 }
@@ -218,7 +214,7 @@ function createCommands(): Commands {
             keyCodes: [KeyCodes.LEFT],
             isDisabled: () => {
                 return (
-                    !manualControlsEnabled.value ||
+                    gameState.isEngine ||
                     gameState.turnPhaseIndex == 0 ||
                     !!gameState.action ||
                     !!gameState.combat
@@ -500,13 +496,13 @@ function createCommands(): Commands {
             repr: '⟵',
             keyCodes: [KeyCodes.BACKSPACE],
             isDisabled: () => {
-                if (isEngine.value) {
+                if (gameState.isEngine) {
                     return !useEngineStore().pending?.undo
                 }
                 return !useHistoryStore().nextCancellableMutation
             },
             trigger: () => {
-                if (isEngine.value) {
+                if (gameState.isEngine) {
                     undoEngineStep()
                     return
                 }
@@ -594,8 +590,9 @@ function createCommands(): Commands {
             label: () => t('commands.declareTarget'),
             repr: 'T',
             keyCodes: [KeyCodes.T],
+            // The engine ignores the declared targets : no arrows in an engine game
             isDisabled: () => {
-                return gameBus.selectedCards.length > 1
+                return gameState.isEngine || gameBus.selectedCards.length > 1
             },
             cardAction: startTargetDeclaration,
         }),
@@ -606,7 +603,7 @@ function createCommands(): Commands {
             repr: 'X',
             keyCodes: [KeyCodes.X],
             isDisabled: () => {
-                return gameState.targetDeclarations.length == 0
+                return gameState.isEngine || gameState.targetDeclarations.length == 0
             },
             trigger: () => {
                 gameMutations.UI_changeTargetDeclaration.actSelf({ targetDeclarations: [] })

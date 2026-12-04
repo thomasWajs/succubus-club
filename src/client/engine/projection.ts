@@ -48,7 +48,8 @@ import {
     VoteSide,
 } from '@/shared/types/state.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
-import { clanName, type EngineChip, minionMarkers } from '@/client/engine/labels.ts'
+import { clanName, minionMarkers } from '@/client/engine/labels.ts'
+import type { EngineChip, Roles } from '@/client/engine/types.ts'
 import { t } from '@/client/i18n/index.ts'
 import { nextTick } from 'vue'
 import Phaser from 'phaser'
@@ -94,14 +95,6 @@ const PHASES: Record<Phase, TurnPhase | null> = {
 
 // A card as placed : always numbered ( a back gets a number of its place )
 type Seen = { copy: number; id: number | null; crypt: boolean }
-
-// What an option names on the table, by role
-export type Roles = {
-    card?: Card // the card played, used, moved ; the uncontrolled vampire influenced
-    minion?: Card // the minion it is about ( a minion's action : its menu )
-    actor?: Card // the minion playing the card, using the ability
-    target?: Card | Player
-}
 
 enum Spot {
     Stack, // an ordered region : hand, library, crypt, ash heap, removed
@@ -930,9 +923,11 @@ export class Projection {
         const acting = action ? this.card(action.acting) : undefined
         if (!action || !acting?.isMinion()) {
             this.gameState.action = null
+            this.setTargetArrow(null)
             return
         }
         const minionAction = this.minionAction(action, acting, this.target(action.target))
+        this.setTargetArrow(minionAction)
         const blocker = this.card(action.blocker)
         const decisions: BlockingDecision[] = (action.declined ?? []).map(seat => ({
             player: this.player(seat),
@@ -951,6 +946,24 @@ export class Projection {
             hunt: 0,
             impulsePlayer: impulse,
         }
+    }
+
+    /**
+     * The arrow to the target of the action under way, as declaring it by hand draws it :
+     * from the action card played from hand, else from the acting minion. The engine's
+     * action is the only source of arrows : no target is declared by hand in an engine game.
+     */
+    private setTargetArrow(minionAction: MinionAction | null) {
+        const target = minionAction?.target
+        if (!minionAction || !target) {
+            this.gameState.targetDeclarations = []
+            return
+        }
+        const origin =
+            minionAction.type == MinionActionType.ActionCardFromHand ?
+                minionAction.card
+            :   minionAction.actingMinion
+        this.gameState.targetDeclarations = [{ originOid: origin.oid, targetOid: target.oid }]
     }
 
     private minionAction(

@@ -1,5 +1,5 @@
-import { MessageError } from '@/shared/i18n/message.ts'
+import { I18NMessageError } from '@/shared/i18n/message.ts'
 
-export class InvalidDeck extends MessageError {}
+export class InvalidDeck extends I18NMessageError {}
 
 export class TimeoutError extends Error {}

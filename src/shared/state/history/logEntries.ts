@@ -5,7 +5,7 @@ import { GameState } from '@/shared/state/gameState.ts'
 import { getPlayerVision } from '@/shared/state/cards/cardVisibility.ts'
 import { cardLogRef, LOG_REF_REGEX, REVEALED_CARD_LOG_REF_REGEX } from '@/shared/const/game.ts'
 import { getAuthorColorRgba } from '@/shared/colors.ts'
-import type { Message, MessageParams } from '@/shared/i18n/message.ts'
+import type { I18NMessage, I18NMessageParams } from '@/shared/i18n/message.ts'
 
 // Helpers building and reading the log entries of the history
 
@@ -88,11 +88,11 @@ export function secureLogRefs(text: string, gameState: GameState): string {
 }
 
 // The same for the references in the parameters of a message, nested messages included
-export function secureMessageRefs(message: Message, gameState: GameState): Message {
+export function secureMessageRefs(message: I18NMessage, gameState: GameState): I18NMessage {
     if (!message.params) {
         return message
     }
-    const params: MessageParams = {}
+    const params: I18NMessageParams = {}
     for (const [name, param] of Object.entries(message.params)) {
         params[name] =
             typeof param === 'string' ? secureLogRefs(param, gameState)

@@ -37,12 +37,12 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { t } from '@/client/i18n/index.ts'
+import { t } from '@/client/i18n'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
 import { useEngineStore } from '@/client/store/engine.ts'
 import { engineCard, engineOptionCards } from '@/client/engine/driver.ts'
 import { hoverEngineCard } from '@/client/engine/cardNames.ts'
-import EngineText from '@/client/ui/ingame/EngineText.vue'
+import EngineText from '@/client/ui/ingame/engine/EngineText.vue'
 import DisciplineIcon from '@/client/ui/components/DisciplineIcon.vue'
 import { gameResources } from '@/shared/registries.ts'
 import { type Discipline, DisciplineLevel } from '@/shared/const/model.ts'

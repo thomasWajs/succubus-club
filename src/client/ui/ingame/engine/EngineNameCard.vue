@@ -30,7 +30,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
-import { t } from '@/client/i18n/index.ts'
+import { t } from '@/client/i18n'
 import { engineLibraryCards } from '@/client/engine/host.ts'
 import { chooseEngineOption } from '@/client/engine/driver.ts'
 import * as logging from '@/client/logging.ts'
