@@ -17,7 +17,8 @@ import { Projection } from '@/client/engine/projection.ts'
 import { runEngine } from '@/client/engine/driver.ts'
 
 const ENGINE_NB_BOTS = 3
-const ENGINE_BOT_PROFILE = 'network'
+// A local zvtes-server without weights only offers scripted profiles ( its `GET /version` lists them )
+const ENGINE_BOT_PROFILE = import.meta.env.VITE_ENGINE_BOT_PROFILE || 'network'
 
 function botOf(seat: number, selfSeat: number): number {
     return seat < selfSeat ? seat + 1 : seat
