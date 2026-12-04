@@ -328,6 +328,12 @@ function normalizeGameRoom(value: unknown): GameRoom | null {
     if (typeof value !== 'object' || value === null) {
         return null
     }
+    // Same for a partial node ( e.g. only a roles write that landed on a room already
+    // deleted ) : without a name and an id it is no room, and would crash every reader
+    const candidate = value as Partial<GameRoom>
+    if (typeof candidate.name !== 'string' || typeof candidate.id !== 'string') {
+        return null
+    }
     const gameRoom = value as GameRoom
     // rtdb removes empty containers, which breaks typescript assumptions, which sucks
     gameRoom.roles ??= {}
