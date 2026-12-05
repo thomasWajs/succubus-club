@@ -8,7 +8,6 @@
             <CommandButton
                 class="is-danger cancel-button"
                 :command="commands.Cancel"
-                :disabled="!gameState.isEngine && !history.nextCancellableMutation"
             >
                 {{ t('commands.undo') }}
             </CommandButton>
@@ -96,24 +95,26 @@
 
         <!-- Right-anchored controls, aligned under the phases block -->
         <div class="right-controls">
-            <CommandButton
-                v-if="players.isPlayer && !gameState.isEngine"
-                class="unlock-all-button"
-                :command="commands.UnlockAll"
-            >
-                {{ t('commands.unlockAll') }}
-            </CommandButton>
+            <template v-if="players.isPlayer">
+                <CommandButton
+                    v-if="gameState.isEngine"
+                    class="unlock-all-button"
+                    :command="commands.AdvanceTurnPhase"
+                    :title="passOption?.text ?? undefined"
+                >
+                    {{ engine.pending?.decline ? t('engine.declineBlock') : t('engine.pass') }}
+                </CommandButton>
+                <template v-else>
+                    <CommandButton
+                        class="unlock-all-button"
+                        :command="commands.UnlockAll"
+                    >
+                        {{ t('commands.unlockAll') }}
+                    </CommandButton>
 
-            <CommandButton
-                v-if="players.isPlayer && gameState.isEngine"
-                class="unlock-all-button"
-                :command="commands.AdvanceTurnPhase"
-                :title="passOption?.text ?? undefined"
-            >
-                {{ engine.pending?.decline ? t('engine.declineBlock') : t('engine.pass') }}
-            </CommandButton>
-
-            <CardsWithEffect v-if="glowInPlayEnabled" />
+                    <CardsWithEffect v-if="glowInPlayEnabled" />
+                </template>
+            </template>
         </div>
     </div>
 </template>
@@ -131,20 +132,18 @@ import { useCommands } from '@/client/game/composables/useCommands.ts'
 import CommandButton from '@/client/ui/ingame/CommandButton.vue'
 import PopupMenu from '@/client/ui/components/PopupMenu.vue'
 import CardsWithEffect from '@/client/ui/ingame/topArea/CardsWithEffect.vue'
-import { useHistoryStore } from '@/client/store/history.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import { rollRandomResult } from '@/client/state/gameMutations.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
-import { enginePassOption } from '@/client/engine/driver.ts'
+import { engineGetPassOption } from '@/client/engine/driver.ts'
 
 const gameState = useGameStateStore()
 const gameBus = useGameBusStore()
 const players = usePlayersStore()
-const history = useHistoryStore()
 const commands = useCommands()
 const engine = useEngineStore()
-const passOption = computed(() => (gameState.isEngine ? enginePassOption() : undefined))
+const passOption = computed(() => (gameState.isEngine ? engineGetPassOption() : undefined))
 
 const { glowInPlayEnabled } = useUIFeatures()
 

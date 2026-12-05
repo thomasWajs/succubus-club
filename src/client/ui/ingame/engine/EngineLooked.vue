@@ -2,7 +2,7 @@
     <CentralPanel
         v-if="engine.looked"
         class="engine-looked"
-        :title="t('engine.looked.title', { zone: lookedName(engine.looked) })"
+        :title="t('engine.looked.title', { zone: engineLookedName(engine.looked) })"
     >
         <div class="engine-looked-cards">
             <EngineText :pieces="cards" />
@@ -23,14 +23,14 @@ import { t } from '@/client/i18n'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
 import EngineText from '@/client/ui/ingame/engine/EngineText.vue'
 import { useEngineStore } from '@/client/store/engine.ts'
-import type { TextSegment } from '@/client/engine/types.ts'
+import type { EngineTextSegment } from '@/client/engine/types.ts'
 import { gameResources } from '@/shared/registries.ts'
 import { isCryptId } from '@/shared/model/Card.ts'
-import { cardDisplayName, lookedName } from '@/client/engine/labels.ts'
+import { cardDisplayName, engineLookedName } from '@/client/engine/labels.ts'
 
 const engine = useEngineStore()
 
-const cards = computed<TextSegment[]>(() =>
+const cards = computed<EngineTextSegment[]>(() =>
     (engine.looked?.cards ?? []).flatMap((id, i) => [
         ...(i > 0 ? [{ text: ', ' }] : []),
         {

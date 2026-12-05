@@ -25,12 +25,12 @@ import {
     hoverEngineCard,
     pinEngineCard,
 } from '@/client/engine/cardNames.ts'
-import type { TextSegment } from '@/client/engine/types.ts'
+import type { EngineTextSegment } from '@/client/engine/types.ts'
 import { KrcgId } from '@/shared/types/gateway.ts'
 
-const props = defineProps<{ text?: string; pieces?: TextSegment[] }>()
+const props = defineProps<{ text?: string; pieces?: EngineTextSegment[] }>()
 
-const segments = computed<TextSegment[]>(() => props.pieces ?? cardSegments(props.text ?? ''))
+const segments = computed<EngineTextSegment[]>(() => props.pieces ?? cardSegments(props.text ?? ''))
 
 function hover(krcgId: KrcgId) {
     hoverEngineCard(cardWithId(krcgId), true)

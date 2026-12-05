@@ -48,8 +48,8 @@ import {
     VoteSide,
 } from '@/shared/types/state.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
-import { clanName, minionMarkers } from '@/client/engine/labels.ts'
-import type { EngineChip, Roles } from '@/client/engine/types.ts'
+import { engineClanName, engineMinionMarkers } from '@/client/engine/labels.ts'
+import type { EngineChip, EngineRoles } from '@/client/engine/types.ts'
 import { t } from '@/client/i18n/index.ts'
 import { nextTick } from 'vue'
 import Phaser from 'phaser'
@@ -201,8 +201,8 @@ export class Projection {
      * goes to is its card ; the minion taking an action is the option's minion ( its menu ) ; a
      * minion or a card chosen is its target.
      */
-    roles(option: OptionView): Roles {
-        const roles: Roles = {
+    roles(option: OptionView): EngineRoles {
+        const roles: EngineRoles = {
             card: this.cardRef(option.card),
             minion: this.card(option.minion),
             actor: this.card(option.actor),
@@ -483,7 +483,7 @@ export class Projection {
                     const card = seen(minion.card)
                     const rank = after + index
                     const markers = minion.markers ?? []
-                    const { chips, labels } = minionMarkers(markers)
+                    const { chips, labels } = engineMinionMarkers(markers)
                     placements.set(card.copy, {
                         card,
                         player,
@@ -984,7 +984,7 @@ export class Projection {
                 card,
                 usage: {
                     target: bled ?? target,
-                    disciplines: disciplineUses(action.mode),
+                    disciplines: engineModeAsDisciplineUses(action.mode),
                     x: action.x ?? undefined,
                 },
             } as MinionAction
@@ -1055,7 +1055,7 @@ export class Projection {
             )
         }
         if (terms.clan) {
-            lines.push(t('engine.terms.clan', { clan: clanName(terms.clan) }))
+            lines.push(t('engine.terms.clan', { clan: engineClanName(terms.clan) }))
         }
         const cards = named.filter(c => !c?.isMinion()).map(c => c?.displayName ?? '?')
         if (cards.length > 0) {
@@ -1115,7 +1115,7 @@ function vandalChip(n: number): EngineChip {
 }
 
 // A mode's Disciplines as SC's uses ( level inferior or superior )
-export function disciplineUses(mode: Mode | null | undefined): DisciplineUse[] {
+export function engineModeAsDisciplineUses(mode: Mode | null | undefined): DisciplineUse[] {
     return (mode?.disciplines ?? [])
         .filter(d => DisciplineCode[d.discipline])
         .map(d => ({

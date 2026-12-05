@@ -1,8 +1,3 @@
-/**
- * Select/Deselect on simple click
- * Lock on double click
- * Context Menu on right click
- */
 import { Ref } from 'vue'
 import Phaser from 'phaser'
 import { useScene } from 'phavuer'
@@ -17,38 +12,17 @@ import {
     validateActionCardDeclaration,
     validateTargetDeclaration,
 } from '@/client/game/declaration.ts'
-import {
-    cancelStaging,
-    engineCardClick,
-    engineClaims,
-    staging,
-} from '@/client/engine/interaction.ts'
+import { engineOnPointerDown } from '@/client/engine/cardClick.ts'
 import Pointer = Phaser.Input.Pointer
 
 const DOUBLE_CLICK_DELAY = 300
-const CLICK_SLOP = 6
 let lastClickTime = 0
 
-let pressed: Card | null = null
-const listening = new WeakSet<Phaser.Scene>()
-
-function release(up: Pointer) {
-    const card = pressed
-    pressed = null
-    if (card && up.getDistance() < CLICK_SLOP) {
-        engineCardClick(card)
-    }
-}
-
-function pressCard(scene: Phaser.Scene, card: Card) {
-    if (!listening.has(scene)) {
-        listening.add(scene)
-        scene.input.on(Phaser.Input.Events.POINTER_UP, release)
-        scene.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, release)
-    }
-    pressed = card
-}
-
+/**
+ * Select/Deselect on simple click
+ * Lock on double click
+ * Context Menu on right click
+ */
 export function useCardClick(cardRef: Ref<Card>, invertLockOnDoubleClick: boolean) {
     const scene = useScene()
     const gameBus = useGameBusStore()
@@ -135,16 +109,9 @@ export function useCardClick(cardRef: Ref<Card>, invertLockOnDoubleClick: boolea
         const card = cardRef.value
 
         if (gameState.isEngine && card) {
-            if (pointer.rightButtonDown() && staging.value) {
-                cancelStaging()
+            const engineTookOver = engineOnPointerDown(pointer, card, scene)
+            if (engineTookOver) {
                 return
-            }
-            if (pointer.leftButtonDown()) {
-                pressCard(scene, card)
-                if (engineClaims(card)) {
-                    gameBus.setCloseUpCard(card, { pinned: true })
-                    return
-                }
             }
         }
 

@@ -12,7 +12,7 @@
             v-if="engineSearchPass"
             class="game-button search-pass"
             :title="engineSearchPass.text ?? undefined"
-            @click="passEngine"
+            @click="enginePass"
         >
             {{ t('engine.pass') }}
         </button>
@@ -125,8 +125,8 @@ import { computed, CSSProperties, ref } from 'vue'
 import { AnyCardRegion } from '@/shared/types/model.ts'
 import { shuffleCardRegion } from '@/client/state/gameMutations.ts'
 import { getShuffleSelection } from '@/client/utils.ts'
-import { searchedRegions } from '@/client/engine/interaction.ts'
-import { enginePassOption, passEngine } from '@/client/engine/driver.ts'
+import { engineSearchedRegions } from '@/client/engine/interaction.ts'
+import { engineGetPassOption, enginePass } from '@/client/engine/driver.ts'
 
 const { cardRegion } = defineProps<{
     cardRegion: AnyCardRegion
@@ -169,8 +169,8 @@ const controlTargets = computed(() => {
 /** Engine **/
 
 const engineSearchPass = computed(() =>
-    searchedRegions.value.some(region => region.oid == cardRegion.oid) ?
-        enginePassOption()
+    engineSearchedRegions.value.some(region => region.oid == cardRegion.oid) ?
+        engineGetPassOption()
     :   undefined,
 )
 </script>

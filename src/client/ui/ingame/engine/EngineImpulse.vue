@@ -12,10 +12,10 @@
         </span>
 
         <button
-            v-for="option in actionButtons"
+            v-for="option in engineActionButtons"
             :key="option.index"
             class="game-button"
-            @click="chooseEngineOption(option.index)"
+            @click="engineChooseOption(option.index)"
         >
             {{ option.text }}
         </button>
@@ -25,8 +25,8 @@
 <script setup lang="ts">
 import { playerNameRgba } from '@/client/colors.ts'
 import { t } from '@/client/i18n/index.ts'
-import { chooseEngineOption } from '@/client/engine/driver.ts'
-import { actionButtons } from '@/client/engine/interaction.ts'
+import { engineChooseOption } from '@/client/engine/driver.ts'
+import { engineActionButtons } from '@/client/engine/interaction.ts'
 import { Player } from '@/shared/model/Player.ts'
 
 defineProps<{

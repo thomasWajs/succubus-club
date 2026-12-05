@@ -2,12 +2,12 @@ import { EngineHost, EngineTaken } from '@/client/engine/host.ts'
 import { Projection } from '@/client/engine/projection.ts'
 import type { OptionView, TableView, Target, Window, ZoneRef } from '@/client/engine/api.ts'
 import { Player } from '@/shared/model/Player.ts'
-import { strikeName, windowMessage } from '@/client/engine/labels.ts'
+import { engineStrikeName, engineWindowMessage } from '@/client/engine/labels.ts'
 import { t } from '@/client/i18n/index.ts'
 import { I18NMessageError, msg } from '@/shared/i18n/message.ts'
 import { AnyCardRegion } from '@/shared/types/model.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
-import type { EngineCombat, EngineOut, Roles } from '@/client/engine/types.ts'
+import type { EngineCombat, EngineOut, EngineRoles } from '@/client/engine/types.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { Card, LibraryCard } from '@/shared/model/Card.ts'
 import { LibraryCardType } from '@/shared/const/model.ts'
@@ -16,7 +16,11 @@ import { AnyGameMutation } from '@/shared/state/gameMutations.ts'
 import { Invalid, VALID, Validity } from '@/shared/types/state.ts'
 import { isTableMove, matchGesture, onCardLabel } from '@/client/engine/gestures.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
-import { declinesBlock, narrowStaging, searchedRegions } from '@/client/engine/interaction.ts'
+import {
+    engineDeclinesBlock,
+    engineNarrowStaging,
+    engineSearchedRegions,
+} from '@/client/engine/interaction.ts'
 import { forgetCardNames, learnCardNames } from '@/client/engine/cardNames.ts'
 
 const BOT_DECISION_PAUSE = 500
@@ -90,7 +94,7 @@ export function stopEngine() {
     useEngineStore().$reset()
 }
 
-export function chooseEngineOption(index: number, card?: number) {
+export function engineChooseOption(index: number, card?: number) {
     const option = useEngineStore().pending?.options.find(o => o.index == index)
     if (option?.kind == 'name_card' && card === undefined) {
         return
@@ -98,30 +102,30 @@ export function chooseEngineOption(index: number, card?: number) {
     running?.answer?.({ index, card })
 }
 
-export function enginePassOption(): OptionView | undefined {
+export function engineGetPassOption(): OptionView | undefined {
     return useEngineStore().pending?.options.find(option => option.kind == 'pass')
 }
 
-export function passEngine() {
-    const pass = enginePassOption()
+export function enginePass() {
+    const pass = engineGetPassOption()
     if (pass) {
-        chooseEngineOption(pass.index)
+        engineChooseOption(pass.index)
     }
 }
 
-export function undoEngineStep() {
+export function engineUndoStep() {
     if (useEngineStore().pending?.undo) {
         running?.answer?.({ undo: true })
     }
 }
 
-export function allocateEngine(amounts: number[]) {
+export function engineAllocate(amounts: number[]) {
     if (useEngineStore().pending?.allocation) {
         running?.answer?.({ amounts })
     }
 }
 
-export function voteAllEngine(favor: boolean) {
+export function engineVoteAll(favor: boolean) {
     if (useEngineStore().pending?.votes) {
         running?.answer?.({ favor })
     }
@@ -157,11 +161,11 @@ function combatOf(view: TableView, seat: number): EngineCombat | null {
         sides: view.combat.sides.map(side => ({
             name: name(side.minion),
             own: own(side.minion),
-            strike: side.strike ? (side.strike.text ?? strikeName(side.strike)) : undefined,
+            strike: side.strike ? (side.strike.text ?? engineStrikeName(side.strike)) : undefined,
             second: side.second != null ? name(side.second) : undefined,
             secondStrike:
                 side.second_strike ?
-                    (side.second_strike.text ?? strikeName(side.second_strike))
+                    (side.second_strike.text ?? engineStrikeName(side.second_strike))
                 :   undefined,
             maneuvers: side.maneuvers,
             presses: side.presses,
@@ -190,13 +194,15 @@ function decideGesture(gameMutation: AnyGameMutation): Validity {
 
     if (matches.length == 0) {
         const auto = AUTO_PASSES.find(a => a.from == pending.window && a.moves(gameMutation))
-        const pass = enginePassOption()
+        const pass = engineGetPassOption()
         if (auto && pass) {
             running.deferred = { gameMutation, window: auto.to }
-            chooseEngineOption(pass.index)
+            engineChooseOption(pass.index)
             return VALID
         }
-        return Invalid('validity.engineNotPossibleNow', { window: windowMessage(pending.window) })
+        return Invalid('validity.engineNotPossibleNow', {
+            window: engineWindowMessage(pending.window),
+        })
     }
     if (matches.length == 1 || matches.every(option => option.text == matches[0].text)) {
         const amount = Math.abs((gameMutation.params.amount as number | undefined) ?? 1)
@@ -220,10 +226,10 @@ function decideGesture(gameMutation: AnyGameMutation): Validity {
                     left: amount - 1,
                 }
             :   null
-        chooseEngineOption(option.index)
+        engineChooseOption(option.index)
         return VALID
     }
-    narrowStaging(matches)
+    engineNarrowStaging(matches)
     return VALID
 }
 
@@ -245,7 +251,7 @@ export function engineTarget(target: Target | null | undefined): Card | Player |
     return running?.projection.target(target)
 }
 
-export function engineRoles(option: OptionView): Roles {
+export function engineRoles(option: OptionView): EngineRoles {
     return running ? running.projection.roles(option) : {}
 }
 
@@ -281,7 +287,9 @@ export function engineCardOptions(): { card: Card; option: OptionView; label: st
 
 function showSearch(current: Running) {
     const panel = useGameBusStore().wieldCardStack
-    const searched = searchedRegions.value.filter(region => !region.is.hand && !region.is.play)
+    const searched = engineSearchedRegions.value.filter(
+        region => !region.is.hand && !region.is.play,
+    )
     if (searched.length > 0) {
         if (!searched.some(region => region.oid == current.searchOpened)) {
             panel.show = true
@@ -396,7 +404,7 @@ export async function runEngine(host: EngineHost, projection: Projection) {
             if (out.type == 'decided') {
                 engine.status = msg('engine.state.turn', {
                     player: projection.player(out.seat).name,
-                    window: windowMessage(out.window),
+                    window: engineWindowMessage(out.window),
                 })
                 narrate(current, out)
                 showSearch(current)
@@ -417,7 +425,7 @@ export async function runEngine(host: EngineHost, projection: Projection) {
                 allocation: out.allocation,
                 votes: out.votes,
                 combat: combatOf(out.view, out.seat),
-                decline: out.options.some(declinesBlock),
+                decline: out.options.some(engineDeclinesBlock),
             }
             showSearch(current)
             const repeat = current.repeat
@@ -433,7 +441,7 @@ export async function runEngine(host: EngineHost, projection: Projection) {
             current.deferred = null
             if (deferred && deferred.window != out.window) {
                 engine.tellNotice(
-                    msg('engine.notices.passed', { window: windowMessage(out.window) }),
+                    msg('engine.notices.passed', { window: engineWindowMessage(out.window) }),
                 )
             }
             const answer = await new Promise<Answer>(resolve => {

@@ -11,7 +11,7 @@
                 v-for="choice in buttons"
                 :key="choice.key"
                 class="game-button small"
-                @click="narrowStaging(choice.options)"
+                @click="engineNarrowStaging(choice.options)"
                 @mouseenter="hoverEngineCard(choice.card)"
                 @mouseleave="hoverEngineCard(null)"
             >
@@ -32,7 +32,7 @@
 
             <button
                 class="game-button small is-danger"
-                @click="cancelStaging()"
+                @click="engineCancelStaging()"
             >
                 {{ t('common.cancel') }}
             </button>
@@ -42,7 +42,7 @@
     <CentralPanel
         v-else-if="picking"
         class="engine-staging"
-        :title="engine.pending ? windowName(engine.pending.window) : undefined"
+        :title="engine.pending ? engineWindowName(engine.pending.window) : undefined"
     >
         <div
             v-if="engine.pending?.prompt"
@@ -70,18 +70,23 @@
 import { computed, onMounted, onUnmounted } from 'vue'
 import { t } from '@/client/i18n'
 import type { I18NMessageId } from '@/shared/i18n/message.ts'
-import { clanName, windowName } from '@/client/engine/labels.ts'
+import { engineClanName, engineWindowName } from '@/client/engine/labels.ts'
 import { hoverEngineCard } from '@/client/engine/cardNames.ts'
 import EngineText from '@/client/ui/ingame/engine/EngineText.vue'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
 import DisciplineIcon from '@/client/ui/components/DisciplineIcon.vue'
 import { useEngineStore } from '@/client/store/engine.ts'
-import { chooseEngineOption, engineOptionCards } from '@/client/engine/driver.ts'
+import { engineChooseOption, engineOptionCards } from '@/client/engine/driver.ts'
 import type { OptionView } from '@/client/engine/api.ts'
-import { cancelStaging, isPick, narrowStaging, staging } from '@/client/engine/interaction.ts'
-import type { StagingChoice, StagingStep } from '@/client/engine/types.ts'
+import {
+    engineCancelStaging,
+    engineNarrowStaging,
+    engineStaging,
+    isPick,
+} from '@/client/engine/interaction.ts'
+import type { EngineStagingChoice, EngineStagingStep } from '@/client/engine/types.ts'
 import { Discipline, DisciplineLevel } from '@/shared/const/model.ts'
-import { disciplineUses } from '@/client/engine/projection.ts'
+import { engineModeAsDisciplineUses } from '@/client/engine/projection.ts'
 
 const engine = useEngineStore()
 
@@ -90,10 +95,10 @@ const picking = computed(() => picks.value.length > 0)
 
 function pick(option: OptionView) {
     hoverEngineCard(null)
-    chooseEngineOption(option.index)
+    engineChooseOption(option.index)
 }
 
-const PROMPTS: Record<StagingStep['ask'], I18NMessageId> = {
+const PROMPTS: Record<EngineStagingStep['ask'], I18NMessageId> = {
     card: 'engine.staging.askCard',
     ability: 'engine.staging.askAbility',
     actor: 'engine.staging.askActor',
@@ -102,16 +107,16 @@ const PROMPTS: Record<StagingStep['ask'], I18NMessageId> = {
     option: 'engine.staging.askOption',
 }
 
-const current = staging
+const current = engineStaging
 
-function prompt(step: StagingStep): string {
+function prompt(step: EngineStagingStep): string {
     if (step.ask == 'option' && step.choices.length == 1) {
         return t('engine.staging.confirm')
     }
     return (step.ask == 'target' && targetPrompt(step)) || t(PROMPTS[step.ask])
 }
 
-function targetPrompt(step: StagingStep): string | undefined {
+function targetPrompt(step: EngineStagingStep): string | undefined {
     const effects = (step.choices[0]?.options[0]?.effects ?? []).filter(
         effect => effect.on == 'target' && !effect.cost,
     )
@@ -121,7 +126,7 @@ function targetPrompt(step: StagingStep): string | undefined {
     if (!effect) {
         return undefined
     }
-    const clan = effect.clan ? clanName(effect.clan) : undefined
+    const clan = effect.clan ? engineClanName(effect.clan) : undefined
     if (lock) {
         return clan ?
                 t('engine.staging.targetLock', { clan })
@@ -137,13 +142,13 @@ const buttons = computed(
         ) ?? [],
 )
 
-function icons(choice: StagingChoice): { discipline: Discipline; level: DisciplineLevel }[] {
+function icons(choice: EngineStagingChoice): { discipline: Discipline; level: DisciplineLevel }[] {
     const mode = choice.options[0].mode
-    const all = disciplineUses(mode)
+    const all = engineModeAsDisciplineUses(mode)
     return !mode?.card_type && all.length == (mode?.disciplines ?? []).length ? all : []
 }
 
-function levelName(choice: StagingChoice): string {
+function levelName(choice: EngineStagingChoice): string {
     const levels = new Set(icons(choice).map(icon => icon.level))
     return (
         levels.size != 1 ? ''
@@ -154,7 +159,7 @@ function levelName(choice: StagingChoice): string {
 
 function onKey(event: KeyboardEvent) {
     if (event.key == 'Escape' && current.value) {
-        cancelStaging()
+        engineCancelStaging()
     }
 }
 

@@ -44,14 +44,14 @@ export type EngineCombatSideView = {
 }
 
 // A counted marker : a round chip on the minion ( a location's vandal counters ), one color a kind
-export type EngineChip = { kind: ChipKind; n: number; name: string }
-export type ChipKind = 'hostage' | 'nightmare' | 'torture' | 'effect' | 'vandal'
+export type EngineChip = { kind: EngineChipKind; n: number; name: string }
+export type EngineChipKind = 'hostage' | 'nightmare' | 'torture' | 'effect' | 'vandal'
 
 // A piece of a text, a card name or not : the name has the card's identity
-export type TextSegment = { text: string; krcgId?: KrcgId; isCrypt?: boolean }
+export type EngineTextSegment = { text: string; krcgId?: KrcgId; isCrypt?: boolean }
 
 // What an option names on the table, by role
-export type Roles = {
+export type EngineRoles = {
     card?: Card // the card played, used, moved ; the uncontrolled vampire influenced
     minion?: Card // the minion it is about ( a minion's action : its menu )
     actor?: Card // the minion playing the card, using the ability
@@ -61,19 +61,23 @@ export type Roles = {
 // How a card of the table is highlighted : a card that can be played, a minion that can act
 // ( or play something ), a candidate of the choice under way ( or of a pick ), the card that
 // choice is about
-export type Highlight = 'usable' | 'actor' | 'candidate' | 'staged'
+export type EngineHighlight = 'usable' | 'actor' | 'candidate' | 'staged'
 
 // One way to narrow the choice under way : its options, and the card that stands for it
-export type StagingChoice = { key: string; options: OptionView[]; card?: Card; label: string }
+export type EngineStagingChoice = { key: string; options: OptionView[]; card?: Card; label: string }
 
 // What the choice under way asks next
-export type StagingStep = {
+export type EngineStagingStep = {
     ask: 'card' | 'ability' | 'actor' | 'mode' | 'target' | 'option'
-    choices: StagingChoice[]
+    choices: EngineStagingChoice[]
 }
 
+// The choice under way, staged : the card all its options share ( none when they differ ), and
+// what it asks next
+export type EngineStagingView = { card: Card | undefined; step: EngineStagingStep }
+
 // The entries of SC's menu of actions for a minion, by identifier ( the label shown is translated )
-export type MinionMenuEntry =
+export type EngineMinionMenuEntry =
     | 'bleed'
     | 'hunt'
     | 'diablerize'
@@ -83,7 +87,7 @@ export type MinionMenuEntry =
     | 'cardInPlay'
     | 'other'
 
-type DecidedOut = {
+type EngineDecidedOut = {
     type: 'decided'
     decision: number
     seat: number
@@ -106,5 +110,5 @@ type DecidedOut = {
  */
 export type EngineOut =
     | ({ type: 'decision'; events: Event[]; actionEnded: boolean } & Decision)
-    | DecidedOut
+    | EngineDecidedOut
     | { type: 'over'; vps: number[]; events: Event[]; actionEnded: boolean; view: TableView }

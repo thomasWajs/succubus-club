@@ -16,7 +16,7 @@ import { GRID_SIZE } from '@/shared/const/game.ts'
 import { t } from '@/client/i18n/index.ts'
 import { term } from '@/client/i18n/terms.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
-import { enginePassOption, passEngine, undoEngineStep } from '@/client/engine/driver.ts'
+import { engineGetPassOption, enginePass, engineUndoStep } from '@/client/engine/driver.ts'
 import KeyCodes = Phaser.Input.Keyboard.KeyCodes
 
 const KEYCODE_EQUALS_PLUS_FIREFOX = 61
@@ -191,20 +191,21 @@ function createCommands(): Commands {
             keyCodes: [KeyCodes.RIGHT, KeyCodes.SPACE],
             isDisabled: () => {
                 if (gameState.isEngine) {
-                    return !enginePassOption()
+                    return !engineGetPassOption()
+                } else {
+                    return (
+                        gameState.turnPhaseIndex >= TurnSequence.length - 1 ||
+                        !!gameState.action ||
+                        !!gameState.combat
+                    )
                 }
-                return (
-                    gameState.turnPhaseIndex >= TurnSequence.length - 1 ||
-                    !!gameState.action ||
-                    !!gameState.combat
-                )
             },
             trigger: () => {
                 if (gameState.isEngine) {
-                    passEngine()
-                    return
+                    enginePass()
+                } else {
+                    gameMutations.goToTurnPhase.actSelf({ index: gameState.turnPhaseIndex + 1 })
                 }
-                gameMutations.goToTurnPhase.actSelf({ index: gameState.turnPhaseIndex + 1 })
             },
         }),
         BackTurnPhase: createCommand({
@@ -498,15 +499,16 @@ function createCommands(): Commands {
             isDisabled: () => {
                 if (gameState.isEngine) {
                     return !useEngineStore().pending?.undo
+                } else {
+                    return !useHistoryStore().nextCancellableMutation
                 }
-                return !useHistoryStore().nextCancellableMutation
             },
             trigger: () => {
                 if (gameState.isEngine) {
-                    undoEngineStep()
-                    return
+                    engineUndoStep()
+                } else {
+                    undoLastAction()
                 }
-                undoLastAction()
             },
         }),
 

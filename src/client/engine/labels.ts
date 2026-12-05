@@ -31,7 +31,7 @@ export function cardDisplayName(krcgId: KrcgId): string {
 }
 
 // A clan the engine names by a snake_case id ( banu_haqim ) : the catalog knows it by its English name
-export function clanName(clan: string): string {
+export function engineClanName(clan: string): string {
     return term(
         'clan',
         clan
@@ -110,16 +110,16 @@ const ACTIONS: Partial<Record<ActionKind, I18NMessageId>> = {
 }
 
 // As a message, for what is kept and shown later : the language may change meanwhile
-export function windowMessage(w: Window): I18NMessage {
+export function engineWindowMessage(w: Window): I18NMessage {
     const id = WINDOWS[w]
     return id ? msg(id) : msg('log.raw', { text: spaced(w) })
 }
 
-export function windowName(w: Window): string {
-    return translate(windowMessage(w))
+export function engineWindowName(w: Window): string {
+    return translate(engineWindowMessage(w))
 }
 
-export function actionName(a: ActionKind): string {
+export function engineActionName(a: ActionKind): string {
     const id = ACTIONS[a]
     return id ? t(id) : spaced(a)
 }
@@ -148,7 +148,7 @@ const STRIKES: Partial<Record<StrikeKind, I18NMessageId>> = {
 
 // A declared strike as the combat panel shows it : its card ( a weapon ) or kind, then what it
 // deals ( 'hands (3)', 'hands (1 agg)', 'Sniper Rifle (2 ranged)' )
-export function strikeName(strike: Strike): string {
+export function engineStrikeName(strike: Strike): string {
     const kindId = STRIKES[strike.kind]
     const card = strike.card != null ? String(strike.card) : undefined
     const name =
@@ -229,11 +229,11 @@ const COUNTED = new Set<EffectKind>([
 // Effects the line says otherwise, or that say nothing more ( an action declared, a card kept )
 const UNTOLD = new Set(['action', 'referendum', 'keep', 'role', 'cost'])
 
-export function signed(n: number) {
+function signed(n: number) {
     return n > 0 ? `+${n}` : `−${-n}`
 }
 
-export function effectsText(effects: Effect[] | null | undefined): string {
+export function engineEffectsText(effects: Effect[] | null | undefined): string {
     return (effects ?? [])
         .filter(effect => !effect.cost && !UNTOLD.has(effect.kind))
         .map(effect => {
@@ -245,7 +245,7 @@ export function effectsText(effects: Effect[] | null | undefined): string {
                 return `${effect.x ? `${signed(effect.n)}X` : signed(effect.n)} ${name}`
             }
             if (effect.kind == 'strike' && effect.strike) {
-                return strikeName(effect.strike)
+                return engineStrikeName(effect.strike)
             }
             return name
         })
@@ -253,7 +253,7 @@ export function effectsText(effects: Effect[] | null | undefined): string {
 }
 
 // A mode's printed tags : its Disciplines ( 'dom' basic, 'DOM' superior ), its card type ( 'COMBAT' )
-export function modeTags(mode: Mode | null | undefined): string[] {
+export function engineModeTags(mode: Mode | null | undefined): string[] {
     const tags = (mode?.disciplines ?? []).map(d =>
         d.superior ? d.discipline.toUpperCase() : d.discipline,
     )
@@ -282,7 +282,7 @@ function markerName(marker: Marker): string {
 }
 
 // A minion's markers, split : the chips, the labels
-export function minionMarkers(markers: Marker[]): { chips: EngineChip[]; labels: string[] } {
+export function engineMinionMarkers(markers: Marker[]): { chips: EngineChip[]; labels: string[] } {
     const chips: EngineChip[] = []
     const labels: string[] = []
     for (const marker of markers) {
@@ -322,7 +322,11 @@ const LOOKED: Record<
 }
 
 // The look shown until closed, as a title : "The top of P2's library", "Your hand"
-export function lookedName(looked: { seat: number; zone: Zone | null; own: boolean }): string {
+export function engineLookedName(looked: {
+    seat: number
+    zone: Zone | null
+    own: boolean
+}): string {
     const zone =
         looked.zone == 'library' || looked.zone == 'crypt' || looked.zone == 'uncontrolled' ?
             looked.zone

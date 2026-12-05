@@ -124,7 +124,7 @@ import {
     DEFAULT_GLOW_OUTER_STRENGTH,
     NUMBER_FONT_FAMILY,
 } from '@/shared/const/game.ts'
-import { drawnRegions, searchedRegions } from '@/client/engine/interaction.ts'
+import { engineDrawnRegions, engineSearchedRegions } from '@/client/engine/interaction.ts'
 import { isLightUi } from '@/client/gateway/uiTheme.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
@@ -221,8 +221,8 @@ function onBoundariesPointerDown() {
 
 /** Engine **/
 
-const engineSearched = computed(() => searchedRegions.value.includes(cardRegion))
-const engineDrawn = computed(() => drawnRegions.value.includes(cardRegion))
+const engineSearched = computed(() => engineSearchedRegions.value.includes(cardRegion))
+const engineDrawn = computed(() => engineDrawnRegions.value.includes(cardRegion))
 
 const shouldGlow = computed(() => engineSearched.value || engineDrawn.value)
 </script>

@@ -7,7 +7,7 @@ import { useGameStateStore } from '@/client/store/gameState.ts'
 import { positionContextMenu } from '@/client/game/utils.ts'
 import { AnyCardRegion } from '@/shared/types/model.ts'
 import { Card } from '@/shared/model/Card.ts'
-import { searchedRegions } from '@/client/engine/interaction.ts'
+import { engineSearchedRegions } from '@/client/engine/interaction.ts'
 import Pointer = Phaser.Input.Pointer
 
 export type StackDraw = 'crypt' | 'library'
@@ -89,9 +89,10 @@ export function useStackTopCard(options: {
 
         // Left-clicking the ash heap top card opens the wield-card-stack,
         // just like clicking the surrounding stack boundaries.
+        // Also open the wield-card-stack when the engine needs a search within it.
         if (
             pointer.leftButtonDown() &&
-            (cardRegion.is.ashHeap || searchedRegions.value.includes(cardRegion))
+            (cardRegion.is.ashHeap || engineSearchedRegions.value.includes(cardRegion))
         ) {
             gameBus.wieldCardStack.show = true
             gameBus.wieldCardStack.cardRegion = cardRegion

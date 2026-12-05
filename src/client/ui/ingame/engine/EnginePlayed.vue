@@ -46,7 +46,7 @@ import EngineText from '@/client/ui/ingame/engine/EngineText.vue'
 import DisciplineIcon from '@/client/ui/components/DisciplineIcon.vue'
 import { gameResources } from '@/shared/registries.ts'
 import { type Discipline, DisciplineLevel } from '@/shared/const/model.ts'
-import { disciplineUses } from '@/client/engine/projection.ts'
+import { engineModeAsDisciplineUses } from '@/client/engine/projection.ts'
 import { cardDisplayName } from '@/client/engine/labels.ts'
 import type { OptionView } from '@/client/engine/api.ts'
 
@@ -110,7 +110,10 @@ function short(
     if (!who) {
         return null
     }
-    return { text: t('engine.played.plays', { who, card }), icons: disciplineUses(option.mode) }
+    return {
+        text: t('engine.played.plays', { who, card }),
+        icons: engineModeAsDisciplineUses(option.mode),
+    }
 }
 
 function engineActor(option: OptionView): string | undefined {

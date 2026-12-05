@@ -32,7 +32,7 @@
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { t } from '@/client/i18n'
 import { engineLibraryCards } from '@/client/engine/host.ts'
-import { chooseEngineOption } from '@/client/engine/driver.ts'
+import { engineChooseOption } from '@/client/engine/driver.ts'
 import * as logging from '@/client/logging.ts'
 import { getCardTranslation } from '@/shared/registries.ts'
 import type { OptionView } from '@/client/engine/api.ts'
@@ -87,7 +87,7 @@ const matches = computed(() => {
 
 function name(card: { id: number } | undefined) {
     if (card) {
-        chooseEngineOption(props.option.index, card.id)
+        engineChooseOption(props.option.index, card.id)
     }
 }
 </script>

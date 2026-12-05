@@ -14,10 +14,10 @@
 import { computed } from 'vue'
 import FloatingActionsList from '@/client/ui/context/floating/FloatingActionsList.vue'
 import {
+    type FloatingActionData,
     getBlockPlacement,
     getMinionActionSlots,
     getPositionning,
-    type FloatingActionData,
 } from '@/client/ui/context/floating/floatingActionsLayout.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
@@ -25,9 +25,9 @@ import { getScreenScale } from '@/client/game/utils.ts'
 import { useSelection } from '@/client/game/composables/useSelection.ts'
 import { Minion } from '@/shared/model/Card.ts'
 import { t } from '@/client/i18n/index.ts'
-import { chooseEngineOption, engineCardOptions, engineOptionCards } from '@/client/engine/driver.ts'
-import { minionMenuOptions, narrowStaging } from '@/client/engine/interaction.ts'
-import type { MinionMenuEntry } from '@/client/engine/types.ts'
+import { engineCardOptions, engineChooseOption, engineOptionCards } from '@/client/engine/driver.ts'
+import { engineMinionMenuOptions, engineNarrowStaging } from '@/client/engine/interaction.ts'
+import type { EngineMinionMenuEntry } from '@/client/engine/types.ts'
 import type { OptionView } from '@/client/engine/api.ts'
 
 const gameBus = useGameBusStore()
@@ -50,7 +50,7 @@ function getMinionActions(): FloatingActionData[] {
         return []
     }
 
-    const menu = minionMenuOptions(minion)
+    const menu = engineMinionMenuOptions(minion)
     const positionning = getPositionning(minion)
     if (!menu || !positionning || engine.staging) {
         return []
@@ -62,13 +62,13 @@ function getMinionActions(): FloatingActionData[] {
         return {
             ...placement,
             disabled: options.length == 0,
-            onClick: () => narrowStaging(options),
+            onClick: () => engineNarrowStaging(options),
         }
     })
 
     // What the engine offers that no button above stands for
     const built = new Set<string>(slots.map(slot => slot.entry))
-    const other = (Object.keys(menu) as MinionMenuEntry[])
+    const other = (Object.keys(menu) as EngineMinionMenuEntry[])
         .filter(entry => !built.has(entry))
         .flatMap(entry => menu[entry])
     if (other.length > 0) {
@@ -78,7 +78,7 @@ function getMinionActions(): FloatingActionData[] {
             left: positionning.x,
             translate: 'translateX(-50%)',
             top: positionning.southActionsTop,
-            onClick: () => narrowStaging(other),
+            onClick: () => engineNarrowStaging(other),
         })
     }
     return actions
@@ -111,7 +111,7 @@ function getBlockActions(): FloatingActionData[] {
         if (!placement) {
             return []
         }
-        return [{ ...placement, onClick: () => narrowStaging(options) }]
+        return [{ ...placement, onClick: () => engineNarrowStaging(options) }]
     })
 }
 
@@ -138,7 +138,7 @@ function getCardOptionActions(): FloatingActionData[] {
                 southActionsTop +
                 rank * (ENGINE_ACTION_HEIGHT * getScreenScale() + cardActionGap / 2),
             small: true,
-            onClick: () => chooseEngineOption(option.index),
+            onClick: () => engineChooseOption(option.index),
         })
     }
     return actions

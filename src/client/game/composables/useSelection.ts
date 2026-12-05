@@ -3,7 +3,7 @@ import { Card, Minion } from '@/shared/model/Card.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
-import { minionMenuOptions } from '@/client/engine/interaction.ts'
+import { engineMinionMenuOptions } from '@/client/engine/interaction.ts'
 
 /**
  * Selection-derived helpers over a source set of cards ( the table selection,
@@ -31,7 +31,7 @@ export function useSelection(cards: () => Card[]) {
     const primedMinion = computed<Minion | null>(() => {
         const minion = singleMinion.value
         if (gameState.isEngine) {
-            return minion && minionMenuOptions(minion) ? minion : null
+            return minion && engineMinionMenuOptions(minion) ? minion : null
         }
         if (
             minion &&

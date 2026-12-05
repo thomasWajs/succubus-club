@@ -5,7 +5,7 @@ import { gameResources } from '@/shared/registries.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { cardDisplayName } from '@/client/engine/labels.ts'
-import type { TextSegment } from '@/client/engine/types.ts'
+import type { EngineTextSegment } from '@/client/engine/types.ts'
 
 const seen = new Map<string, KrcgId>()
 const matcher = shallowRef<RegExp | null>(null)
@@ -34,12 +34,12 @@ export function forgetCardNames() {
     matcher.value = null
 }
 
-export function cardSegments(text: string): TextSegment[] {
+export function cardSegments(text: string): EngineTextSegment[] {
     const regexp = matcher.value
     if (!regexp) {
         return [{ text }]
     }
-    const segments: TextSegment[] = []
+    const segments: EngineTextSegment[] = []
     let last = 0
     for (const match of text.matchAll(regexp)) {
         const krcgId = seen.get(match[0])

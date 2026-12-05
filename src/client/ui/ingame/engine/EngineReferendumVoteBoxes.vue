@@ -35,7 +35,7 @@ import { useEngineStore } from '@/client/store/engine.ts'
 import { isBallotVampire } from '@/shared/state/gameplay/referendumState.ts'
 import { CastVote, VoteSide } from '@/shared/types/state.ts'
 import { Vampire } from '@/shared/model/Card.ts'
-import { chooseEngineOption, engineOptionCards } from '@/client/engine/driver.ts'
+import { engineChooseOption, engineOptionCards } from '@/client/engine/driver.ts'
 import type { OptionView } from '@/client/engine/api.ts'
 import ReferendumVoteBox from '@/client/ui/context/floating/ReferendumVoteBox.vue'
 
@@ -118,7 +118,7 @@ const voteBoxes = computed<VoteBoxData[]>(() => {
 function castVote(voteBox: VoteBoxData, side: VoteSide) {
     const option = voteBox.offered?.[side]
     if (option) {
-        chooseEngineOption(option.index)
+        engineChooseOption(option.index)
     }
 }
 </script>

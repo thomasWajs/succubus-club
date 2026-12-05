@@ -12,25 +12,26 @@
  * Once a single option is left, it is taken. Escape or a right click cancels.
  *
  * A minion that can take an action opens SC's own menu of actions instead
- * ( see minionMenuOptions ), its entries narrowed to what the engine offers.
+ * ( see engineMinionMenuOptions ), its entries narrowed to what the engine offers.
  */
 
 import { computed } from 'vue'
 import { Card } from '@/shared/model/Card.ts'
 import type { ActionKind, OptionView, Target } from '@/client/engine/api.ts'
-import { actionName, effectsText, modeTags } from '@/client/engine/labels.ts'
+import { engineActionName, engineEffectsText, engineModeTags } from '@/client/engine/labels.ts'
 import type {
-    Highlight,
-    MinionMenuEntry,
-    StagingChoice,
-    StagingStep,
+    EngineHighlight,
+    EngineMinionMenuEntry,
+    EngineStagingChoice,
+    EngineStagingStep,
+    EngineStagingView,
 } from '@/client/engine/types.ts'
 import { t } from '@/client/i18n/index.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 import {
-    chooseEngineOption,
     engineAlikeCards,
     engineCard,
+    engineChooseOption,
     engineOptionCards,
     engineRoles,
     engineTarget,
@@ -87,7 +88,7 @@ function searchCards(option: OptionView): Card[] {
 }
 
 // The stacks a draw is offered from now ( the library, the crypt ) : they glow, a click draws
-export const drawnRegions = computed((): AnyCardRegion[] => {
+export const engineDrawnRegions = computed((): AnyCardRegion[] => {
     const pending = useEngineStore().pending
     if (!pending) {
         return []
@@ -109,7 +110,7 @@ export const drawnRegions = computed((): AnyCardRegion[] => {
 })
 
 // The regions searched now : they glow, a click on them opens them
-export const searchedRegions = computed((): AnyCardRegion[] => {
+export const engineSearchedRegions = computed((): AnyCardRegion[] => {
     const regions: AnyCardRegion[] = []
     for (const option of useEngineStore().pending?.options ?? []) {
         const region = searchCards(option).length > 0 ? engineZoneRegion(option.zone) : undefined
@@ -122,7 +123,7 @@ export const searchedRegions = computed((): AnyCardRegion[] => {
 
 // An option a click on its card starts : a card played from hand, the ability of a card in play
 // ( what it grants : an action to burn or steal it, an equip, a tap ). A vampire's own ability
-// is the vampire's, which acts ( see minionMenuOptions )
+// is the vampire's, which acts ( see engineMinionMenuOptions )
 function isUse(option: OptionView): boolean {
     return option.kind == 'play' || (option.kind == 'use_ability' && !!option.card)
 }
@@ -183,8 +184,8 @@ function group(
     options: OptionView[],
     keyOf: (option: OptionView) => string,
     describe: (option: OptionView) => { card?: Card; label: string },
-): StagingChoice[] {
-    const choices = new Map<string, StagingChoice>()
+): EngineStagingChoice[] {
+    const choices = new Map<string, EngineStagingChoice>()
     for (const option of options) {
         const key = keyOf(option)
         const choice = choices.get(key)
@@ -198,7 +199,7 @@ function group(
 }
 
 function modeLabel(option: OptionView): string {
-    const tags = modeTags(option.mode)
+    const tags = engineModeTags(option.mode)
     return tags.length > 0 ? tags.map(tag => `[${tag}]`).join('') : (option.text ?? '')
 }
 
@@ -208,8 +209,8 @@ function abilityLabel(option: OptionView): string {
     const apart = option.apart ?? []
     const action = apart.find(effect => effect.kind == 'action' && !!effect.action)?.action
     return (
-        effectsText(apart) ||
-        (action ? actionName(action) : t('engine.abilityN', { n: (option.ability ?? 0) + 1 }))
+        engineEffectsText(apart) ||
+        (action ? engineActionName(action) : t('engine.abilityN', { n: (option.ability ?? 0) + 1 }))
     )
 }
 
@@ -230,7 +231,7 @@ function targetCard(option: OptionView): Card | undefined {
  * What the choice under way asks next : the first of its card, the minion
  * playing it, its mode, its target that differs among the options left.
  */
-function stagingStep(options: OptionView[]): StagingStep {
+function stagingStep(options: OptionView[]): EngineStagingStep {
     const cards = group(
         options,
         option => cardOf(option)?.oid ?? 'none',
@@ -294,7 +295,7 @@ function stagingStep(options: OptionView[]): StagingStep {
 
 // The choice under way, if any : the card it is about ( when it is about one ) and what it
 // asks next
-export const staging = computed(() => {
+export const engineStaging = computed((): EngineStagingView | null => {
     const options = stagedOptions()
     if (options.length == 0) {
         return null
@@ -309,7 +310,9 @@ export const staging = computed(() => {
  * EngineFloatingActionsCloud ) : the actions it can take, the cards it can play
  * from hand, the abilities it can use. Null when it can take no action.
  */
-export function minionMenuOptions(minion: Card): Record<MinionMenuEntry, OptionView[]> | null {
+export function engineMinionMenuOptions(
+    minion: Card,
+): Record<EngineMinionMenuEntry, OptionView[]> | null {
     const options = pendingOptions()
     // The minion taking an action : the option's actor
     const actions = options.filter(o => o.kind == 'take_action' && is(engineCard(o.actor), minion))
@@ -335,8 +338,8 @@ export function minionMenuOptions(minion: Card): Record<MinionMenuEntry, OptionV
 
 // The highlight of each card of the table, by oid
 const highlights = computed(() => {
-    const map = new Map<string, Highlight>()
-    const current = staging.value
+    const map = new Map<string, EngineHighlight>()
+    const current = engineStaging.value
     if (current) {
         for (const choice of current.step.choices) {
             for (const card of alike(choice.card)) {
@@ -378,7 +381,7 @@ const highlights = computed(() => {
     return map
 })
 
-export function engineHighlight(card: Card): Highlight | null {
+export function engineHighlight(card: Card): EngineHighlight | null {
     return highlights.value.get(card.oid) ?? null
 }
 
@@ -410,23 +413,23 @@ export function engineClaims(card: Card): boolean {
     const highlight = engineHighlight(card)
     return (
         !!highlight &&
-        (highlight == 'candidate' || highlight == 'staged' || !minionMenuOptions(card))
+        (highlight == 'candidate' || highlight == 'staged' || !engineMinionMenuOptions(card))
     )
 }
 
 // Narrow the choice under way to these options : taken when a single one is left, unless it is
 // to be confirmed ( a card's lone use, started by a click on it )
-export function narrowStaging(options: OptionView[], confirm = false) {
+export function engineNarrowStaging(options: OptionView[], confirm = false) {
     const engine = useEngineStore()
     if (options.length == 1 && !confirm) {
         engine.staging = null
-        chooseEngineOption(options[0].index)
+        engineChooseOption(options[0].index)
         return
     }
     engine.staging = options.length > 0 ? options.map(option => option.index) : null
 }
 
-export function cancelStaging() {
+export function engineCancelStaging() {
     useEngineStore().staging = null
 }
 
@@ -440,11 +443,11 @@ export function engineCardClick(card: Card): boolean {
     if (!useEngineStore().pending) {
         return false
     }
-    const current = staging.value
+    const current = engineStaging.value
     if (current) {
         const choice = current.step.choices.find(c => isAlike(c.card, card))
         if (choice) {
-            narrowStaging(choice.options)
+            engineNarrowStaging(choice.options)
             return true
         }
         if (isAlike(current.card, card)) {
@@ -458,7 +461,7 @@ export function engineCardClick(card: Card): boolean {
         ) {
             return true
         }
-        cancelStaging()
+        engineCancelStaging()
     }
     if (!engineClaims(card)) {
         return false
@@ -480,12 +483,12 @@ export function engineCardClick(card: Card): boolean {
     }
     // A card's lone use is confirmed, never taken on a click ( War Ghoul burning a location and
     // itself ) ; a pick or a card found stays one click ( a search's panel hides the central box )
-    narrowStaging(picked, found.length == 0 && !picked.some(isPick))
+    engineNarrowStaging(picked, found.length == 0 && !picked.some(isPick))
     return true
 }
 
 // The values X can take, in order, when there is a choice ( the lowest first ) : a stepper
-export function xOptions(options: OptionView[]): OptionView[] {
+export function engineXOptions(options: OptionView[]): OptionView[] {
     const values = options.filter(option => option.kind == 'set_x')
     return values.length > 1 ? values.sort((a, b) => (a.amount ?? 0) - (b.amount ?? 0)) : []
 }
@@ -510,7 +513,7 @@ function isCombatOption(option: OptionView): boolean {
     return COMBAT.includes(option.kind) || (option.kind == 'round_strike' && !option.card)
 }
 
-export function combatOptions(options: OptionView[]): OptionView[] {
+export function engineCombatOptions(options: OptionView[]): OptionView[] {
     return options.filter(isCombatOption)
 }
 
@@ -521,7 +524,7 @@ export function combatOptions(options: OptionView[]): OptionView[] {
  * entry starts the choice about its card, as a click on it does ( its
  * Disciplines, its target… ) : the card keeps glowing on the table too.
  */
-export function cardChoices(options: OptionView[]): StagingChoice[] {
+export function engineCardChoices(options: OptionView[]): EngineStagingChoice[] {
     const engine = useEngineStore()
     if (!engine.pending?.combat && !useGameStateStore().action) {
         return []
@@ -567,9 +570,9 @@ function answeredOnTable(option: OptionView): boolean {
         case 'allocate_to_card':
             return !!pending?.allocation
         case 'set_x':
-            return xOptions(options).length > 0
-        // The Edge glows : a click gains its pool or casts its vote ( see edgeOptions ) ; the votes
-        // panel holds the Edge's, the political action card's and the votes it grants too
+            return engineXOptions(options).length > 0
+        // The Edge glows : a click gains its pool or casts its vote ( see engineEdgeOptions ) ; the
+        // votes panel holds the Edge's, the political action card's and the votes it grants too
         case 'edge_pool':
         case 'cast_edge':
         case 'cast_card_vote':
@@ -581,7 +584,7 @@ function answeredOnTable(option: OptionView): boolean {
             return !!cardOf(option)
         case 'draw_crypt':
         case 'pay_block_toll':
-            return actionButtons.value.includes(option)
+            return engineActionButtons.value.includes(option)
     }
     if (isUse(option) || isPick(option) || isOwnAbility(option)) {
         return !!cardOf(option)
@@ -593,7 +596,7 @@ function answeredOnTable(option: OptionView): boolean {
     // A vampire's own ability : in its menu, when it can act
     if (option.kind == 'use_ability') {
         const actor = actorOf(option)
-        return !!actor && minionMenuOptions(actor) !== null
+        return !!actor && engineMinionMenuOptions(actor) !== null
     }
     if (onCardLabel(option) !== null) {
         return !!cardOf(option) || !!engineCard(option.minion)
@@ -601,7 +604,7 @@ function answeredOnTable(option: OptionView): boolean {
     return isCombatOption(option)
 }
 
-// The options answered by a button beside the pass in the action's panel ( see actionButtons )
+// The options answered by a button beside the pass in the action's panel ( see engineActionButtons )
 const ACTION_BUTTONS = ['draw_crypt', 'pay_block_toll']
 
 /**
@@ -610,7 +613,7 @@ const ACTION_BUTTONS = ['draw_crypt', 'pay_block_toll']
  * card from your crypt", after a successful bleed ), a block attempt's toll ( Where the Veil Thins
  * [OBL] : pay it, or resign the attempt with the pass )
  */
-export const actionButtons = computed((): OptionView[] => {
+export const engineActionButtons = computed((): OptionView[] => {
     const pending = useEngineStore().pending
     if (!pending || !useGameStateStore().action) {
         return []
@@ -620,7 +623,7 @@ export const actionButtons = computed((): OptionView[] => {
 
 // The Edge, usable now : its pool in the unlock phase, its vote in a polling — it glows, a click
 // on it takes the option ( see gestures.ts changeTheEdgeControl )
-export const edgeOptions = computed((): OptionView[] =>
+export const engineEdgeOptions = computed((): OptionView[] =>
     (useEngineStore().pending?.options ?? []).filter(
         option => option.kind == 'edge_pool' || option.kind == 'cast_edge',
     ),
@@ -629,7 +632,7 @@ export const edgeOptions = computed((): OptionView[] =>
 // The votes of a polling that are no vampire's : the Edge's, the political action card's, those
 // it grants a Methuselah ( Trumped-Up Charges ) : buttons beside "All my votes"
 const METHUSELAH_VOTES = ['cast_edge', 'cast_card_vote', 'cast_granted_votes']
-export const methuselahVoteOptions = computed((): OptionView[] =>
+export const engineMethuselahVoteOptions = computed((): OptionView[] =>
     (useEngineStore().pending?.options ?? []).filter(option =>
         METHUSELAH_VOTES.includes(option.kind),
     ),
@@ -644,7 +647,7 @@ const TABLE_MOVES = ['transfer', 'withdraw', 'influence_out']
  * the political action card's vote, the Edge's pool, a contest… The influence and discard
  * phases' own moves stay on the table, a phase's end on the turn controls.
  */
-export const leftoverOptions = computed((): OptionView[] => {
+export const engineLeftoverOptions = computed((): OptionView[] => {
     const pending = useEngineStore().pending
     if (!pending) {
         return []
@@ -679,7 +682,7 @@ function isEffectPass(option: OptionView): boolean {
 }
 
 // The pass declines to block : the seat's last decline, or its minion's attempt short of the stealth
-export function declinesBlock(option: OptionView): boolean {
+export function engineDeclinesBlock(option: OptionView): boolean {
     return (
         option.kind == 'pass' &&
         (option.effects ?? []).some(effect => effect.kind == 'block' && effect.detail == 'declines')

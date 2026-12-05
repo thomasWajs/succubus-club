@@ -370,9 +370,10 @@ const showGlowEffect = computed(() => {
     if (gameState.isEngine) {
         return engineGlowColor.value !== null
     }
-
     // Regular game rules.
-    return glowInHandEnabled.value && selfCanPlay(card)
+    else {
+        return glowInHandEnabled.value && selfCanPlay(card)
+    }
 })
 
 const glowColor = computed(() => engineGlowColor.value ?? Colors.CARD_GLOW.color)

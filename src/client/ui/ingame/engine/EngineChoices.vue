@@ -65,14 +65,14 @@
                 <button
                     v-if="pending.votes.favor > 0"
                     class="game-button"
-                    @click="voteAllEngine(true)"
+                    @click="engineVoteAll(true)"
                 >
                     {{ t('engine.choices.allVotesFor', { votes: pending.votes.favor }) }}
                 </button>
                 <button
                     v-if="pending.votes.against > 0"
                     class="game-button"
-                    @click="voteAllEngine(false)"
+                    @click="engineVoteAll(false)"
                 >
                     {{ t('engine.choices.allVotesAgainst', { votes: pending.votes.against }) }}
                 </button>
@@ -101,7 +101,7 @@
         <CentralPanel
             v-if="xValues.length > 0"
             class="engine-choices"
-            :title="pending.prompt ? windowName(pending.window) : t('engine.choices.chooseX')"
+            :title="pending.prompt ? engineWindowName(pending.window) : t('engine.choices.chooseX')"
         >
             <div
                 v-if="pending.prompt"
@@ -217,7 +217,7 @@
         <CentralPanel
             v-if="!pending.combat && cards.length > 0"
             class="engine-choices"
-            :title="windowName(pending.window)"
+            :title="engineWindowName(pending.window)"
         >
             <div class="engine-choices-buttons">
                 <button
@@ -236,7 +236,7 @@
         <CentralPanel
             v-if="leftovers.length > 0"
             class="engine-choices"
-            :title="windowName(pending.window)"
+            :title="engineWindowName(pending.window)"
         >
             <div
                 v-if="pending.prompt"
@@ -268,27 +268,27 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { t } from '@/client/i18n'
-import { windowName } from '@/client/engine/labels.ts'
+import { engineWindowName } from '@/client/engine/labels.ts'
 import { hoverEngineCard } from '@/client/engine/cardNames.ts'
 import EngineText from '@/client/ui/ingame/engine/EngineText.vue'
 import EngineNameCard from '@/client/ui/ingame/engine/EngineNameCard.vue'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
 import { useEngineStore } from '@/client/store/engine.ts'
-import type { EngineCombatSideView, StagingChoice } from '@/client/engine/types.ts'
+import type { EngineCombatSideView, EngineStagingChoice } from '@/client/engine/types.ts'
 import {
-    allocateEngine,
-    chooseEngineOption,
+    engineAllocate,
+    engineChooseOption,
     engineOptionCards,
     engineTarget,
-    voteAllEngine,
+    engineVoteAll,
 } from '@/client/engine/driver.ts'
 import {
-    cardChoices,
-    combatOptions as combatOf,
-    leftoverOptions,
-    methuselahVoteOptions,
-    narrowStaging,
-    xOptions,
+    engineCardChoices,
+    engineCombatOptions as combatOf,
+    engineLeftoverOptions,
+    engineMethuselahVoteOptions,
+    engineNarrowStaging,
+    engineXOptions,
 } from '@/client/engine/interaction.ts'
 import type { OptionView, Target } from '@/client/engine/api.ts'
 import { Card } from '@/shared/model/Card.ts'
@@ -296,10 +296,10 @@ import { Card } from '@/shared/model/Card.ts'
 const engine = useEngineStore()
 
 const pending = computed(() => engine.pending)
-const leftovers = leftoverOptions
+const leftovers = engineLeftoverOptions
 const namings = computed(() => leftovers.value.filter(option => option.kind == 'name_card'))
 const buttons = computed(() => leftovers.value.filter(option => option.kind != 'name_card'))
-const methuselahVotes = methuselahVoteOptions
+const methuselahVotes = engineMethuselahVoteOptions
 
 const allocation = computed(() => pending.value?.allocation)
 const amounts = ref<number[]>([])
@@ -331,7 +331,7 @@ const allocationProblem = computed(() => {
 function allocate() {
     if (!allocationProblem.value) {
         hoverEngineCard(null)
-        allocateEngine([...amounts.value])
+        engineAllocate([...amounts.value])
     }
 }
 
@@ -345,7 +345,7 @@ function hoverRecipient(i: number) {
     hoverEngineCard(to instanceof Card ? to : null)
 }
 
-const xValues = computed(() => xOptions(pending.value?.options ?? []))
+const xValues = computed(() => engineXOptions(pending.value?.options ?? []))
 const xAt = ref(0)
 watch(xValues, () => (xAt.value = 0))
 
@@ -382,16 +382,16 @@ const combatTitle = computed(() => {
         :   t('engine.choices.afterBlock')
 })
 
-const cards = computed(() => cardChoices(pending.value?.options ?? []))
+const cards = computed(() => engineCardChoices(pending.value?.options ?? []))
 
-function stage(choice: StagingChoice) {
+function stage(choice: EngineStagingChoice) {
     hoverEngineCard(null)
-    narrowStaging(choice.options)
+    engineNarrowStaging(choice.options)
 }
 
 function choose(option: OptionView) {
     hoverEngineCard(null)
-    chooseEngineOption(option.index)
+    engineChooseOption(option.index)
 }
 </script>
 

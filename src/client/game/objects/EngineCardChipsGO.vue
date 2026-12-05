@@ -79,7 +79,7 @@ import { Card } from '@/shared/model/Card.ts'
 import { Point2D } from '@/shared/types/model.ts'
 import { rotateAroundPivot } from '@/shared/state/freeTableLayout.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
-import type { ChipKind, EngineChip } from '@/client/engine/types.ts'
+import type { EngineChip, EngineChipKind } from '@/client/engine/types.ts'
 
 const {
     card,
@@ -101,7 +101,7 @@ const emit = defineEmits<{
 const engine = useEngineStore()
 const chips = computed(() => engine.chips[card.oid] ?? [])
 
-const CHIP_COLORS: Record<ChipKind, Phaser.Display.Color> = {
+const CHIP_COLORS: Record<EngineChipKind, Phaser.Display.Color> = {
     hostage: Colors.HOSTAGE_CHIP_FILL,
     nightmare: Colors.NIGHTMARE_CHIP_FILL,
     torture: Colors.TORTURE_CHIP_FILL,

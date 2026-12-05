@@ -69,7 +69,7 @@ import {
     DEFAULT_GLOW_OUTER_STRENGTH,
     THE_EDGE_IDLE_EMBLEM_ALPHA,
 } from '@/shared/const/game.ts'
-import { edgeOptions } from '@/client/engine/interaction.ts'
+import { engineEdgeOptions } from '@/client/engine/interaction.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import { Player } from '@/shared/model/Player.ts'
@@ -104,7 +104,9 @@ function onTheEdgeCreate(theEdge: GameObjects.Rectangle) {
 
 /** Engine **/
 
-const shouldGlow = computed(() => player == players.selfPlayer && edgeOptions.value.length > 0)
+const shouldGlow = computed(
+    () => player == players.selfPlayer && engineEdgeOptions.value.length > 0,
+)
 </script>
 
 <style lang="scss"></style>
