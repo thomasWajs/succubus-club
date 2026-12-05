@@ -340,6 +340,20 @@ const cases: Case[] = [
         expected: ['Turn 1', 'Unlock phase *', 'Alice: +2 pool'],
     },
     {
+        name: 'an entry outside any group keeps its own count',
+        entries: () => [
+            entry(
+                msg('log.castVote', {
+                    card: CARD_LOG_PLACEHOLDER,
+                    count: 3,
+                    side: msg('log.side.inFavour'),
+                }),
+                'REFERENDUM_castVote',
+            ),
+        ],
+        expected: ['Turn 1', 'Unlock phase *', 'Alice: [CARD] votes 3 in favour'],
+    },
+    {
         name: 'an undone change and its undo stay apart',
         entries: () => {
             const plus = pool(1)

@@ -145,9 +145,14 @@ export function groupLineText(entries: LogEntry[]): LineText {
         return entryLineText(last)
     }
     const textEntry = groupTextEntry(entries)
-    return textEntry.message ?
-            { message: groupMessage(textEntry.message, total) }
-        :   { text: groupText(textEntry.text, total) }
+    if (textEntry.message) {
+        // An entry outside any group has no total to fill in : its own amount or count stays
+        // ( a vampire casting 3 votes is not a group totalling 0 )
+        return entries.some(entry => entry.group) ?
+                { message: groupMessage(textEntry.message, total) }
+            :   { message: textEntry.message }
+    }
+    return { text: groupText(textEntry.text, total) }
 }
 
 // The message of a group, its amount replaced with the total : signed ( "±0" when the changes
