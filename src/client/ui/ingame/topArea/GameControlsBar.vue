@@ -136,7 +136,7 @@ import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import { rollRandomResult } from '@/client/state/gameMutations.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
-import { engineGetPassOption } from '@/client/engine/driver.ts'
+import { engineGetPassOption } from '@/client/engine/session.ts'
 
 const gameState = useGameStateStore()
 const gameBus = useGameBusStore()

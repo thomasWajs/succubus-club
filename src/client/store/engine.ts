@@ -1,6 +1,10 @@
 import { acceptHMRUpdate, defineStore } from 'pinia'
-import type { OptionView, Zone } from '@/client/engine/api.ts'
-import type { EngineChip, EngineDecision } from '@/client/engine/types.ts'
+import type {
+    EngineChip,
+    EngineDecision,
+    EngineLooked,
+    EnginePlayed,
+} from '@/client/engine/types.ts'
 import type { I18NMessage } from '@/shared/i18n/message.ts'
 
 const NOTICE_DURATION = 4000
@@ -16,13 +20,8 @@ export const useEngineStore = defineStore('engine', {
         result: null as number[] | null,
         terms: [] as string[],
         referendumText: '',
-        played: [] as { decision: number; player: string; text: string; option: OptionView }[],
-        looked: null as {
-            seat: number
-            zone: Zone | null
-            own: boolean
-            cards: number[]
-        } | null,
+        played: [] as EnginePlayed[],
+        looked: null as EngineLooked | null,
         limbo: [] as string[],
         chips: {} as Record<string, EngineChip[]>,
         bleed: null as number | null,

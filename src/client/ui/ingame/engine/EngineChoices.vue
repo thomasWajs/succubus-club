@@ -269,7 +269,7 @@
 import { computed, ref, watch } from 'vue'
 import { t } from '@/client/i18n'
 import { engineWindowName } from '@/client/engine/labels.ts'
-import { hoverEngineCard } from '@/client/engine/cardNames.ts'
+import { hoverEngineCard } from '@/client/engine/cardCloseUp.ts'
 import EngineText from '@/client/ui/ingame/engine/EngineText.vue'
 import EngineNameCard from '@/client/ui/ingame/engine/EngineNameCard.vue'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
@@ -281,7 +281,7 @@ import {
     engineOptionCards,
     engineTarget,
     engineVoteAll,
-} from '@/client/engine/driver.ts'
+} from '@/client/engine/session.ts'
 import {
     engineCardChoices,
     engineCombatOptions as combatOf,

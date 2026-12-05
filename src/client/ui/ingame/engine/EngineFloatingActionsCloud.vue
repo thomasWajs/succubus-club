@@ -25,7 +25,11 @@ import { getScreenScale } from '@/client/game/utils.ts'
 import { useSelection } from '@/client/game/composables/useSelection.ts'
 import { Minion } from '@/shared/model/Card.ts'
 import { t } from '@/client/i18n/index.ts'
-import { engineCardOptions, engineChooseOption, engineOptionCards } from '@/client/engine/driver.ts'
+import {
+    engineCardOptions,
+    engineChooseOption,
+    engineOptionCards,
+} from '@/client/engine/session.ts'
 import { engineMinionMenuOptions, engineNarrowStaging } from '@/client/engine/interaction.ts'
 import type { EngineMinionMenuEntry } from '@/client/engine/types.ts'
 import type { OptionView } from '@/client/engine/api.ts'

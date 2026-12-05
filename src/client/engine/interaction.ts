@@ -36,7 +36,7 @@ import {
     engineRoles,
     engineTarget,
     engineZoneRegion,
-} from '@/client/engine/driver.ts'
+} from '@/client/engine/session.ts'
 import { AnyCardRegion } from '@/shared/types/model.ts'
 import { Colors } from '@/client/colors.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
@@ -387,11 +387,11 @@ export function engineHighlight(card: Card): EngineHighlight | null {
 
 /**
  * The glow of a card in a game with the rules engine : its color, or null for
- * none. Undefined in any other game ( SC's own glow applies ).
+ * none ( always null in any other game ).
  */
-export function engineCardGlowColor(card: Card): number | null | undefined {
+export function engineCardGlowColor(card: Card): number | null {
     if (!useGameStateStore().isEngine) {
-        return undefined
+        return null
     }
     const highlight = highlights.value.get(card.oid)
     return (

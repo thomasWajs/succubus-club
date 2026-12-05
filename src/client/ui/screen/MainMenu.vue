@@ -143,8 +143,7 @@ import {
     setupTrainGame,
     startGame,
 } from '@/client/state/setup.ts'
-import { resumeEngineGame, setupEngineGame } from '@/client/engine/setup.ts'
-import { EngineGone, EngineTaken, savedEngineSeat } from '@/client/engine/host.ts'
+import { engineIsResuming, setupEngineGame } from '@/client/engine/setup.ts'
 import { useRouter } from 'vue-router'
 import TopBar from '@/client/ui/components/TopBar.vue'
 import { waitUntil } from '@/shared/utils.ts'
@@ -169,7 +168,7 @@ import {
 import { hasWebGL } from '@/client/initClient.ts'
 
 import { InvalidDeck } from '@/shared/types/errors.ts'
-import { t, translate, tWithError } from '@/client/i18n/index.ts'
+import { t, tWithError } from '@/client/i18n/index.ts'
 
 const core = useCoreStore()
 const bus = useBusStore()
@@ -304,7 +303,7 @@ async function startEngineGame() {
     if (core.gameIsStarted) {
         throw new Error(`Game is already started`)
     }
-    if (resumingEngine) {
+    if (engineIsResuming()) {
         return
     }
 
@@ -327,38 +326,6 @@ async function startEngineGame() {
             logging.captureException(error)
         }
     }
-}
-
-let resumingEngine = false
-async function resumeEngine() {
-    if (core.gameIsStarted) {
-        return
-    }
-
-    resumingEngine = true
-    try {
-        const runEngine = await resumeEngineGame()
-        if (!runEngine) {
-            return
-        }
-        startGame()
-        runEngine()
-    } catch (error) {
-        if (error instanceof EngineGone || error instanceof EngineTaken) {
-            bus.alertWarning(translate(error.descriptor))
-            return
-        }
-        bus.alertError(tWithError('mainMenu.engineResumeError', error))
-        logging.captureException(error)
-    } finally {
-        resumingEngine = false
-    }
-}
-
-if (savedEngineSeat()) {
-    waitUntil(() => core.resourcesAreReady, 500).then(() => {
-        resumeEngine()
-    })
 }
 
 /**

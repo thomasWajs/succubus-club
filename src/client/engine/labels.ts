@@ -18,8 +18,10 @@ import type { EngineChip } from '@/client/engine/types.ts'
 import { t, translate } from '@/client/i18n/index.ts'
 import { term } from '@/client/i18n/terms.ts'
 import { type I18NMessage, type I18NMessageId, msg } from '@/shared/i18n/message.ts'
+import { DisciplineCode, DisciplineLevel } from '@/shared/const/model.ts'
 import { gameResources, getCardTranslation } from '@/shared/registries.ts'
 import type { KrcgId } from '@/shared/types/gateway.ts'
+import type { DisciplineUse } from '@/shared/types/state.ts'
 
 // What the engine names with an id the catalog doesn't know ( a kind added by a newer server ) is shown
 // as its id, without the underscores
@@ -266,6 +268,16 @@ export function engineModeTags(mode: Mode | null | undefined): string[] {
         )
     }
     return tags
+}
+
+// A mode's Disciplines as SC's uses ( level inferior or superior )
+export function engineModeAsDisciplineUses(mode: Mode | null | undefined): DisciplineUse[] {
+    return (mode?.disciplines ?? [])
+        .filter(d => DisciplineCode[d.discipline])
+        .map(d => ({
+            discipline: DisciplineCode[d.discipline],
+            level: d.superior ? DisciplineLevel.SUPERIOR : DisciplineLevel.INFERIOR,
+        }))
 }
 
 /**

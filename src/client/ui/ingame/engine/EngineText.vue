@@ -19,12 +19,8 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import {
-    cardSegments,
-    cardWithId,
-    hoverEngineCard,
-    pinEngineCard,
-} from '@/client/engine/cardNames.ts'
+import { cardSegments, cardWithId } from '@/client/engine/cardNames.ts'
+import { hoverEngineCard, pinEngineCard } from '@/client/engine/cardCloseUp.ts'
 import type { EngineTextSegment } from '@/client/engine/types.ts'
 import { KrcgId } from '@/shared/types/gateway.ts'
 

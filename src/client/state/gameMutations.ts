@@ -29,7 +29,7 @@ import { getLogger } from '@/shared/registries.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { getShuffleSelection } from '@/client/utils.ts'
 import { NotInAGameRoom } from '@/client/types.ts'
-import { engineGesture, isEngineGesture } from '@/client/engine/driver.ts'
+import { engineGesture, isEngineGesture } from '@/client/engine/dispatch.ts'
 
 /**
  * Apply the mutation locally, if it's valid.

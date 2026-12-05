@@ -25,7 +25,7 @@
 <script setup lang="ts">
 import { playerNameRgba } from '@/client/colors.ts'
 import { t } from '@/client/i18n/index.ts'
-import { engineChooseOption } from '@/client/engine/driver.ts'
+import { engineChooseOption } from '@/client/engine/session.ts'
 import { engineActionButtons } from '@/client/engine/interaction.ts'
 import { Player } from '@/shared/model/Player.ts'
 

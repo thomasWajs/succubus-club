@@ -70,13 +70,17 @@
 import { computed, onMounted, onUnmounted } from 'vue'
 import { t } from '@/client/i18n'
 import type { I18NMessageId } from '@/shared/i18n/message.ts'
-import { engineClanName, engineWindowName } from '@/client/engine/labels.ts'
-import { hoverEngineCard } from '@/client/engine/cardNames.ts'
+import {
+    engineClanName,
+    engineModeAsDisciplineUses,
+    engineWindowName,
+} from '@/client/engine/labels.ts'
+import { hoverEngineCard } from '@/client/engine/cardCloseUp.ts'
 import EngineText from '@/client/ui/ingame/engine/EngineText.vue'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
 import DisciplineIcon from '@/client/ui/components/DisciplineIcon.vue'
 import { useEngineStore } from '@/client/store/engine.ts'
-import { engineChooseOption, engineOptionCards } from '@/client/engine/driver.ts'
+import { engineChooseOption, engineOptionCards } from '@/client/engine/session.ts'
 import type { OptionView } from '@/client/engine/api.ts'
 import {
     engineCancelStaging,
@@ -86,7 +90,6 @@ import {
 } from '@/client/engine/interaction.ts'
 import type { EngineStagingChoice, EngineStagingStep } from '@/client/engine/types.ts'
 import { Discipline, DisciplineLevel } from '@/shared/const/model.ts'
-import { engineModeAsDisciplineUses } from '@/client/engine/projection.ts'
 
 const engine = useEngineStore()
 

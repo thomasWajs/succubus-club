@@ -32,9 +32,9 @@
         @wheel="(...args: [WheelEvent]) => emit('wheel', ...args)"
     >
         <FxGlow
-            v-if="engineGlowColor != null && !dragAttrs.isDragging"
-            :key="engineGlowColor"
-            :color="engineGlowColor"
+            v-if="showGlow && !dragAttrs.isDragging"
+            :key="glowColor"
+            :color="glowColor"
             :outerStrength="DEFAULT_GLOW_OUTER_STRENGTH"
             :innerStrength="DEFAULT_GLOW_INNER_STRENGTH"
         />
@@ -181,7 +181,7 @@ import { AnyCardRegion } from '@/shared/types/model.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import ButtonGO from '@/client/game/objects/ButtonGO.vue'
 import { playCard } from '@/client/game/declaration.ts'
-import { engineCardGlowColor } from '@/client/engine/interaction.ts'
+import { useCardGlow } from '@/client/game/composables/useCardGlow.ts'
 
 const STACK_CARD_Y = 15
 const BUTTON_HEIGHT = 24
@@ -208,7 +208,7 @@ const moveToRemovedButton = ref<typeof ButtonGO>()
 const moveToAshHeapButton = ref<typeof ButtonGO>()
 
 const key = computed(() => `wield${card.oid.toString()}`)
-const engineGlowColor = computed(() => engineCardGlowColor(card))
+const { showGlow, glowColor } = useCardGlow(() => card)
 
 const cardAttrs = computed((): CardAttrs => {
     // When a search filter is active, use the display index as-is (no gap reordering)

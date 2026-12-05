@@ -259,7 +259,8 @@ import FxCardCost from './FxCardCost.vue'
 import { useCardTexture } from '@/client/game/composables/useCardTexture.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
-import { engineCardGlowColor, engineClaims, engineHighlight } from '@/client/engine/interaction.ts'
+import { useCardGlow } from '@/client/game/composables/useCardGlow.ts'
+import { engineClaims, engineHighlight } from '@/client/engine/interaction.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 
 const { card, regionName } = defineProps<{
@@ -274,6 +275,10 @@ const players = usePlayersStore()
 const gameBus = useGameBusStore()
 const { displayedTexture } = useCardTexture(card)
 const { glowInPlayEnabled } = useUIFeatures()
+const { showGlow, glowColor } = useCardGlow(
+    () => card,
+    () => glowInPlayEnabled.value && card.isDuringCurrentPhase(),
+)
 
 const image = refObj<GameObjects.Image>()
 const glowBackdrop = refObj<GameObjects.Image>()
@@ -367,22 +372,8 @@ function startRotationTween(newAttrs: CardAttrs, oldAttrs: CardAttrs) {
  * Glow effect on usable card, depending on the phase of the turn.
  */
 
-const showGlowEffect = computed(() => {
-    if (dragAttrs.isDragging) {
-        return false
-    }
+const showGlowEffect = computed(() => !dragAttrs.isDragging && showGlow.value)
 
-    // The engine decides: a color means glow, null means no glow.
-    if (gameState.isEngine) {
-        return engineGlowColor.value !== null
-    }
-    // Regular game rules.
-    else {
-        return glowInPlayEnabled.value && card.isDuringCurrentPhase()
-    }
-})
-
-const glowColor = computed(() => engineGlowColor.value ?? Colors.CARD_GLOW.color)
 const glowOuterStrength = computed(() =>
     engineActor.value ? CARD_IN_PLAY_GLOW_ACTOR_OUTER_STRENGTH : CARD_IN_PLAY_GLOW_OUTER_STRENGTH,
 )
@@ -599,8 +590,6 @@ onBeforeUnmount(() => {
 
 const ENGINE_CANDIDATE_HIT_PADDING = 6
 const ENGINE_LIMBO_ALPHA = 0.6
-
-const engineGlowColor = computed(() => engineCardGlowColor(card))
 
 const engineCardInLimbo = computed(
     () => gameState.isEngine && useEngineStore().limbo.includes(card.oid),

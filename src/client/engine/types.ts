@@ -6,9 +6,11 @@ import type {
     TableView,
     VoteTotals,
     Window,
+    Zone,
 } from '@/client/engine/api.ts'
 import type { Card } from '@/shared/model/Card.ts'
 import type { Player } from '@/shared/model/Player.ts'
+import type { AnyGameMutation } from '@/shared/state/gameMutations.ts'
 import type { KrcgId } from '@/shared/types/gateway.ts'
 
 // The decision the user is asked, as the engine store holds it
@@ -112,3 +114,26 @@ export type EngineOut =
     | ({ type: 'decision'; events: Event[]; actionEnded: boolean } & Decision)
     | EngineDecidedOut
     | { type: 'over'; vps: number[]; events: Event[]; actionEnded: boolean; view: TableView }
+
+// A card played during the action under way, as the central box tells it
+export type EnginePlayed = { decision: number; player: string; text: string; option: OptionView }
+
+// The cards looked at, shown until closed
+export type EngineLooked = { seat: number; zone: Zone | null; own: boolean; cards: number[] }
+
+// An option answered by a button on the card it is about
+export type EngineCardOption = { card: Card; option: OptionView; label: string }
+
+// What the user answers to the decision asked : an option ( and the card named, if it asks for
+// one ), an undo, an allocation of amounts, or all the votes for or against
+export type EngineAnswer =
+    | { index: number; card?: number }
+    | { undo: true }
+    | { amounts: number[] }
+    | { favor: boolean }
+
+// A move of the user repeated on the next decisions ( blood moved by several at once )
+export type EngineRepeat = { kind: string; card: string | undefined; left: number }
+
+// A move of the user waiting for the window it can be made in ( after the auto pass )
+export type EngineDeferred = { gameMutation: AnyGameMutation; window: Window }

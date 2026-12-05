@@ -126,7 +126,7 @@ import { AnyCardRegion } from '@/shared/types/model.ts'
 import { shuffleCardRegion } from '@/client/state/gameMutations.ts'
 import { getShuffleSelection } from '@/client/utils.ts'
 import { engineSearchedRegions } from '@/client/engine/interaction.ts'
-import { engineGetPassOption, enginePass } from '@/client/engine/driver.ts'
+import { engineGetPassOption, enginePass } from '@/client/engine/session.ts'
 
 const { cardRegion } = defineProps<{
     cardRegion: AnyCardRegion

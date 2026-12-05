@@ -20,7 +20,7 @@ import { Card, CryptCard, LibraryCard, Minion } from '@/shared/model/Card.ts'
 import { AnyCardRegion, CardOid, PlayerOid } from '@/shared/types/model.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import { generateCardOid } from '@/shared/state/ids.ts'
-import { DisciplineCode, DisciplineLevel, TurnPhase, TurnSequence } from '@/shared/const/model.ts'
+import { TurnPhase, TurnSequence } from '@/shared/const/model.ts'
 import {
     CARD_HEIGHT,
     CARD_WIDTH,
@@ -40,7 +40,6 @@ import { useGameBusStore } from '@/client/store/bus.ts'
 import { createReferendumState } from '@/shared/state/gameplay/referendumState.ts'
 import {
     BlockingDecision,
-    DisciplineUse,
     MinionAction,
     MinionActionType,
     NO_BLOCK,
@@ -48,8 +47,13 @@ import {
     VoteSide,
 } from '@/shared/types/state.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
-import { engineClanName, engineMinionMarkers } from '@/client/engine/labels.ts'
-import type { EngineChip, EngineRoles } from '@/client/engine/types.ts'
+import {
+    engineClanName,
+    engineMinionMarkers,
+    engineModeAsDisciplineUses,
+    engineStrikeName,
+} from '@/client/engine/labels.ts'
+import type { EngineChip, EngineCombat, EngineRoles } from '@/client/engine/types.ts'
 import { t } from '@/client/i18n/index.ts'
 import { nextTick } from 'vue'
 import Phaser from 'phaser'
@@ -58,7 +62,6 @@ import type {
     Card as ViewCard,
     InPlayView,
     MinionView,
-    Mode,
     OptionView,
     Phase,
     SlotRef,
@@ -292,6 +295,46 @@ export class Projection {
 
     player(seat: number): Player {
         return this.gameState.players[this.playersOid[seat]]
+    }
+
+    // The combat under way as the central box tells it, seen from a seat : who fights, and what
+    // each side strikes with
+    combat(view: TableView, seat: number): EngineCombat | null {
+        if (!view.combat) {
+            return null
+        }
+        const minionsOf = (viewSeat: TableView['seats'][number]) => [
+            ...viewSeat.ready,
+            ...viewSeat.torpor,
+            ...(viewSeat.incapacitated ?? []),
+        ]
+        const all = view.seats.flatMap(minionsOf)
+        const mine = view.seats.filter(viewSeat => viewSeat.seat == seat).flatMap(minionsOf)
+        const name = (copy: number) =>
+            this.card(copy)?.displayName ??
+            all.find(minion => minion.card.copy == copy)?.name ??
+            t('engine.combat.unknownMinion')
+        const own = (copy: number) => mine.some(minion => minion.card.copy == copy)
+        const [acting, opposing] = view.combat.minions
+        return {
+            minions: [name(acting), name(opposing)],
+            involved: own(acting) || own(opposing),
+            round: view.combat.round,
+            range: view.combat.range ?? 'close',
+            sides: view.combat.sides.map(side => ({
+                name: name(side.minion),
+                own: own(side.minion),
+                strike:
+                    side.strike ? (side.strike.text ?? engineStrikeName(side.strike)) : undefined,
+                second: side.second != null ? name(side.second) : undefined,
+                secondStrike:
+                    side.second_strike ?
+                        (side.second_strike.text ?? engineStrikeName(side.second_strike))
+                    :   undefined,
+                maneuvers: side.maneuvers,
+                presses: side.presses,
+            })),
+        }
     }
 
     apply(view: TableView) {
@@ -1112,16 +1155,6 @@ export class Projection {
 
 function vandalChip(n: number): EngineChip {
     return { kind: 'vandal', n, name: t('engine.vandalCounters', { count: n }) }
-}
-
-// A mode's Disciplines as SC's uses ( level inferior or superior )
-export function engineModeAsDisciplineUses(mode: Mode | null | undefined): DisciplineUse[] {
-    return (mode?.disciplines ?? [])
-        .filter(d => DisciplineCode[d.discipline])
-        .map(d => ({
-            discipline: DisciplineCode[d.discipline],
-            level: d.superior ? DisciplineLevel.SUPERIOR : DisciplineLevel.INFERIOR,
-        }))
 }
 
 // The rows of a seat's ready region, for cards of its scale : under the player's bar,

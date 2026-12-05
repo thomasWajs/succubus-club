@@ -1,0 +1,128 @@
+/**
+ * What a move of the user's becomes in a game with the rules engine ( GameType.Engine ) : an
+ * answer to the decision asked, a narrowing of it, or a refusal telling why.
+ */
+
+import { Invalid, VALID, Validity } from '@/shared/types/state.ts'
+import { AnyGameMutation } from '@/shared/state/gameMutations.ts'
+import { LibraryCard } from '@/shared/model/Card.ts'
+import { LibraryCardType } from '@/shared/const/model.ts'
+import { AnyCardRegion } from '@/shared/types/model.ts'
+import { msg } from '@/shared/i18n/message.ts'
+import type { Window } from '@/client/engine/api.ts'
+import { useEngineStore } from '@/client/store/engine.ts'
+import { useGameStateStore } from '@/client/store/gameState.ts'
+import { isTableMove, matchGesture } from '@/client/engine/gestures.ts'
+import { engineNarrowStaging } from '@/client/engine/interaction.ts'
+import { engineWindowMessage } from '@/client/engine/labels.ts'
+import {
+    engineChooseOption,
+    engineGetPassOption,
+    engineIsProjecting,
+    engineSession,
+} from '@/client/engine/session.ts'
+
+// The phases a move of the user passes, to make the move in the one that follows
+const AUTO_PASSES: {
+    from: Window
+    to: Window
+    moves: (gameMutation: AnyGameMutation) => boolean
+}[] = [
+    {
+        from: 'unlock_abilities',
+        to: 'master_phase',
+        moves: gameMutation => fromHand(gameMutation)?.type == LibraryCardType.Master,
+    },
+    {
+        from: 'influence_transfers',
+        to: 'discard_phase',
+        moves: gameMutation => {
+            const card = fromHand(gameMutation)
+            return (
+                !!card &&
+                (card.type == LibraryCardType.Event ||
+                    gameMutation.name == 'discard' ||
+                    !!(gameMutation.params as { toCardRegion?: AnyCardRegion }).toCardRegion?.is
+                        .ashHeap)
+            )
+        },
+    },
+]
+
+function fromHand(gameMutation: AnyGameMutation): LibraryCard | undefined {
+    const card = gameMutation.card
+    return (
+            card instanceof LibraryCard &&
+                card.region.is.hand &&
+                ['moveCardToRegion', 'playFaceDown', 'discard'].includes(gameMutation.name)
+        ) ?
+            card
+        :   undefined
+}
+
+// A move of the user in an engine game which is a decision, not a free move on the table : the
+// projection of the engine's own answers is applied as is
+export function isEngineGesture(gameMutation: AnyGameMutation): boolean {
+    return useGameStateStore().isEngine && !engineIsProjecting() && !isTableMove(gameMutation)
+}
+
+// Answer the decision with the user's move, telling why when it can't
+export function engineGesture(gameMutation: AnyGameMutation): Validity {
+    const validity = decideGesture(gameMutation)
+    if (validity.message) {
+        useEngineStore().tellNotice(validity.message)
+    }
+    return validity
+}
+
+function decideGesture(gameMutation: AnyGameMutation): Validity {
+    const engine = useEngineStore()
+    const session = engineSession()
+    if (!session || !engine.pending) {
+        return engine.status ?
+                Invalid('validity.engineNotYourDecisionStatus', { status: engine.status })
+            :   Invalid('validity.engineNotYourDecision')
+    }
+    const { pending } = engine
+    const matches = matchGesture(session.projection, pending.options, gameMutation)
+
+    if (matches.length == 0) {
+        const auto = AUTO_PASSES.find(a => a.from == pending.window && a.moves(gameMutation))
+        const pass = engineGetPassOption()
+        if (auto && pass) {
+            session.deferred = { gameMutation, window: auto.to }
+            engineChooseOption(pass.index)
+            return VALID
+        }
+        return Invalid('validity.engineNotPossibleNow', {
+            window: engineWindowMessage(pending.window),
+        })
+    }
+    if (matches.length == 1 || matches.every(option => option.text == matches[0].text)) {
+        const amount = Math.abs((gameMutation.params.amount as number | undefined) ?? 1)
+        const option = matches[0]
+        const card = gameMutation.card
+        const attrs = card?.minionAttrs
+        if (
+            option.kind == 'transfer' &&
+            card &&
+            typeof attrs == 'object' &&
+            attrs.capacity > 0 &&
+            card.blood + amount > attrs.capacity
+        ) {
+            engine.tellNotice(msg('engine.notices.capacity', { capacity: attrs.capacity }))
+        }
+        session.repeat =
+            amount > 1 ?
+                {
+                    kind: option.kind,
+                    card: session.projection.roles(option).card?.oid,
+                    left: amount - 1,
+                }
+            :   null
+        engineChooseOption(option.index)
+        return VALID
+    }
+    engineNarrowStaging(matches)
+    return VALID
+}

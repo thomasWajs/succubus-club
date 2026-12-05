@@ -32,7 +32,7 @@
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { t } from '@/client/i18n'
 import { engineLibraryCards } from '@/client/engine/host.ts'
-import { engineChooseOption } from '@/client/engine/driver.ts'
+import { engineChooseOption } from '@/client/engine/session.ts'
 import * as logging from '@/client/logging.ts'
 import { getCardTranslation } from '@/shared/registries.ts'
 import type { OptionView } from '@/client/engine/api.ts'

@@ -16,7 +16,7 @@ import { GRID_SIZE } from '@/shared/const/game.ts'
 import { t } from '@/client/i18n/index.ts'
 import { term } from '@/client/i18n/terms.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
-import { engineGetPassOption, enginePass, engineUndoStep } from '@/client/engine/driver.ts'
+import { engineGetPassOption, enginePass, engineUndoStep } from '@/client/engine/session.ts'
 import KeyCodes = Phaser.Input.Keyboard.KeyCodes
 
 const KEYCODE_EQUALS_PLUS_FIREFOX = 61

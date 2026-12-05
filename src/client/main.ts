@@ -15,6 +15,7 @@ import { startIdleMonitoring } from '@/client/multiplayer/idle.ts'
 import { installI18n } from '@/client/i18n/index.ts'
 import { initClient } from '@/client/initClient.ts'
 import { injectDisciplineSprite } from '@/client/game/disciplineSprite.ts'
+import { resumeEngineGame } from '@/client/engine/setup.ts'
 
 const app = createApp(App)
 logging.initGlobalErrorHandling()
@@ -71,4 +72,7 @@ if (!isMobileDevice) {
 
         logging.captureException(e)
     })
+
+    // A game with the rules engine that a reload interrupted
+    resumeEngineGame()
 }

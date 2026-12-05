@@ -132,8 +132,8 @@ import { declareActionCardFromHand, playCard } from '@/client/game/declaration.t
 import { selfCanPlay } from '@/client/state/self.ts'
 import { useCardTexture } from '@/client/game/composables/useCardTexture.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
-import { engineCardGlowColor } from '@/client/engine/interaction.ts'
-import { engineOptionCards } from '@/client/engine/driver.ts'
+import { useCardGlow } from '@/client/game/composables/useCardGlow.ts'
+import { engineOptionCards } from '@/client/engine/session.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 
@@ -149,6 +149,10 @@ const gameState = useGameStateStore()
 const engineStore = useEngineStore()
 const commands = useCommands()
 const { glowInHandEnabled } = useUIFeatures()
+const { showGlow, glowColor } = useCardGlow(
+    () => card,
+    () => glowInHandEnabled.value && selfCanPlay(card),
+)
 const { primedMinion } = useSelection(() => gameBus.selectedCards)
 const { displayedTexture } = useCardTexture(card)
 const image = refObj<GameObjects.Image>()
@@ -361,22 +365,7 @@ function onDragEndFromHand(
  * Glow effect on usable card, depending on the phase of the turn.
  */
 
-const showGlowEffect = computed(() => {
-    if (dragAttrs.isDragging) {
-        return false
-    }
-
-    // The engine decides: a color means glow, null means no glow.
-    if (gameState.isEngine) {
-        return engineGlowColor.value !== null
-    }
-    // Regular game rules.
-    else {
-        return glowInHandEnabled.value && selfCanPlay(card)
-    }
-})
-
-const glowColor = computed(() => engineGlowColor.value ?? Colors.CARD_GLOW.color)
+const showGlowEffect = computed(() => !dragAttrs.isDragging && showGlow.value)
 
 /**
  * Engine
@@ -391,8 +380,6 @@ const engineOffered = computed(() => {
         bottom: options.some(option => option.kind == 'bottom'),
     }
 })
-
-const engineGlowColor = computed(() => engineCardGlowColor(card))
 
 /**
  * Expose/Emit

@@ -3,7 +3,6 @@ import { Card, isCryptId } from '@/shared/model/Card.ts'
 import { KrcgId } from '@/shared/types/gateway.ts'
 import { gameResources } from '@/shared/registries.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
-import { useGameBusStore } from '@/client/store/bus.ts'
 import { cardDisplayName } from '@/client/engine/labels.ts'
 import type { EngineTextSegment } from '@/client/engine/types.ts'
 
@@ -66,20 +65,4 @@ export function cardWithId(krcgId: KrcgId): Card | undefined {
         }
     }
     return undefined
-}
-
-export function hoverEngineCard(card: Card | null | undefined, canView?: boolean) {
-    const gameBus = useGameBusStore()
-    gameBus.hoveredCard = card ?? null
-    if (card) {
-        gameBus.setCloseUpCard(card, { canView })
-    } else {
-        gameBus.assignPinnedCloseUpCard()
-    }
-}
-
-export function pinEngineCard(card: Card | undefined) {
-    if (card) {
-        useGameBusStore().setCloseUpCard(card, { canView: true, pinned: true, flash: true })
-    }
 }
