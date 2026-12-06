@@ -27,6 +27,9 @@ or with an authoritative central server ("Succubus Club Server" ==> SCS mode).
   - `communication/scs.ts` — SCS mode: authoritative "Succubus Club Server" (`src/server`).
 - `sync.ts` broadcasts/receives `GameMutation`s and keeps clients consistent (vector/Lamport clocks, resync). Gameplay code should emit mutations and let this layer handle transport, not talk to Ably/SCS directly.
 
+### Engine Games (`src/client/engine`)
+- Accepted exception: the rules engine is the authority, and `projection.ts` writes its bookkeeping (card identities, stack order, VP, ousting...) directly to the game state. Player-like actions still go through mutations. Do not "fix" it, and keep direct writes inside `src/client/engine`.
+
 ## 3. General Rules
 - **Line Endings**: Always use LF line endings (never CRLF).
 - **Emojis**: NEVER use emojis in the comments.
