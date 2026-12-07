@@ -73,6 +73,16 @@ function decided(current: EngineSession, out: EngineOut) {
     narrate(current, out)
 }
 
+// What the server sent back for an answer : the user's own step is played at once, anything else
+// ( a decision sent again, the end ) is given back to the loop
+function answered(current: EngineSession, out: EngineOut): EngineOut | null {
+    if (out.type == 'decided') {
+        decided(current, out)
+        return null
+    }
+    return out
+}
+
 function tell(out: EngineOut) {
     const engine = useEngineStore()
     for (const event of out.events) {
@@ -122,9 +132,14 @@ export async function runEngine(host: EngineHost, projection: Projection) {
         }
     }
 
+    // What an answer was met with when it is not the user's own step ( a decision, the end ) :
+    // taken up by the loop as any other, never dropped
+    let met: EngineOut | null = null
+
     try {
         while (engineSession() === current) {
-            const out = await host.advance()
+            const out = met ?? (await host.advance())
+            met = null
             if (engineSession() !== current) {
                 return
             }
@@ -204,14 +219,14 @@ export async function runEngine(host: EngineHost, projection: Projection) {
                 continue
             }
             if ('favor' in answer) {
-                decided(current, await host.voteAll(out.decision, answer.favor))
+                met = answered(current, await host.voteAll(out.decision, answer.favor))
                 continue
             }
             if ('undo' in answer) {
                 await host.undo()
                 continue
             }
-            decided(current, await host.answer(out.decision, answer.index, answer.card))
+            met = answered(current, await host.answer(out.decision, answer.index, answer.card))
         }
     } catch (error) {
         if (engineSession() !== current) {
