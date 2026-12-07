@@ -106,6 +106,16 @@ type EngineDecidedOut = {
     view: TableView
 }
 
+// The end of the game
+export type EngineOverOut = {
+    type: 'over'
+    reason: EndReason
+    vps: number[]
+    events: Event[]
+    actionEnded: boolean
+    view: TableView
+}
+
 /**
  * One step of the game for the driver : a decision of the user's, a decision taken ( by anyone, the
  * table after it ), or the end ; with the events told since the previous step, and whether an action
@@ -114,14 +124,7 @@ type EngineDecidedOut = {
 export type EngineOut =
     | ({ type: 'decision'; events: Event[]; actionEnded: boolean } & Decision)
     | EngineDecidedOut
-    | {
-          type: 'over'
-          reason: EndReason
-          vps: number[]
-          events: Event[]
-          actionEnded: boolean
-          view: TableView
-      }
+    | EngineOverOut
 
 // A card played during the action under way, as the central box tells it
 export type EnginePlayed = { decision: number; player: string; text: string; option: OptionView }
