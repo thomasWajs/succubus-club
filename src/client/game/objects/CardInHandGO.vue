@@ -133,8 +133,7 @@ import { selfCanPlay } from '@/client/state/self.ts'
 import { useCardTexture } from '@/client/game/composables/useCardTexture.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import { useCardGlow } from '@/client/game/composables/useCardGlow.ts'
-import { engineOptionCards } from '@/client/engine/session.ts'
-import { useEngineStore } from '@/client/store/engine.ts'
+import { engineHandOffers } from '@/client/engine/session.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 
 const { card, handWidth, interactive } = defineProps<{
@@ -146,7 +145,6 @@ const { card, handWidth, interactive } = defineProps<{
 const players = usePlayersStore()
 const gameBus = useGameBusStore()
 const gameState = useGameStateStore()
-const engineStore = useEngineStore()
 const commands = useCommands()
 const { glowInHandEnabled } = useUIFeatures()
 const { showGlow, glowColor } = useCardGlow(
@@ -371,15 +369,7 @@ const showGlowEffect = computed(() => !dragAttrs.isDragging && showGlow.value)
  * Engine
  */
 
-const engineOffered = computed(() => {
-    const options = (engineStore.pending?.options ?? []).filter(option =>
-        engineOptionCards(option).some(c => c.oid == card.oid),
-    )
-    return {
-        burnForVote: options.some(option => option.kind == 'burn_for_vote'),
-        bottom: options.some(option => option.kind == 'bottom'),
-    }
-})
+const engineOffered = computed(() => engineHandOffers(card))
 
 /**
  * Expose/Emit

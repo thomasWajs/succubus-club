@@ -16,10 +16,10 @@ import type {
     EngineRepeat,
     EngineRoles,
 } from '@/client/engine/types.ts'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Card } from '@/shared/model/Card.ts'
 import { Player } from '@/shared/model/Player.ts'
-import { AnyCardRegion } from '@/shared/types/model.ts'
+import { AnyCardRegion, CardOid } from '@/shared/types/model.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 import { onCardLabel } from '@/client/engine/gestures.ts'
 import { forgetCardNames } from '@/client/engine/cardNames.ts'
@@ -149,6 +149,28 @@ export function engineOptionCards(option: OptionView): Card[] {
     return [card, minion, actor, target instanceof Card ? target : undefined].filter(
         (card): card is Card => card !== undefined,
     )
+}
+
+// The cards the options of a hand card's own name, by kind : read once for every card in hand,
+// and only through the options of those kinds ( finding a card of an option scans the table )
+const handOffers = computed(() => {
+    const burnForVote = new Set<CardOid>()
+    const bottom = new Set<CardOid>()
+    for (const option of useEngineStore().pending?.options ?? []) {
+        const offered =
+            option.kind == 'burn_for_vote' ? burnForVote
+            : option.kind == 'bottom' ? bottom
+            : undefined
+        for (const card of offered ? engineOptionCards(option) : []) {
+            offered?.add(card.oid)
+        }
+    }
+    return { burnForVote, bottom }
+})
+
+export function engineHandOffers(card: Card): { burnForVote: boolean; bottom: boolean } {
+    const { burnForVote, bottom } = handOffers.value
+    return { burnForVote: burnForVote.has(card.oid), bottom: bottom.has(card.oid) }
 }
 
 export function engineZoneRegion(zone: ZoneRef | null | undefined): AnyCardRegion | undefined {
