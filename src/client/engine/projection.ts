@@ -70,6 +70,7 @@ import type {
     SlotRef,
     TableView,
     Target,
+    Zone,
 } from '@/client/engine/api.ts'
 
 // Where new cards land in the ready region, in three rows : the cards in play on no minion
@@ -117,6 +118,25 @@ enum Spot {
 const UNCONTROLLED_ZONE = 6
 function backCopy(seat: number, zone: number, rank: number): number {
     return -(1 + seat * 100_000 + zone * 10_000 + rank)
+}
+
+// The seat and the zone a back is the number of, when it is one
+function backPlace(copy: number): { seat: number; zone: number } | null {
+    const place = -copy - 1
+    if (place < 0 || place >= 1_000_000) {
+        return null
+    }
+    return { seat: Math.floor(place / 100_000), zone: Math.floor((place % 100_000) / 10_000) }
+}
+
+// The zones of the piles whose cards the view may hide, as numbered in `backCopy`
+const PILE_ZONES: Partial<Record<Zone, number>> = {
+    crypt: 0,
+    library: 1,
+    hand: 2,
+    ash_heap: 3,
+    removed: 4,
+    research: 7,
 }
 
 // A transfer of the influence phase : the blood moved onto the card ( off it : a retro ), the pool
@@ -370,6 +390,7 @@ export class Projection {
         if (choice?.kind == 'influence_out' && choice.slot) {
             this.influenceOut(choice.slot, view)
         }
+        this.leftHiddenPile(before, placements)
 
         this.removeGone(placements)
         for (const [copy, placement] of placements) {
@@ -642,6 +663,42 @@ export class Projection {
         this.renumber(back(slot.slot), fresh[0])
         for (let rank = slot.slot + 1; this.cards.has(back(rank)); rank++) {
             this.renumber(back(rank), back(rank - 1))
+        }
+    }
+
+    /**
+     * Cards that left a pile the view hides ( a hand, a library ) for a place it shows : the engine
+     * numbers them there, but the pile's back, numbered by its place, is the card's Card already.
+     * It becomes that copy, so the card moves to where it lands, instead of a new one appearing
+     * there. The events tell from which pile, the backs the view no longer has which one vanished
+     */
+    private leftHiddenPile(events: Event[], placements: Map<number, Placement>) {
+        const gone = [...this.cards.keys()].filter(
+            copy => !placements.has(copy) && backPlace(copy) !== null,
+        )
+        for (const event of events) {
+            const zone = event.kind == 'card_moves' ? PILE_ZONES[event.from.zone] : undefined
+            if (event.kind != 'card_moves' || zone === undefined) {
+                continue
+            }
+            const copy = event.card.copy
+            if (copy == null || this.cards.has(copy) || !placements.has(copy)) {
+                continue
+            }
+            const index = gone.findIndex(back => {
+                const place = backPlace(back)
+                return place?.seat == event.from.seat && place.zone == zone
+            })
+            if (index < 0) {
+                continue
+            }
+            const [back] = gone.splice(index, 1)
+            // A crypt card does not become a library card, nor the other way round
+            const card = this.card(back)
+            if (card?.isCrypt != (event.card.crypt ?? false)) {
+                continue
+            }
+            this.renumber(back, copy)
         }
     }
 
