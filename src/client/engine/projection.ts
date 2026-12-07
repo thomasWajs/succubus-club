@@ -107,7 +107,8 @@ type Seen = { copy: number; id: number | null; crypt: boolean }
 enum Spot {
     Stack, // an ordered region : hand, library, crypt, ash heap, removed
     Minion,
-    Attached, // on a minion, or stored on a card in play
+    Attached, // on a minion, or on a card in play
+    Stored, // stored on a minion ( Hukros ) or on a card in play ( Fleshforge Chamber ), not attached
     InPlay,
     Limbo,
     Torpor,
@@ -163,8 +164,29 @@ type Placement = {
     isFlipped: boolean
     // A minion : the view's ( its kind : a vampire, an ally, a created vampire, a token )
     minion?: MinionView
-    // Stored on a card in play ( Fleshforge Chamber ) or on a minion ( Hukros ), not attached to it
-    stored?: boolean
+}
+
+// A placement with nothing on it and no mark : what differs is in `more`
+function place(
+    card: Seen,
+    player: Player,
+    region: AnyCardRegion,
+    spot: Spot,
+    rank: number,
+    more: Partial<Placement> = {},
+): Placement {
+    return {
+        card,
+        player,
+        region,
+        spot,
+        rank,
+        blood: 0,
+        greenCounter: 0,
+        isLocked: false,
+        isFlipped: false,
+        ...more,
+    }
 }
 
 export class Projection {
@@ -227,7 +249,7 @@ export class Projection {
         for (const [copy, at] of this.placements) {
             const there =
                 ref.from != null ?
-                    at.stored && at.host == ref.from
+                    at.spot == Spot.Stored && at.host == ref.from
                 :   at.spot == Spot.Stack &&
                     at.region.is.hand &&
                     at.player.oid == this.viewerPlayer()?.oid
@@ -301,7 +323,7 @@ export class Projection {
             return [card]
         }
         const inHand = placement.spot == Spot.Stack && placement.region.is.hand
-        if (!inHand && !placement.stored) {
+        if (!inHand && placement.spot != Spot.Stored) {
             return [card]
         }
         const alike: Card[] = []
@@ -310,7 +332,6 @@ export class Projection {
                 at.card.id == id &&
                 at.region.oid == placement.region.oid &&
                 at.spot == placement.spot &&
-                !!at.stored == !!placement.stored &&
                 at.host == placement.host
             ) {
                 const otherCard = this.card(other)
@@ -488,17 +509,7 @@ export class Projection {
             const stack = (region: AnyCardRegion, cards: Seen[]) => {
                 this.stacks.push({ region, copies: cards.map(c => c.copy) })
                 cards.forEach((card, rank) =>
-                    placements.set(card.copy, {
-                        card,
-                        player,
-                        region,
-                        spot: Spot.Stack,
-                        rank,
-                        blood: 0,
-                        greenCounter: 0,
-                        isLocked: false,
-                        isFlipped: false,
-                    }),
+                    placements.set(card.copy, place(card, player, region, Spot.Stack, rank)),
                 )
             }
             // The engine lists a stack top last ; here the top is first
@@ -510,48 +521,39 @@ export class Projection {
 
             seat.uncontrolled.forEach((slot, rank) => {
                 const card = seen(slot.card, back(UNCONTROLLED_ZONE, rank))
-                placements.set(card.copy, {
-                    card,
-                    player,
-                    region: player.uncontrolled,
-                    spot: Spot.Uncontrolled,
-                    rank,
-                    blood: slot.counters,
-                    greenCounter: 0,
-                    isLocked: false,
-                    isFlipped: false,
-                })
+                placements.set(
+                    card.copy,
+                    place(card, player, player.uncontrolled, Spot.Uncontrolled, rank, {
+                        blood: slot.counters,
+                    }),
+                )
                 ;(slot.cards ?? [])
                     .map((c, attachedRank) => seen(c, at(`uncontrolled/${rank}/${attachedRank}`)))
                     .forEach((attached, attachedRank) =>
-                        placements.set(attached.copy, {
-                            card: attached,
-                            player,
-                            region: player.uncontrolled,
-                            spot: Spot.Attached,
-                            host: card.copy,
-                            rank: attachedRank,
-                            blood: 0,
-                            greenCounter: 0,
-                            isLocked: false,
-                            isFlipped: false,
-                        }),
+                        placements.set(
+                            attached.copy,
+                            place(
+                                attached,
+                                player,
+                                player.uncontrolled,
+                                Spot.Attached,
+                                attachedRank,
+                                {
+                                    host: card.copy,
+                                },
+                            ),
+                        ),
                     )
             })
             const aside = (cards: Seen[], label: string, counters: (rank: number) => number) =>
                 cards.forEach((card, rank) =>
-                    placements.set(card.copy, {
-                        card,
-                        player,
-                        region: player.uncontrolled,
-                        spot: Spot.Aside,
-                        rank,
-                        blood: 0,
-                        greenCounter: counters(rank),
-                        markers: [label],
-                        isLocked: false,
-                        isFlipped: false,
-                    }),
+                    placements.set(
+                        card.copy,
+                        place(card, player, player.uncontrolled, Spot.Aside, rank, {
+                            greenCounter: counters(rank),
+                            markers: [label],
+                        }),
+                    ),
                 )
             aside(pile(7, seat.research ?? []), 'Research', () => 0)
             const training = seat.training ?? []
@@ -566,19 +568,13 @@ export class Projection {
                 cards
                     .map((c, storedRank) => seen(c, at(`stored/${host}/${storedRank}`)))
                     .forEach((card, storedRank) =>
-                        placements.set(card.copy, {
-                            card,
-                            player,
-                            region,
-                            spot: Spot.Attached,
-                            host,
-                            rank: storedRank,
-                            blood: 0,
-                            greenCounter: 0,
-                            isLocked: false,
-                            isFlipped: card.id === null,
-                            stored: true,
-                        }),
+                        placements.set(
+                            card.copy,
+                            place(card, player, region, Spot.Stored, storedRank, {
+                                host,
+                                isFlipped: card.id === null,
+                            }),
+                        ),
                     )
 
             const inPlay = (
@@ -588,20 +584,24 @@ export class Projection {
                 host?: number,
             ) => {
                 const it = seen(inPlayCard.card, at(`inPlay/${host ?? ''}/${rank}`))
-                placements.set(it.copy, {
-                    card: it,
-                    player,
-                    region,
-                    spot: host === undefined ? Spot.InPlay : Spot.Attached,
-                    host,
-                    rank,
-                    blood: 0,
-                    greenCounter: inPlayCard.counters ?? 0,
-                    // Its vandal counters ( Dominique ), apart from its own : a chip
-                    chips: inPlayCard.vandal ? [vandalChip(inPlayCard.vandal)] : undefined,
-                    isLocked: inPlayCard.locked,
-                    isFlipped: inPlayCard.contested ?? false,
-                })
+                placements.set(
+                    it.copy,
+                    place(
+                        it,
+                        player,
+                        region,
+                        host === undefined ? Spot.InPlay : Spot.Attached,
+                        rank,
+                        {
+                            host,
+                            greenCounter: inPlayCard.counters ?? 0,
+                            // Its vandal counters ( Dominique ), apart from its own : a chip
+                            chips: inPlayCard.vandal ? [vandalChip(inPlayCard.vandal)] : undefined,
+                            isLocked: inPlayCard.locked,
+                            isFlipped: inPlayCard.contested ?? false,
+                        },
+                    ),
+                )
                 stored(inPlayCard.stored ?? [], region, it.copy)
             }
 
@@ -616,23 +616,21 @@ export class Projection {
                     const card = seen(minion.card, at(`minion/${spot}/${rank}`))
                     const markers = minion.markers ?? []
                     const { chips, labels } = engineMinionMarkers(markers)
-                    placements.set(card.copy, {
-                        card,
-                        player,
-                        region,
-                        spot,
-                        rank,
-                        blood: minion.blood,
-                        // Its corruption counters, all Methuselahs', as SC's green counter
-                        greenCounter: markers
-                            .filter(k => k.kind == 'corruption')
-                            .reduce((n, k) => n + (k.n ?? 1), 0),
-                        markers: label ? [label, ...labels] : labels,
-                        chips,
-                        isLocked: minion.locked,
-                        isFlipped: minion.contested ?? false,
-                        minion,
-                    })
+                    placements.set(
+                        card.copy,
+                        place(card, player, region, spot, rank, {
+                            blood: minion.blood,
+                            // Its corruption counters, all Methuselahs', as SC's green counter
+                            greenCounter: markers
+                                .filter(k => k.kind == 'corruption')
+                                .reduce((n, k) => n + (k.n ?? 1), 0),
+                            markers: label ? [label, ...labels] : labels,
+                            chips,
+                            isLocked: minion.locked,
+                            isFlipped: minion.contested ?? false,
+                            minion,
+                        }),
+                    )
                     minion.cards.forEach((inPlayCard, attachedRank) =>
                         inPlay(inPlayCard, region, attachedRank, card.copy),
                     )
@@ -650,17 +648,7 @@ export class Projection {
             seat.in_play.forEach((inPlayCard, rank) => inPlay(inPlayCard, player.ready, rank))
 
             pile(5, seat.limbo).forEach((card, rank) =>
-                placements.set(card.copy, {
-                    card,
-                    player,
-                    region: player.ready,
-                    spot: Spot.Limbo,
-                    rank,
-                    blood: 0,
-                    greenCounter: 0,
-                    isLocked: false,
-                    isFlipped: false,
-                }),
+                placements.set(card.copy, place(card, player, player.ready, Spot.Limbo, rank)),
             )
         }
 
@@ -897,7 +885,7 @@ export class Projection {
             // Just created ( placed already ) or moved below
             // A stack moved whole ( its bearer to torpor and back ) is remounted : put in order again
             if (
-                placement.spot == Spot.Attached &&
+                (placement.spot == Spot.Attached || placement.spot == Spot.Stored) &&
                 host &&
                 (before != spot || card.region.oid != to.oid)
             ) {
@@ -936,7 +924,8 @@ export class Projection {
             for (const [copy, placement] of placements) {
                 const host = this.card(placement.host)
                 const card = this.card(copy)
-                if (placement.spot == Spot.Attached && host && card && hosts.has(host.oid)) {
+                const onHost = placement.spot == Spot.Attached || placement.spot == Spot.Stored
+                if (onHost && host && card && hosts.has(host.oid)) {
                     const list = attached.get(host.oid) ?? []
                     list.push(card.oid)
                     attached.set(host.oid, list)
@@ -981,10 +970,14 @@ export class Projection {
             }
             case Spot.Torpor:
                 return { x: start, y: TORPOR_ZONE_Y }
-            case Spot.Attached: {
+            case Spot.Attached:
+            case Spot.Stored: {
                 const host = this.card(placement.host)
                 const hostAt = this.placements.get(placement.host ?? -1)
-                if (placement.stored && (hostAt?.host !== undefined || hostAt?.minion)) {
+                if (
+                    placement.spot == Spot.Stored &&
+                    (hostAt?.host !== undefined || hostAt?.minion)
+                ) {
                     return this.storedPilePosition(card, placement)
                 }
                 if (host && host.region.oid == region.oid) {
@@ -1005,7 +998,7 @@ export class Projection {
     private stackPosition(card: Card, placement: Placement, host: Card): { x: number; y: number } {
         const title = CARD_HEIGHT * getCardScale(RegionCategory.Table, host.region) * TITLE_RATIO
         const levels = [...this.placements]
-            .filter(([, other]) => other.host == placement.host && !other.stored)
+            .filter(([, other]) => other.host == placement.host && other.spot != Spot.Stored)
             .flatMap(([copy]) => this.card(copy) ?? [])
             .filter(other => other.oid != card.oid && other.region.oid == host.region.oid)
             // Those the user moved elsewhere don't count
@@ -1023,7 +1016,7 @@ export class Projection {
         const { region, player } = placement
         const scale = getCardScale(RegionCategory.Table, region)
         const newest = [...this.placements]
-            .filter(([, other]) => other.stored && other.host == placement.host)
+            .filter(([, other]) => other.spot == Spot.Stored && other.host == placement.host)
             .filter(([, other]) => other.rank < placement.rank)
             .sort(([, a], [, b]) => b.rank - a.rank)
             .flatMap(([copy]) => this.card(copy) ?? [])
