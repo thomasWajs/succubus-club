@@ -172,6 +172,9 @@ export class Projection {
     private stacks: { region: AnyCardRegion; copies: number[] }[] = []
     // The viewer's seat
     private viewer: number | undefined
+    // The numbers given to the cards the view leaves unnumbered outside the piles, by place : a
+    // card keeps its number as long as it stays in its place, whatever happens elsewhere
+    private hiddenCopies = new Map<string, number>()
     // Where each copy was in the previous view ( spot and host ) : a card that
     // changes spot without changing region is moved too ( played, then attached )
     private spots = new Map<number, string>()
@@ -453,6 +456,16 @@ export class Projection {
         }
     }
 
+    // The number of a card the view leaves unnumbered, outside the piles : given once for its place
+    private hiddenCopy(place: string): number {
+        let copy = this.hiddenCopies.get(place)
+        if (copy === undefined) {
+            copy = -1_000_000 - (this.hiddenCopies.size + 1)
+            this.hiddenCopies.set(place, copy)
+        }
+        return copy
+    }
+
     /**
      * Read the view : where is each copy
      */
@@ -461,16 +474,17 @@ export class Projection {
         const placements = new Map<number, Placement>()
         this.stacks = []
         this.viewer = view.viewer ?? undefined
-        // A card the view leaves unnumbered : a number of its seat, zone and place
-        let hidden = 0
-        const seen = (c: ViewCard, back?: number): Seen => ({
-            copy: c.copy ?? back ?? -1_000_000 - ++hidden,
+        // A card the view leaves unnumbered : a number of its place, a pile's by seat, zone and
+        // rank, else one kept for the place ( `where` )
+        const seen = (c: ViewCard, where: number | string): Seen => ({
+            copy: c.copy ?? (typeof where == 'number' ? where : this.hiddenCopy(where)),
             id: c.id ?? null,
             crypt: c.crypt ?? false,
         })
 
         for (const seat of view.seats) {
             const player = this.player(seat.seat)
+            const at = (where: string) => `${seat.seat}/${where}`
             const back = (zone: number, i: number) => backCopy(seat.seat, zone, i)
             const pile = (zone: number, cards: ViewCard[]) =>
                 cards.map((c, i) => seen(c, back(zone, i)))
@@ -512,7 +526,7 @@ export class Projection {
                     isFlipped: false,
                 })
                 ;(slot.cards ?? [])
-                    .map(c => seen(c))
+                    .map((c, attachedRank) => seen(c, at(`uncontrolled/${rank}/${attachedRank}`)))
                     .forEach((attached, attachedRank) =>
                         placements.set(attached.copy, {
                             card: attached,
@@ -546,7 +560,7 @@ export class Projection {
             aside(pile(7, seat.research ?? []), 'Research', () => 0)
             const training = seat.training ?? []
             aside(
-                training.map(t => seen(t.card)),
+                training.map((entry, rank) => seen(entry.card, at(`training/${rank}`))),
                 'Training',
                 rank => training[rank].counters ?? 0,
             )
@@ -554,7 +568,7 @@ export class Projection {
             // Face down to the seats the view hides them from
             const stored = (cards: ViewCard[], region: AnyCardRegion, host: number) =>
                 cards
-                    .map(c => seen(c))
+                    .map((c, storedRank) => seen(c, at(`stored/${host}/${storedRank}`)))
                     .forEach((card, storedRank) =>
                         placements.set(card.copy, {
                             card,
@@ -577,7 +591,7 @@ export class Projection {
                 rank: number,
                 host?: number,
             ) => {
-                const it = seen(inPlayCard.card)
+                const it = seen(inPlayCard.card, at(`inPlay/${host ?? ''}/${rank}`))
                 placements.set(it.copy, {
                     card: it,
                     player,
@@ -602,8 +616,8 @@ export class Projection {
                 { after = 0, label }: { after?: number; label?: string } = {},
             ) =>
                 list.forEach((minion, index) => {
-                    const card = seen(minion.card)
                     const rank = after + index
+                    const card = seen(minion.card, at(`minion/${spot}/${rank}`))
                     const markers = minion.markers ?? []
                     const { chips, labels } = engineMinionMarkers(markers)
                     placements.set(card.copy, {

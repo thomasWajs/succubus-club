@@ -511,7 +511,6 @@ export class EngineHost {
                     const sent = this.sent
                     setTimeout(() => {
                         if (sent && this.sent == sent) {
-                            this.sent = sent
                             if (this.ws.readyState == WebSocket.OPEN) {
                                 this.ws.send(sent)
                             }
@@ -646,8 +645,15 @@ export class EngineHost {
     }
 
     async answer(decision: number, index: number, card?: number): Promise<EngineOut> {
-        if (decision == this.lastDecision && !this.answered) {
-            this.send({ type: 'answer', decision, option: index, card })
+        if (decision == this.lastDecision) {
+            // Already answered : the step it started is on its way
+            if (!this.answered) {
+                this.send({ type: 'answer', decision, option: index, card })
+            }
+        } else if (!this.queue.length) {
+            // An answer to a decision that is no longer the pending one, with nothing told since :
+            // nothing would ever come
+            throw new Error(`Decision ${decision} answered while ${this.lastDecision} is pending`)
         }
         return this.next()
     }

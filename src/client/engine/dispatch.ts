@@ -9,7 +9,7 @@ import { LibraryCard } from '@/shared/model/Card.ts'
 import { LibraryCardType } from '@/shared/const/model.ts'
 import { AnyCardRegion } from '@/shared/types/model.ts'
 import { msg } from '@/shared/i18n/message.ts'
-import type { Window } from '@/client/engine/api.ts'
+import type { OptionView, Window } from '@/client/engine/api.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { matchGesture } from '@/client/engine/gestures.ts'
@@ -48,6 +48,11 @@ const AUTO_PASSES: {
         },
     },
 ]
+
+// Options that are one and the same choice, whichever is taken : all alike but their index
+function alike(a: OptionView, b: OptionView): boolean {
+    return JSON.stringify({ ...a, index: 0 }) == JSON.stringify({ ...b, index: 0 })
+}
 
 function fromHand(gameMutation: AnyGameMutation): LibraryCard | undefined {
     const card = gameMutation.card
@@ -98,7 +103,7 @@ function decideGesture(gameMutation: AnyGameMutation): Validity {
             window: engineWindowMessage(pending.window),
         })
     }
-    if (matches.length == 1 || matches.every(option => option.text == matches[0].text)) {
+    if (matches.length == 1 || matches.every(option => alike(option, matches[0]))) {
         const amount = Math.abs((gameMutation.params.amount as number | undefined) ?? 1)
         const option = matches[0]
         const card = gameMutation.card
