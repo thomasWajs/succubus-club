@@ -1,6 +1,7 @@
 import type {
     Allocation,
     Decision,
+    EndReason,
     Event,
     OptionView,
     TableView,
@@ -113,7 +114,14 @@ type EngineDecidedOut = {
 export type EngineOut =
     | ({ type: 'decision'; events: Event[]; actionEnded: boolean } & Decision)
     | EngineDecidedOut
-    | { type: 'over'; vps: number[]; events: Event[]; actionEnded: boolean; view: TableView }
+    | {
+          type: 'over'
+          reason: EndReason
+          vps: number[]
+          events: Event[]
+          actionEnded: boolean
+          view: TableView
+      }
 
 // A card played during the action under way, as the central box tells it
 export type EnginePlayed = { decision: number; player: string; text: string; option: OptionView }

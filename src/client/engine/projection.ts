@@ -47,6 +47,7 @@ import {
     VoteSide,
 } from '@/shared/types/state.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
+import * as logging from '@/client/logging.ts'
 import {
     engineClanName,
     engineMinionMarkers,
@@ -60,6 +61,7 @@ import Phaser from 'phaser'
 import type {
     ActionView,
     Card as ViewCard,
+    Event,
     InPlayView,
     MinionView,
     OptionView,
@@ -110,6 +112,16 @@ enum Spot {
     Aside, // out of play by the uncontrolled vampires, no slot : a research area, training
 }
 
+// The number of a card the view leaves unnumbered ( a back ) : of its seat, zone and place there
+const UNCONTROLLED_ZONE = 6
+function backCopy(seat: number, zone: number, rank: number): number {
+    return -(1 + seat * 100_000 + zone * 10_000 + rank)
+}
+
+// A transfer of the influence phase : the blood moved onto the card ( off it : a retro ), the pool
+// its author pays for it
+type EngineTransfer = { card: Card; amount: number; author: Player; placement: Placement }
+
 // Where a copy is, and in which state, according to the view
 type Placement = {
     card: Seen
@@ -146,6 +158,8 @@ export class Projection {
     private placements = new Map<number, Placement>()
     // The library cards made minions here ( a created vampire, a token ) : unmade once no more
     private madeMinions = new Set<number>()
+    // SC's VP differed from the engine's once : told once, not at each view
+    private victoryPointsWarned = false
 
     // playersOid : by engine seat. The players are always read through the
     // game state, to stay reactive.
@@ -337,9 +351,22 @@ export class Projection {
         }
     }
 
-    apply(view: TableView) {
+    /**
+     * The table after a step : the events told before its decision, and the choice it was, when
+     * it's known. A turn begun among those events comes first : what the new turn did ( unlocks,
+     * draws ) is logged in it
+     */
+    apply(view: TableView, before: Event[] = [], choice?: OptionView) {
+        const turn = before.findLast(event => event.kind == 'turn')
+        if (turn?.kind == 'turn') {
+            this.changeTurn(turn.turn, turn.active)
+        }
+
         const placements = this.read(view)
         this.placements = placements
+        if (choice?.kind == 'influence_out' && choice.slot) {
+            this.influenceOut(choice.slot, view)
+        }
 
         this.removeGone(placements)
         for (const [copy, placement] of placements) {
@@ -350,6 +377,12 @@ export class Projection {
         this.learn(placements)
         this.move(placements)
         this.order()
+        // A transfer comes last : the view also has what came before it in its message ( the
+        // turn, the phase ), which the table gets first, the transfer's blood and pool taken out
+        const transfer = choice ? this.transfer(choice, placements) : undefined
+        if (transfer) {
+            transfer.placement.blood -= transfer.amount
+        }
         this.setProperties(placements)
         this.setMinions(placements)
         useEngineStore().limbo = [...placements]
@@ -361,8 +394,20 @@ export class Projection {
                 return oid && placement.chips?.length ? [[oid, placement.chips]] : []
             }),
         )
-        this.setSeats(view)
+        this.setSeats(view, transfer)
         this.setTurn(view)
+        if (transfer) {
+            const { card, amount, author, placement } = transfer
+            const params = { card, amount }
+            // Not to alert the user about a move of the engine's : if SC refuses it, the blood
+            // and the pool catch up as usual
+            if (gameMutations.influence.createMutation(author, params).canApply().isValid) {
+                gameMutations.influence.act(author, params)
+            }
+            placement.blood += amount
+            this.setProperties(placements)
+            this.setSeats(view)
+        }
         this.setAction(view)
         this.setReferendum(view)
     }
@@ -392,7 +437,7 @@ export class Projection {
 
         for (const seat of view.seats) {
             const player = this.player(seat.seat)
-            const back = (zone: number, i: number) => -(1 + seat.seat * 100_000 + zone * 10_000 + i)
+            const back = (zone: number, i: number) => backCopy(seat.seat, zone, i)
             const pile = (zone: number, cards: ViewCard[]) =>
                 cards.map((c, i) => seen(c, back(zone, i)))
 
@@ -420,7 +465,7 @@ export class Projection {
             stack(player.removed, pile(4, seat.removed).reverse())
 
             seat.uncontrolled.forEach((slot, rank) => {
-                const card = seen(slot.card, back(6, rank))
+                const card = seen(slot.card, back(UNCONTROLLED_ZONE, rank))
                 placements.set(card.copy, {
                     card,
                     player,
@@ -581,6 +626,40 @@ export class Projection {
     /**
      * Bookkeeping : cards, identities, order of the stacks
      */
+
+    /**
+     * A vampire brought out of an uncontrolled region the view hides : its back there, numbered by
+     * its place, is the minion's copy now, and the backs after it move up a place. Else its card
+     * would stay there as the next vampire's, with its blood, and the minion would be a new card
+     */
+    private influenceOut(slot: SlotRef, view: TableView) {
+        const seat = view.seats.find(viewSeat => viewSeat.seat == slot.seat)
+        const fresh = (seat?.ready ?? []).flatMap(minion =>
+            minion.card.copy != null && !this.cards.has(minion.card.copy) ? [minion.card.copy] : [],
+        )
+        const back = (rank: number) => backCopy(slot.seat, UNCONTROLLED_ZONE, rank)
+        if (fresh.length != 1 || !this.cards.has(back(slot.slot))) {
+            return
+        }
+        this.renumber(back(slot.slot), fresh[0])
+        for (let rank = slot.slot + 1; this.cards.has(back(rank)); rank++) {
+            this.renumber(back(rank), back(rank - 1))
+        }
+    }
+
+    private renumber(from: number, to: number) {
+        const oid = this.cards.get(from)
+        if (oid === undefined) {
+            return
+        }
+        this.cards.delete(from)
+        this.cards.set(to, oid)
+        const spot = this.spots.get(from)
+        this.spots.delete(from)
+        if (spot !== undefined) {
+            this.spots.set(to, spot)
+        }
+    }
 
     // A copy the view doesn't show anymore : its card left the game
     // ( an ousted player's cards, a shuffled stack re-identified )
@@ -840,6 +919,32 @@ export class Projection {
         return rowPosition(card, region, [Row.Top, Row.Middle], false, avoid)
     }
 
+    /**
+     * A transfer of the influence phase, which is SC's influence ( or retro ) : blood and pool at
+     * once, rather than the two changes the view tells
+     */
+    private transfer(
+        choice: OptionView,
+        placements: Map<number, Placement>,
+    ): EngineTransfer | undefined {
+        // The engine's `withdraw` is the retro ( blood back to the pool ), not a withdrawal from
+        // the game ( `withdraw_from_game` )
+        if (choice.kind != 'transfer' && choice.kind != 'withdraw') {
+            return undefined
+        }
+        const card = this.roles(choice).card
+        const copy = card ? this.copyOf(card) : undefined
+        const placement = copy === undefined ? undefined : placements.get(copy)
+        if (!card || !placement) {
+            return undefined
+        }
+        const amount = placement.blood - card.blood
+        if (amount == 0 || amount > 0 != (choice.kind == 'transfer')) {
+            return undefined
+        }
+        return { card, amount, author: placement.player, placement }
+    }
+
     private setProperties(placements: Map<number, Placement>) {
         for (const [copy, placement] of placements) {
             const card = this.card(copy)
@@ -879,31 +984,33 @@ export class Projection {
     /**
      * A library card in play as a minion is one for SC too ( its menus, its
      * blood ) : a vampire created by a card ( Childe of the Revolution ), an
-     * ally, a token. Written directly, like the identity : the engine made it
-     * so. Unmade once it is no longer one ( burned, to the ash heap ).
+     * ally, a token. Unmade once it is no longer one ( burned, to the ash heap ).
      */
     private setMinions(placements: Map<number, Placement>) {
         for (const [copy, placement] of placements) {
             const card = this.card(copy)
             const minion = placement.minion
-            if (!card || card instanceof CryptCard) {
+            if (!(card instanceof LibraryCard)) {
                 continue
             }
+            const author = placement.player
             if (minion && minion.kind != 'vampire') {
-                if (minion.kind == 'created') {
-                    card.becomeVampire()
-                } else {
-                    card.becomeMinion()
+                if (minion.kind == 'created' && !card.isVampire()) {
+                    gameMutations.becomeVampire.act(author, { card })
+                } else if (!card.isMinion()) {
+                    gameMutations.becomeMinion.act(author, { card })
                 }
+                // Printed on the card that made it : known with the card, like its identity
                 if (minion.capacity != null && card.isMinion()) {
                     card.minionAttrs.capacity = minion.capacity
                 }
                 this.madeMinions.add(copy)
             } else if (this.madeMinions.delete(copy)) {
-                card.minionAttrs = undefined
-                card.vampireAttrs = undefined
                 // An ally is a minion anywhere for SC ( see LibraryCard.initMinionAttrs )
-                card.initMinionAttrs()
+                if (card.isVampire() || !card.isType.ally) {
+                    gameMutations.becomeVampireInverse.act(author, { card })
+                    card.initMinionAttrs()
+                }
             }
         }
         for (const copy of [...this.madeMinions]) {
@@ -913,13 +1020,20 @@ export class Projection {
         }
     }
 
-    private setSeats(view: TableView) {
-        for (const seat of view.seats) {
-            const player = this.player(seat.seat)
-            const pool = Math.max(0, seat.pool)
-            if (player.pool != pool) {
-                gameMutations.changePool.act(player, { player, amount: pool - player.pool })
-            }
+    // Without the transfer to come, if any : its pool not paid yet, nor its standing
+    private setSeats(view: TableView, transfer?: EngineTransfer) {
+        // The view only has the pools after the move : the losses first, so that an oust is
+        // logged before the 6 pool its predator gets
+        const changes = view.seats
+            .map(seat => {
+                const player = this.player(seat.seat)
+                const unpaid = transfer?.author.oid == player.oid ? transfer.amount : 0
+                return { player, amount: Math.max(0, seat.pool) + unpaid - player.pool }
+            })
+            .filter(change => change.amount != 0)
+            .sort((a, b) => a.amount - b.amount)
+        for (const { player, amount } of changes) {
+            gameMutations.changePool.act(player, { player, amount })
         }
 
         const edge = view.seats.find(seat => seat.edge)
@@ -930,23 +1044,47 @@ export class Projection {
             })
         }
 
+        if (transfer) {
+            return
+        }
+        // The pool changes oust as the engine does ( Player.changePool ) : out of the game with
+        // pool left is a withdrawal ( or its undo ). SC's rules give the VP the engine gives
         for (const seat of view.seats) {
             const player = this.player(seat.seat)
-            player.isOusted = seat.ousted
-            player.victoryPoints = seat.vp_halves / 2
+            if (player.isOusted != seat.ousted) {
+                gameMutations.withdraw.act(player, { player, withdraws: seat.ousted })
+            }
+            if (player.victoryPoints != seat.vp_halves / 2 && !this.victoryPointsWarned) {
+                this.victoryPointsWarned = true
+                logging.captureMessage(
+                    `Engine game : ${player.victoryPoints} VP for seat ${seat.seat}, the engine says ${seat.vp_halves / 2}`,
+                )
+            }
         }
     }
 
-    private setTurn(view: TableView) {
-        const active = this.player(view.active)
+    // The time limit ends the game : half a VP for each player still in it
+    reachTimeLimit() {
+        if (!this.gameState.isTimeLimitReached) {
+            const author = this.gameState.activePlayer ?? this.gameState.orderedPlayers[0]
+            gameMutations.timeLimit.act(author, { reached: true })
+        }
+    }
 
-        if (this.gameState.turnNumber != view.turn) {
-            gameMutations.goToTurn.act(active, { index: view.turn })
+    private changeTurn(turn: number, activeSeat: number) {
+        const active = this.player(activeSeat)
+        if (this.gameState.turnNumber != turn) {
+            gameMutations.goToTurn.act(active, { index: turn })
         }
         const activeIndex = this.gameState.competingPlayers.indexOf(active)
         if (activeIndex >= 0 && this.gameState.activePlayerIndex != activeIndex) {
             this.gameState.activePlayerIndex = activeIndex
         }
+    }
+
+    private setTurn(view: TableView) {
+        const active = this.player(view.active)
+        this.changeTurn(view.turn, view.active)
 
         const phase = PHASES[view.phase]
         if (phase && this.gameState.turnPhase != phase) {

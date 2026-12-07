@@ -182,11 +182,11 @@ function forwardPointerEvent(event: PointerEvent) {
 #GameTopArea {
     box-sizing: border-box;
     background-color: transparent;
-    padding: 6px 0;
+    padding: $top-area-padding 0;
     display: flex;
     flex-direction: column;
     transform-origin: top left;
-    overflow: hidden;
+    // Not clipped : the menus of the controls bar open over the table ( the central box is )
 }
 
 .top-area-positioned {

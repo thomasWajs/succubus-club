@@ -45,6 +45,15 @@
         <!-- Timer Setup -->
         <TimerSetup v-if="centralContent.timer" />
 
+        <!-- The timer at 0 : the players still in the game get their half VP -->
+        <button
+            v-if="centralContent.timeLimit"
+            class="game-button next-turn"
+            @click="gameMutations.timeLimit.actSelf({ reached: true })"
+        >
+            {{ t('gameControls.timeLimit') }}
+        </button>
+
         <!-- Next Turn -->
         <NextTurn v-if="centralContent.nextTurn" />
 
@@ -61,6 +70,8 @@ import { usePlayersStore } from '@/client/state/players.ts'
 import { useMultiplayerStore } from '@/client/store/multiplayer.ts'
 import { TurnPhase } from '@/shared/const/model.ts'
 import { useTimer } from '@/shared/state/useTimer.ts'
+import { gameMutations } from '@/shared/state/gameMutations.ts'
+import { t } from '@/client/i18n/index.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import TheEdgeHint from '@/client/ui/ingame/topArea/central/TheEdgeHint.vue'
 import DeclarationHint from '@/client/ui/ingame/topArea/central/DeclarationHint.vue'
@@ -128,6 +139,11 @@ const centralContent = computed(() => ({
         multiplayer.selfIsRoomWriter &&
         !timer.timerChosen.value &&
         gameState.timerStartTime === null,
+    timeLimit:
+        players.isPlayer &&
+        timer.timerEnabled.value &&
+        timer.isExpired.value &&
+        !gameState.isTimeLimitReached,
     nextTurn: gameState.turnPhase == TurnPhase.Discard && players.selfIsActive,
     theEdge:
         !turnNotificationVisible.value &&
@@ -145,7 +161,10 @@ const centralContent = computed(() => ({
     gap: 0.5rem;
     position: relative;
 
-    margin: 15px 0;
+    margin: $central-box-margin 0;
     padding: 0;
+    // Its content stays in the top area, clipped at its bottom edge ( this margin and the top
+    // area's padding below ) but free above ( the referendum's title pops out of its panel )
+    clip-path: inset(-100vh 0 calc(-#{$central-box-margin} - #{$top-area-padding}) 0);
 }
 </style>

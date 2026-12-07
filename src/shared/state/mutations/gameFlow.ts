@@ -1,11 +1,12 @@
 import { Player } from '@/shared/model/Player.ts'
-import { TurnSequence } from '@/shared/const/model.ts'
-import { Invalid, VALID } from '@/shared/types/state.ts'
+import { HALF_VICTORY_POINT, TurnSequence } from '@/shared/const/model.ts'
+import { Invalid, VALID, Validity } from '@/shared/types/state.ts'
 import { MutationSyncMode, VersioningId, VersioningTarget } from '@/shared/types/multiplayer.ts'
 import { GameState } from '@/shared/state/gameState.ts'
 import { simpleEscapeHtml } from '@/shared/utils.ts'
 import { LogDetail } from '@/shared/types/history.ts'
-import { logPlayer } from '@/shared/state/history/mutationLog.ts'
+import { counterDetail, logPlayer } from '@/shared/state/history/mutationLog.ts'
+import { signedAmount } from '@/shared/state/history/logEntries.ts'
 import { msg } from '@/shared/i18n/message.ts'
 import { phaseMessage } from '@/shared/i18n/gameMessages.ts'
 import {
@@ -51,6 +52,107 @@ export class ChangeTheEdgeControl extends GameMutation<ChangeTheEdgeControlParam
     getCancelMutation(): AnyGameMutation {
         return gameMutations.changeTheEdgeControl.createCancelMutation(this, {
             theEdgeController: this.previousState.theEdgeController,
+        })
+    }
+}
+
+/**
+ * Withdraw : out of the game with pool left, half a VP for the player and none for the predator.
+ * The undo brings them back
+ */
+interface WithdrawParams extends GameMutationParams {
+    player: Player
+    withdraws: boolean
+}
+
+export class Withdraw extends GameMutation<WithdrawParams> {
+    readonly syncMode = MutationSyncMode.Merge
+
+    getValidity() {
+        const { player, withdraws } = this.params
+        if (withdraws && player.isOusted) {
+            return Invalid('validity.alreadyOut', { player: player.name })
+        }
+        return VALID
+    }
+
+    protected getStrictValidity(): Validity {
+        return this.params.player.oid == this.author.oid ? VALID : Invalid('validity.ownWithdrawal')
+    }
+
+    protected updateGameState() {
+        const { player, withdraws } = this.params
+        player.setOusted(withdraws)
+        player.victoryPoints += withdraws ? HALF_VICTORY_POINT : -HALF_VICTORY_POINT
+    }
+
+    formatForLog() {
+        const player = logPlayer(this.params.player)
+        return msg(this.params.withdraws ? 'log.withdrawFromGame' : 'log.backInGame', { player })
+    }
+
+    formatLogDetails() {
+        const amount = this.params.withdraws ? HALF_VICTORY_POINT : -HALF_VICTORY_POINT
+        return [
+            counterDetail(
+                msg('log.detail.victoryPoints'),
+                this.params.player.victoryPoints,
+                amount,
+            ),
+        ]
+    }
+
+    getCancelMutation(): AnyGameMutation {
+        return gameMutations.withdraw.createCancelMutation(this, {
+            player: this.params.player,
+            withdraws: !this.params.withdraws,
+        })
+    }
+}
+
+/**
+ * Time Limit : half a VP for each player still in the game. The undo takes it back, from the same
+ * players : the undo only takes back the author's last change
+ */
+interface TimeLimitParams extends GameMutationParams {
+    reached: boolean
+}
+
+export class TimeLimit extends GameMutation<TimeLimitParams> {
+    readonly syncMode = MutationSyncMode.Merge
+
+    getValidity(gameState: GameState) {
+        if (this.params.reached && gameState.isTimeLimitReached) {
+            return Invalid('validity.timeLimitReached')
+        }
+        return VALID
+    }
+
+    protected updateGameState(gameState: GameState) {
+        gameState.isTimeLimitReached = this.params.reached
+        for (const player of gameState.competingPlayers) {
+            player.victoryPoints += this.amount
+        }
+    }
+
+    private get amount() {
+        return this.params.reached ? HALF_VICTORY_POINT : -HALF_VICTORY_POINT
+    }
+
+    formatForLog() {
+        return msg('log.timeLimit')
+    }
+
+    formatLogDetails(): LogDetail[] {
+        const amount = signedAmount(this.amount)
+        return this.gameState.competingPlayers.map(player => ({
+            value: msg('log.changeVictoryPoints', { amount, player: logPlayer(player) }),
+        }))
+    }
+
+    getCancelMutation(): AnyGameMutation {
+        return gameMutations.timeLimit.createCancelMutation(this, {
+            reached: !this.params.reached,
         })
     }
 }

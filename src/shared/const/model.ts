@@ -191,6 +191,10 @@ export const MIN_LIB_SIZE = 60
 export const MAX_LIB_SIZE = 90
 export const MIN_CRYPT_SIZE = 12
 
+export const VICTORY_POINT = 1
+// A withdrawal, or each player still in the game at the time limit
+export const HALF_VICTORY_POINT = 0.5
+
 // Coupled to ORDERED_PLAYER_COLORS, which setupMultiplayerGameState indexes by seat
 export const MAX_PLAYERS = 5
 

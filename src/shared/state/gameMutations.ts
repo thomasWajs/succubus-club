@@ -34,6 +34,8 @@ import {
     RandomResult,
     SecretAnnounce,
     SecretReveal,
+    TimeLimit,
+    Withdraw,
 } from '@/shared/state/mutations/gameFlow.ts'
 import {
     Discard,
@@ -189,8 +191,10 @@ export const gameMutations = {
     shuffle: defineMutation(Shuffle),
     takeControl: defineMutation(TakeControl),
     takeRegionControl: defineMutation(TakeRegionControl),
+    timeLimit: defineMutation(TimeLimit),
     unlockAll: defineMutation(UnlockAll),
     unlockAllInverse: defineMutation(UnlockAllInverse),
+    withdraw: defineMutation(Withdraw),
 
     /**
      * Action mutations

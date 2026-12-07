@@ -13,10 +13,14 @@
             <span class="popup-caret">{{ isOpen ? '&#x25B2;' : '&#x25BC;' }}</span>
         </button>
 
+        <!-- Open over the table : what the panel gets is not forwarded to it ( GameTopArea ) -->
         <div
             v-if="isOpen"
             class="context-menu popup-menu-panel"
             @mousedown.stop
+            @pointerdown.stop
+            @pointermove.stop
+            @pointerup.stop
         >
             <slot />
         </div>

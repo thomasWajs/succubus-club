@@ -90,6 +90,20 @@
                 >
                     {{ t('gameControls.secretChoice') }}
                 </button>
+                <button
+                    class="game-button"
+                    :disabled="!players.selfPlayer || players.selfPlayer.isOusted"
+                    @click="withdraw"
+                >
+                    {{ t('gameControls.withdraw') }}
+                </button>
+                <button
+                    class="game-button"
+                    :disabled="gameState.isTimeLimitReached"
+                    @click="reachTimeLimit"
+                >
+                    {{ t('gameControls.timeLimit') }}
+                </button>
             </PopupMenu>
         </div>
 
@@ -165,6 +179,18 @@ function openSecretInterface() {
 function callReferendum() {
     gameMenu.value?.close()
     gameMutations.REFERENDUM_call.actSelf({})
+}
+
+function withdraw() {
+    gameMenu.value?.close()
+    if (players.selfPlayer) {
+        gameMutations.withdraw.actSelf({ player: players.selfPlayer, withdraws: true })
+    }
+}
+
+function reachTimeLimit() {
+    gameMenu.value?.close()
+    gameMutations.timeLimit.actSelf({ reached: true })
 }
 </script>
 

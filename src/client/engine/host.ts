@@ -421,6 +421,7 @@ export class EngineHost {
                 this.view = m.view
                 this.push({
                     type: 'over',
+                    reason: m.reason,
                     vps: m.vp_halves.map(v => v / 2),
                     ...this.take(),
                     view: m.view,

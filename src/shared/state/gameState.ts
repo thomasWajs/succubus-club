@@ -93,6 +93,8 @@ export class GameState {
     timerIsPaused: boolean = true
     timerPausedAt: number | null = null // Date.now() when last paused
     timerTotalPausedMs: number = 0 // Accumulated pause duration in ms
+    // The players still in the game got their half VP ( TimeLimit mutation )
+    isTimeLimitReached: boolean = false
 
     /** Resources for the bot **/
     turnResources = {

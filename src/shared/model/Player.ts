@@ -4,6 +4,7 @@ import {
     CardRegionVisibility,
     PLAYER_NAME_LEGIBLE_LENGTH,
     RegionName,
+    VICTORY_POINT,
 } from '@/shared/const/model.ts'
 import { CryptCard, LibraryCard, Minion, Vampire } from '@/shared/model/Card.ts'
 import { PermanentId } from '@/shared/types/multiplayer.ts'
@@ -23,6 +24,18 @@ import {
     Point2D,
     Separators,
 } from '@/shared/types/model.ts'
+
+// What a pool change did to the player's standing : out of the game or back in, and the VP their
+// predator got ( or gave back : negative )
+export interface Standing {
+    isOusted: boolean
+    predator: Player | null
+    victoryPoints: number
+}
+
+function oustVictoryPoints(gameState: GameState): number {
+    return gameState.competingPlayers.length == 2 ? 2 * VICTORY_POINT : VICTORY_POINT
+}
 
 export class Player extends BaseModel {
     shortName: string
@@ -208,45 +221,64 @@ export class Player extends BaseModel {
         return this.uncontrolled.cards.filter(c => c.isVampire()) as Vampire[]
     }
 
-    changePool(amount: number) {
-        const nbCompetingPlayers = this.gameState.competingPlayers.length
-        const activePlayerOid = this.gameState.activePlayer?.oid ?? ''
-        const activePlayerTurnIndex = this.gameState.turnOrder.indexOf(activePlayerOid)
-        const thisPlayerTurnIndex = this.gameState.turnOrder.indexOf(this.oid)
-        const wasOusted = this.isOusted
-
-        // De-oust this player ( e.g. : when cancelling an ousting mutation )
-        if (wasOusted && this.pool == 0 && amount > 0) {
-            this.isOusted = false
-            if (this.predator) {
-                // The last oust had given 2 VP
-                this.predator.victoryPoints -= nbCompetingPlayers == 1 ? 2 : 1
-            }
-
-            // Update the activePlayerIndex if it's after the de-ousted player
-            if (activePlayerTurnIndex > thisPlayerTurnIndex) {
-                this.gameState.activePlayerIndex++
-            }
-        }
-
+    /**
+     * Ousted at 0 pool, back in the game regaining pool ( the undo of the oust among others ) :
+     * returns what it did, for the log
+     */
+    changePool(amount: number): Standing | null {
+        const regains = this.isOusted && this.pool == 0 && amount > 0
         this.pool = Math.max(0, this.pool + amount)
+        if (regains) {
+            return this.regain()
+        }
+        if (this.pool == 0 && !this.isOusted) {
+            return this.oust()
+        }
+        return null
+    }
 
-        // Oust this player
-        if (this.pool == 0 && !wasOusted) {
-            if (this.predator) {
-                // The last oust gives 2 VP
-                this.predator.victoryPoints += nbCompetingPlayers == 2 ? 2 : 1
-            }
-            this.isOusted = true
+    // The predator gets 1 VP, 2 for the last oust ( 1 for the last one standing )
+    oust(): Standing {
+        const predator = this.predator ?? null
+        const victoryPoints = predator ? oustVictoryPoints(this.gameState) : 0
+        if (predator) {
+            predator.victoryPoints += victoryPoints
+        }
+        this.setOusted(true)
+        return { isOusted: true, predator, victoryPoints }
+    }
 
-            // Update the activePLayerIndex if it's after the ousted player
-            if (activePlayerTurnIndex >= thisPlayerTurnIndex) {
-                this.gameState.activePlayerIndex--
-            }
-            // If ousted during our own turn, advance immediatly to the next turn
-            if (activePlayerOid == this.oid) {
-                this.gameState.changeTurn(this.gameState.turnNumber + 1)
-            }
+    // The predator gives back the VP of the oust, the turn is left as it is. Back in the game,
+    // the table is as at the oust : same predator, same competing players
+    regain(): Standing {
+        this.setOusted(false)
+        const predator = this.predator ?? null
+        const victoryPoints = predator ? oustVictoryPoints(this.gameState) : 0
+        if (predator) {
+            predator.victoryPoints -= victoryPoints
+        }
+        return { isOusted: false, predator, victoryPoints: -victoryPoints }
+    }
+
+    /**
+     * Out of the game or back in, the active player kept : its index counts the competing players.
+     * The active player leaving, the next turn starts. Back in, the turn is left as it is
+     */
+    setOusted(isOusted: boolean) {
+        const gameState = this.gameState
+        const active = gameState.activePlayer
+        const activeIndex = gameState.activePlayerIndex
+        this.isOusted = isOusted
+        const competing = gameState.competingPlayers
+        if (!active || competing.length == 0) {
+            return
+        }
+        if (active.isOusted) {
+            // The player before them, so that the next turn goes to the player after
+            gameState.activePlayerIndex = (activeIndex - 1 + competing.length) % competing.length
+            gameState.changeTurn(gameState.turnNumber + 1)
+        } else {
+            gameState.activePlayerIndex = competing.indexOf(active)
         }
     }
 }

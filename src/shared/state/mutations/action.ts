@@ -152,7 +152,7 @@ export class DeclareActionInverse extends GameMutation<DeclareActionParams> {
     }
 
     formatForLog() {
-        return msg('log.withdraw', { action: logActionName(this.params.minionAction) })
+        return msg('log.withdrawAction', { action: logActionName(this.params.minionAction) })
     }
 }
 

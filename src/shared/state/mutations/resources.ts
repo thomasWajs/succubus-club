@@ -1,4 +1,4 @@
-import { Player } from '@/shared/model/Player.ts'
+import { Player, type Standing } from '@/shared/model/Player.ts'
 import { Card, COUNTER_FIELDS, CounterColor } from '@/shared/model/Card.ts'
 import { Marker } from '@/shared/const/model.ts'
 import { CARD_LOG_PLACEHOLDER } from '@/shared/const/game.ts'
@@ -17,6 +17,7 @@ import {
     counterDetail,
     logPlayer,
     poolDetail,
+    standingDetails,
 } from '@/shared/state/history/mutationLog.ts'
 import {
     AnyGameMutation,
@@ -299,6 +300,8 @@ interface ChangePoolParams extends GameMutationParams {
 
 export class ChangePool extends GameMutation<ChangePoolParams> {
     readonly syncMode = MutationSyncMode.Merge
+    // For the log : the player ousted or back in the game ( Player.changePool )
+    declare public previousState: { standing?: Standing | null }
 
     getValidity() {
         // Cannot get a negative pool amount
@@ -318,7 +321,7 @@ export class ChangePool extends GameMutation<ChangePoolParams> {
     }
 
     protected updateGameState() {
-        this.params.player.changePool(this.params.amount)
+        this.previousState.standing = this.params.player.changePool(this.params.amount)
     }
 
     formatForLog() {
@@ -329,7 +332,10 @@ export class ChangePool extends GameMutation<ChangePoolParams> {
     }
 
     formatLogDetails() {
-        return [poolDetail(this.params.player, this.params.amount)]
+        return [
+            poolDetail(this.params.player, this.params.amount),
+            ...standingDetails(this.params.player, this.previousState.standing),
+        ]
     }
 
     get logGroup(): LogGroup {
@@ -356,6 +362,8 @@ function influenceTransfers(amount: number): number {
 
 export class Influence extends ChangeCounterMutation {
     readonly syncMode = MutationSyncMode.Merge
+    // For the log : the player ousted or back in the game ( Player.changePool )
+    declare public previousState: { standing?: Standing | null }
 
     getValidity() {
         if (!this.params.card.canBeInfluenced()) {
@@ -379,7 +387,7 @@ export class Influence extends ChangeCounterMutation {
     protected updateGameState(gameState: GameState) {
         const card = this.params.card
         card.changeBlood(this.params.amount)
-        card.controller.changePool(-this.params.amount)
+        this.previousState.standing = card.controller.changePool(-this.params.amount)
         // An undo has the opposite amount of the influence it undoes
         gameState.turnResources.transfers +=
             this.cancelsMutationId !== undefined ?
@@ -400,6 +408,7 @@ export class Influence extends ChangeCounterMutation {
         return [
             bloodDetail(this.params.card, this.params.amount),
             poolDetail(this.params.card.controller, -this.params.amount),
+            ...standingDetails(this.params.card.controller, this.previousState.standing),
         ]
     }
 

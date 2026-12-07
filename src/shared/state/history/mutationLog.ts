@@ -1,5 +1,6 @@
-import { Player } from '@/shared/model/Player.ts'
+import { Player, type Standing } from '@/shared/model/Player.ts'
 import { Card } from '@/shared/model/Card.ts'
+import { signedAmount } from '@/shared/state/history/logEntries.ts'
 import { cardLogRef, playerLogRef, revealedCardLogRef } from '@/shared/const/game.ts'
 import { MinionAction, MinionActionType } from '@/shared/types/state.ts'
 import { AnyCardRegion } from '@/shared/types/model.ts'
@@ -60,6 +61,32 @@ export function bloodDetail(card: Card, amount: number): LogDetail {
 
 export function poolDetail(player: Player, amount: number): LogDetail {
     return counterDetail(msg('log.detail.pool'), player.pool, amount, 'pool')
+}
+
+// What a pool change did to the player's standing : out of the game or back in, the predator's VP
+export function standingDetails(
+    player: Player,
+    standing: Standing | null | undefined,
+): LogDetail[] {
+    if (!standing) {
+        return []
+    }
+    const details: LogDetail[] = [
+        {
+            value: msg(standing.isOusted ? 'log.ousted' : 'log.backInGame', {
+                player: logPlayer(player),
+            }),
+        },
+    ]
+    if (standing.predator) {
+        details.push({
+            value: msg('log.changeVictoryPoints', {
+                amount: signedAmount(standing.victoryPoints),
+                player: logPlayer(standing.predator),
+            }),
+        })
+    }
+    return details
 }
 
 // A region of a player : "Bob's Hand"

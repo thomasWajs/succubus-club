@@ -45,7 +45,15 @@ function sleep(ms: number) {
 
 function project(current: EngineSession, out: EngineOut) {
     engineWhileProjecting(() => {
-        current.projection.apply(out.view)
+        // Before the view, which has the half points already
+        if (out.type == 'over' && out.reason.type == 'time_limit') {
+            current.projection.reachTimeLimit()
+        }
+        current.projection.apply(
+            out.view,
+            out.events,
+            out.type == 'decided' ? out.choice : undefined,
+        )
         learnCardNames()
         useEngineStore().inCombat = !!out.view.combat
         if (out.type != 'decided' && out.actionEnded) {
@@ -55,6 +63,14 @@ function project(current: EngineSession, out: EngineOut) {
             current.projection.setImpulse(out.seat)
         }
     })
+}
+
+// A step of the user's : the table after it, then what it tells
+function decided(current: EngineSession, out: EngineOut) {
+    if (out.type == 'decided') {
+        project(current, out)
+    }
+    narrate(current, out)
 }
 
 function tell(out: EngineOut) {
@@ -182,20 +198,20 @@ export async function runEngine(host: EngineHost, projection: Projection) {
                 return
             }
             if ('amounts' in answer) {
-                for (const decided of await host.allocate(out.decision, answer.amounts)) {
-                    narrate(current, decided)
+                for (const step of await host.allocate(out.decision, answer.amounts)) {
+                    decided(current, step)
                 }
                 continue
             }
             if ('favor' in answer) {
-                narrate(current, await host.voteAll(out.decision, answer.favor))
+                decided(current, await host.voteAll(out.decision, answer.favor))
                 continue
             }
             if ('undo' in answer) {
                 await host.undo()
                 continue
             }
-            narrate(current, await host.answer(out.decision, answer.index, answer.card))
+            decided(current, await host.answer(out.decision, answer.index, answer.card))
         }
     } catch (error) {
         if (engineSession() !== current) {
