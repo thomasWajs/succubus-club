@@ -25,6 +25,9 @@ export abstract class GameMutation<ParamsType extends GameMutationParams> {
 
     _isUserCancellable = true
     isIgnoredForCancel = false
+    // A decision of the game : a rules engine takes it. False for a move on the table or the
+    // interface ( a card dragged around, a target arrow, a timer... ), which it leaves to the user
+    isDecisionMutation = true
     cancelToResolveConflict = false // will be set to true if the mutation is cancelled to resolve a conflict
 
     playerVision = {} as PlayerVision

@@ -30,6 +30,7 @@ interface TargetDeclarationsParams extends GameMutationParams {
 
 export class AddTargetDeclaration extends GameMutation<TargetDeclarationParams> {
     readonly syncMode = MutationSyncMode.Ordered
+    isDecisionMutation = false
 
     protected get _versioningId(): VersioningId {
         return VersioningTarget.TargetDeclaration
@@ -80,6 +81,7 @@ export class AddTargetDeclaration extends GameMutation<TargetDeclarationParams> 
 
 export class RemoveTargetDeclaration extends GameMutation<TargetDeclarationParams> {
     readonly syncMode = MutationSyncMode.Ordered
+    isDecisionMutation = false
 
     protected get _versioningId(): VersioningId {
         return VersioningTarget.TargetDeclaration
@@ -111,6 +113,7 @@ export class RemoveTargetDeclaration extends GameMutation<TargetDeclarationParam
 
 export class ChangeTargetDeclaration extends GameMutation<TargetDeclarationsParams> {
     readonly syncMode = MutationSyncMode.Ordered
+    isDecisionMutation = false
 
     protected get _versioningId(): VersioningId {
         return VersioningTarget.TargetDeclaration
@@ -146,6 +149,7 @@ interface ChangeScaleParams extends GameMutationParams {
 export class ChangeScale extends GameMutation<ChangeScaleParams> {
     readonly syncMode = MutationSyncMode.Merge
     isIgnoredForCancel = true
+    isDecisionMutation = false
 
     protected get _versioningId(): VersioningId {
         return VersioningTarget.Scale
@@ -169,6 +173,7 @@ interface ChangeSeparatorsParams extends GameMutationParams {
 export class ChangeSeparators extends GameMutation<ChangeSeparatorsParams> {
     readonly syncMode = MutationSyncMode.Merge
     isIgnoredForCancel = true
+    isDecisionMutation = false
 
     protected get _versioningId(): VersioningId {
         return VersioningTarget.Separator
@@ -195,6 +200,7 @@ interface TimerParams extends GameMutationParams {
 export class StartTimer extends GameMutation<TimerParams> {
     readonly syncMode = MutationSyncMode.Ordered
     isIgnoredForCancel = true
+    isDecisionMutation = false
 
     protected get _versioningId(): VersioningId {
         return VersioningTarget.Timer
@@ -225,6 +231,7 @@ export class StartTimer extends GameMutation<TimerParams> {
 export class PauseTimer extends GameMutation<TimerParams> {
     readonly syncMode = MutationSyncMode.Ordered
     isIgnoredForCancel = true
+    isDecisionMutation = false
 
     protected get _versioningId(): VersioningId {
         return VersioningTarget.Timer
@@ -258,6 +265,7 @@ export class PauseTimer extends GameMutation<TimerParams> {
 
 export class PingCard extends CardMutation {
     isIgnoredForCancel = true
+    isDecisionMutation = false
     readonly syncMode = MutationSyncMode.Merge
 
     getValidity() {

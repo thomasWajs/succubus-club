@@ -238,6 +238,7 @@ type MoveCardParams = CardMovement
 export class MoveCard extends GameMutation<MoveCardParams> {
     _isUserCancellable = false
     isIgnoredForCancel = true
+    isDecisionMutation = false
     readonly syncMode = MutationSyncMode.Ordered
     declare public previousState: Omit<CardMovement, 'card'>
 

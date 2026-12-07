@@ -12,7 +12,7 @@ import { msg } from '@/shared/i18n/message.ts'
 import type { Window } from '@/client/engine/api.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
-import { isTableMove, matchGesture } from '@/client/engine/gestures.ts'
+import { matchGesture } from '@/client/engine/gestures.ts'
 import { engineNarrowStaging } from '@/client/engine/interaction.ts'
 import { engineWindowMessage } from '@/client/engine/labels.ts'
 import {
@@ -63,7 +63,7 @@ function fromHand(gameMutation: AnyGameMutation): LibraryCard | undefined {
 // A move of the user in an engine game which is a decision, not a free move on the table : the
 // projection of the engine's own answers is applied as is
 export function isEngineGesture(gameMutation: AnyGameMutation): boolean {
-    return useGameStateStore().isEngine && !engineIsProjecting() && !isTableMove(gameMutation)
+    return useGameStateStore().isEngine && !engineIsProjecting() && gameMutation.isDecisionMutation
 }
 
 // Answer the decision with the user's move, telling why when it can't
