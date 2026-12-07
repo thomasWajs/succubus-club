@@ -5,6 +5,7 @@ import { I18NMessageError, msg } from '@/shared/i18n/message.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 import type { EngineAnswer, EngineOut } from '@/client/engine/types.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
+import { useCoreStore } from '@/client/store/core.ts'
 import * as logging from '@/client/logging.ts'
 import { engineDeclinesBlock, engineSearchedRegions } from '@/client/engine/interaction.ts'
 import { learnCardNames } from '@/client/engine/cardNames.ts'
@@ -97,8 +98,13 @@ function tell(out: EngineOut) {
     }
 }
 
+// A step replayed ( see EngineOut ) only rebuilds the table, its log and the cards played : nothing
+// pinged, no look shown again
 function narrate(current: EngineSession, out: EngineOut) {
-    tell(out)
+    const replayed = out.type != 'decision' && !!out.replayed
+    if (!replayed) {
+        tell(out)
+    }
     if (out.type != 'decided') {
         return
     }
@@ -117,16 +123,18 @@ function narrate(current: EngineSession, out: EngineOut) {
         useEngineStore().played = []
     }
     const cards = engineOptionCards(out.choice)
-    if (cards.length > 0 && out.choice.kind != 'pass') {
+    if (!replayed && cards.length > 0 && out.choice.kind != 'pass') {
         useGameBusStore().pingCard(cards[0].oid)
     }
 }
 
-export async function runEngine(host: EngineHost, projection: Projection) {
-    const engine = useEngineStore()
-    engine.looked = null
-    const current = engineStartSession(host, projection)
-    // The table the game was joined at, which every step after it is logged from
+// How long the replay runs before the page gets a frame ( the loading screen's animation )
+const REPLAY_SLICE = 25
+
+// The game started, the table set to where it was joined, which every step after it is logged from
+export function engineBegin(host: EngineHost, projection: Projection) {
+    useEngineStore().looked = null
+    engineStartSession(host, projection)
     const joined = host.joinedView
     engineWhileProjecting(() => {
         if (joined) {
@@ -134,6 +142,44 @@ export async function runEngine(host: EngineHost, projection: Projection) {
         }
         learnCardNames()
     })
+}
+
+/**
+ * The steps a page refresh replays ( host.replayed ), once all are told, then the table shown
+ * ( gameStateIsReady ). The game screen shows its loading screen meanwhile : nothing of the table
+ * is drawn, so nothing animates, and the replay gives the page a frame now and then
+ */
+async function replay(current: EngineSession) {
+    try {
+        const replayed = await current.host.replayed()
+        let slice = performance.now()
+        for (const out of replayed) {
+            if (performance.now() - slice > REPLAY_SLICE) {
+                await sleep(0)
+                if (engineSession() !== current) {
+                    return
+                }
+                slice = performance.now()
+            }
+            project(current, out)
+            narrate(current, out)
+        }
+    } finally {
+        // Not for a game left meanwhile : the next one sets its own table
+        if (engineSession() === current) {
+            useCoreStore().gameStateIsReady = true
+        }
+    }
+}
+
+// The game played, from the table engineBegin set and the steps replayed, once the game screen shows
+export async function runEngine() {
+    const engine = useEngineStore()
+    const current = engineSession()
+    if (!current) {
+        return
+    }
+    const { host, projection } = current
     engine.rejoining = false
     host.onConnection = lost => {
         if (engineSession() === current) {
@@ -146,6 +192,7 @@ export async function runEngine(host: EngineHost, projection: Projection) {
     let met: EngineOut | null = null
 
     try {
+        await replay(current)
         while (engineSession() === current) {
             const out = met ?? (await host.advance())
             met = null

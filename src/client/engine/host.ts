@@ -162,6 +162,16 @@ export class EngineHost {
     private unreachable = false
     // Joined again from a refreshed page ( resume ), not yet seated
     private resuming = false
+    // A refreshed page told the game again from its first message, to rebuild the table and its log.
+    // Two `join`s are sent : a plain one, whose answer ( the table as it stands, the pending decision )
+    // is only read for where the game is, the last message's number ( replayTo ) ; then one after 0,
+    // which the server answers with every message from the first up to that one. A server that no
+    // longer holds the first ( too many messages, a restart ) answers it from the table as it stands
+    // again : nothing is replayed then
+    private replayAsked = false
+    private replayTo = 0
+    // The replay under way : its decisions were answered already, up to the last one ( replayTo )
+    private replaying = false
 
     private constructor(
         private game: string,
@@ -225,9 +235,10 @@ export class EngineHost {
         saveSeat({ game: this.game, token: this.token, names })
     }
 
-    // The tab's game joined again ( the page refreshed ) : the table as it stands, the pending decision
-    // next ; forgotten unless the server was out of reach ( a later refresh tries again )
-    static async resume(seat: Seat): Promise<{ host: EngineHost; joined: Joined }> {
+    // The tab's game joined again ( the page refreshed ) : the pending decision next, after the game
+    // told again from its start when `replay` asks it ( see replayAsked ), else from the table as it
+    // stands ; forgotten unless the server was out of reach ( a later refresh tries again )
+    static async resume(seat: Seat, replay = false): Promise<{ host: EngineHost; joined: Joined }> {
         let ws: WebSocket
         try {
             ws = await EngineHost.open(seat.game)
@@ -240,6 +251,7 @@ export class EngineHost {
         }
         const host = new EngineHost(seat.game, seat.token, ws)
         host.resuming = true
+        host.replayAsked = replay
         host.join(ws)
         try {
             return { host, joined: await host.seated() }
@@ -309,6 +321,10 @@ export class EngineHost {
         ws.onclose = () => void this.rejoin()
         const after = this.seq > 0 ? { after: this.seq } : {}
         ws.send(JSON.stringify({ type: 'join', token: this.token, ...after }))
+        // See replayAsked : a connection dropped before the replay starts fails the resume
+        if (this.replayAsked) {
+            ws.send(JSON.stringify({ type: 'join', token: this.token, after: 0 }))
+        }
     }
 
     // A dropped connection : the game joined again, the server sending again what followed the last
@@ -370,6 +386,9 @@ export class EngineHost {
     }
 
     private push(out: EngineOut) {
+        if (this.replaying && out.type != 'decision') {
+            out.replayed = true
+        }
         this.queue.push(out)
         this.wake()
     }
@@ -407,7 +426,28 @@ export class EngineHost {
         }
     }
 
+    // Where a message stands in a replay ( see replayAsked ) : false for the plain `join`'s answer,
+    // only read for its last number. The replay starts at a message numbered back from there ( the
+    // first ) ; its last one ( the pending decision ) is the game's own again
+    private replayFrom(m: Out): boolean {
+        if (this.replayAsked && m.seq > 0 && m.type != 'error') {
+            if (this.replayTo == 0 || (m.seq > this.replayTo && m.type != 'joined')) {
+                this.replayTo = m.seq
+                return false
+            }
+            this.replayAsked = false
+            this.replaying = m.seq <= this.replayTo
+        }
+        if (this.replaying && m.seq >= this.replayTo) {
+            this.replaying = false
+        }
+        return true
+    }
+
     private receive(m: Out) {
+        if (!this.replayFrom(m)) {
+            return
+        }
         if (m.seq > 0) {
             this.seq = m.seq
             this.sent = null
@@ -436,6 +476,12 @@ export class EngineHost {
                 if (this.undone) {
                     this.acting = !!m.view.action
                     this.undone = false
+                }
+                // Answered before the page refresh ( the pending one ends the replay, not part of it ) :
+                // the table as it found it, its answer the decision taken next
+                if (this.replaying) {
+                    this.push({ type: 'ran', ...this.take(), view: m.view })
+                    break
                 }
                 // Sent again when the game is joined again : keep the pending decision
                 if (m.decision == this.lastDecision && (!this.answered || this.resent)) {
@@ -571,6 +617,27 @@ export class EngineHost {
             }
             await new Promise<void>(resolve => this.waiting.push(resolve))
         }
+    }
+
+    // The steps a resume replays ( see replayAsked ), once all of them are told : taken out of the
+    // queue, the pending decision left in it. None when no replay was asked or the server had none
+    async replayed(): Promise<EngineOut[]> {
+        while (this.replayAsked || this.replaying) {
+            if (this.failure) {
+                throw this.failure
+            }
+            await new Promise<void>(resolve => this.waiting.push(resolve))
+        }
+        const replayed: EngineOut[] = []
+        for (
+            let head = this.queue[0];
+            head?.type != 'decision' && head?.replayed;
+            head = this.queue[0]
+        ) {
+            replayed.push(head)
+            this.queue.shift()
+        }
+        return replayed
     }
 
     // The next message : a decision for the human, a decision taken by a bot, or the end of the game

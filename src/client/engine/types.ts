@@ -103,6 +103,7 @@ export type EngineDecidedOut = {
     duringAction: boolean
     // The table right after this decision and what it did : the events told with it
     view: TableView
+    replayed?: boolean
 }
 
 // The engine's run before a decision ( the end of what the previous one started, the phases ),
@@ -112,6 +113,7 @@ export type EngineRanOut = {
     events: Event[]
     actionEnded: boolean
     view: TableView
+    replayed?: boolean
 }
 
 // The end of the game
@@ -122,12 +124,15 @@ export type EngineOverOut = {
     events: Event[]
     actionEnded: boolean
     view: TableView
+    replayed?: boolean
 }
 
 /**
  * One step of the game for the driver : a decision of the user's, a decision taken ( by anyone, the
  * table after it ), the engine's run before a decision, or the end ; with the events told with it,
- * and whether an action ended among them.
+ * and whether an action ended among them. A step `replayed` was played before a page refresh, and
+ * is told again to rebuild the table and its log : a decision of the user's is never replayed, it
+ * comes as the run before it, its answer as the decision taken next.
  */
 export type EngineOut =
     | ({ type: 'decision'; events: Event[]; actionEnded: boolean } & Decision)

@@ -21,7 +21,7 @@ import {
 } from '@/client/engine/host.ts'
 import { cardDisplayName } from '@/client/engine/labels.ts'
 import { Projection } from '@/client/engine/projection.ts'
-import { runEngine } from '@/client/engine/driver.ts'
+import { engineBegin, runEngine } from '@/client/engine/driver.ts'
 
 const ENGINE_NB_BOTS = 3
 // A local zvtes-server without weights only offers scripted profiles ( its `GET /version` lists them )
@@ -142,7 +142,8 @@ export async function resumeEngineGame(): Promise<() => void> {
         throw new EngineGone()
     }
     await waitUntil(() => useCoreStore().resourcesAreReady, 500)
-    const { host, joined } = await EngineHost.resume(seat)
+    // Told again from its start : the table and its log rebuilt as the game went
+    const { host, joined } = await EngineHost.resume(seat, true)
     if (joined.seat == null) {
         host.close()
         throw new EngineGone()
@@ -156,6 +157,9 @@ export async function resumeEngineGame(): Promise<() => void> {
     return setupTable(host, names, joined.seat)
 }
 
+// The table set to where the game was joined ( engineBegin ). What plays it is run once the game
+// screen shows : the steps a page refresh replays behind its loading screen, then the table shown
+// ( see runEngine )
 function setupTable(host: EngineHost, names: string[], selfSeat: number): () => void {
     const core = useCoreStore()
     const gameState = useGameStateStore()
@@ -181,10 +185,9 @@ function setupTable(host: EngineHost, names: string[], selfSeat: number): () => 
         return gameState.createPlayer(name, ORDERED_PLAYER_COLORS[bot], `${BOT_PERM_ID}${bot}`).oid
     })
     const projection = new Projection(gameState, playersOid)
-
-    core.gameStateIsReady = true
+    engineBegin(host, projection)
 
     return () => {
-        runEngine(host, projection)
+        runEngine()
     }
 }
