@@ -18,7 +18,7 @@ import type {
     SpecError,
     TableView,
 } from '@/client/engine/api.ts'
-import type { EngineOut } from '@/client/engine/types.ts'
+import type { EngineDecidedOut, EngineOut } from '@/client/engine/types.ts'
 import { isCryptId } from '@/shared/model/Card.ts'
 import { I18NMessageError, msg } from '@/shared/i18n/message.ts'
 
@@ -131,13 +131,13 @@ const RATE_LIMITED_RETRY = 1000
 // change ) : the game fails after the last, a minute on ( the server keeps the seat longer )
 const REJOIN_DELAYS = [500, 1000, 2000, 4000, 8000, 15000, 30000]
 
+type Told = { events: Event[]; actionEnded: boolean }
+
 export class EngineHost {
     private queue: EngineOut[] = []
     private waiting: VoidFunction[] = []
-    // Events told since the last message given to the driver
-    private told: Event[] = []
-    // An action ended among the events told since the last message given to the driver
-    private actionEnded = false
+    // Events told since the last message given to the driver, and whether an action ended among them
+    private told: Told = { events: [], actionEnded: false }
     // An action under way, from its `action_starts` to its `action_ends` ( a view may be past them ) ;
     // from the view where no events tell it : the game joined, a position an undo went back to
     private acting = false
@@ -169,8 +169,8 @@ export class EngineHost {
         private ws: WebSocket,
     ) {}
 
-    // A game created on the server, the user's seat joined, and each seat's deck the server dealt
-    // ( by its catalog name, null for a deck sent )
+    // A game created on the server, the user's seat joined ( the table as it was dealt ), and each
+    // seat's deck the server dealt ( by its catalog name, null for a deck sent )
     static async create(spec: GameSpec): Promise<{ host: EngineHost; dealt: (string | null)[] }> {
         const res = await fetch(`${ENGINE_SERVER}/games`, {
             method: 'POST',
@@ -211,7 +211,13 @@ export class EngineHost {
         const host = new EngineHost(created.game, token, ws)
         host.join(ws)
         saveSeat({ game: created.game, token })
-        return { host, dealt: created.dealt }
+        try {
+            await host.seated()
+            return { host, dealt: created.dealt }
+        } catch (failure) {
+            forgetSeat(created.game)
+            throw failure
+        }
     }
 
     // The seats' names as the table shows them, kept for a refresh ( see Seat )
@@ -235,18 +241,33 @@ export class EngineHost {
         const host = new EngineHost(seat.game, seat.token, ws)
         host.resuming = true
         host.join(ws)
-        while (!host.joined) {
-            if (host.failure) {
-                host.over = true
-                host.ws.close()
-                if (!host.unreachable && !(host.failure instanceof EngineTaken)) {
-                    forgetSeat(seat.game)
-                }
-                throw host.failure
+        try {
+            return { host, joined: await host.seated() }
+        } catch (failure) {
+            if (!host.unreachable && !(failure instanceof EngineTaken)) {
+                forgetSeat(seat.game)
             }
-            await new Promise<void>(resolve => host.waiting.push(resolve))
+            throw failure
         }
-        return { host, joined: host.joined }
+    }
+
+    // The table the game was joined at, once it is
+    get joinedView(): TableView | undefined {
+        return this.joined?.view
+    }
+
+    // The seat taken : the table as it stands. The game's steps follow it, queued for the driver.
+    // The connection is closed when the seat could not be taken
+    private async seated(): Promise<Joined> {
+        while (!this.joined) {
+            if (this.failure) {
+                this.over = true
+                this.ws.close()
+                throw this.failure
+            }
+            await new Promise<void>(resolve => this.waiting.push(resolve))
+        }
+        return this.joined
     }
 
     // The game of a seat kept, given up without playing it : joined to leave it. A game that is gone,
@@ -395,14 +416,15 @@ export class EngineHost {
             case 'joined':
                 this.view = m.view
                 this.acting = !!m.view.action
-                this.joined = m
+                // The first one is kept : the table the steps to come follow from
+                this.joined ??= m
                 this.wake()
                 break
             case 'events': {
                 if (m.view) {
                     this.view = m.view
                 }
-                this.events(m.events)
+                this.events(m.events, m.view)
                 if (m.view && this.undone) {
                     this.acting = !!m.view.action
                     this.undone = false
@@ -476,21 +498,26 @@ export class EngineHost {
         }
     }
 
-    private take(): { events: Event[]; actionEnded: boolean } {
-        const taken = { events: this.told, actionEnded: this.actionEnded }
-        this.told = []
-        this.actionEnded = false
+    private take(): Told {
+        const taken = this.told
+        this.told = { events: [], actionEnded: false }
         return taken
     }
 
-    // One step's events : those before its decision are told with it, those after with the next
-    private events(events: Event[]) {
+    // One message's events : a step is its decision and what it did up to the next decision, the
+    // message's view the table after all of it. The run before a decision comes in a message of
+    // its own, with the table as that decision finds it ; without a view ( before the user's own
+    // decision ) it is told with that decision
+    private events(events: Event[], view: TableView | null | undefined) {
+        // Where the events go : the step being told, else what the next message will carry
+        let into: Told = this.told
+        let stepped = false
         for (const e of events) {
             if (e.kind == 'undone') {
                 this.queue = []
-                this.told = []
-                this.actionEnded = false
+                this.told = into = { events: [], actionEnded: false }
                 this.undone = true
+                stepped = false
                 continue
             }
             if (e.kind == 'decided' || e.kind == 'auto_passed') {
@@ -506,16 +533,20 @@ export class EngineHost {
                     (choice.effects ?? []).some(
                         effect => effect.kind == 'action' && !!effect.action,
                     )
-                this.push({
+                const step: EngineDecidedOut = {
                     type: 'decided',
                     decision: e.decision,
                     seat: e.seat,
                     window: e.window,
                     choice,
-                    ...this.take(),
+                    events: [],
+                    actionEnded: false,
                     duringAction: this.acting || declares,
                     view: this.view as TableView,
-                })
+                }
+                this.push(step)
+                into = step
+                stepped = true
                 continue
             }
             if (e.kind == 'action_starts') {
@@ -523,15 +554,18 @@ export class EngineHost {
             }
             if (e.kind == 'action_ends') {
                 this.acting = false
-                this.actionEnded = true
+                into.actionEnded = true
             }
-            this.told.push(e)
+            into.events.push(e)
+        }
+        if (!stepped && view) {
+            this.push({ type: 'ran', ...this.take(), view })
         }
     }
 
     // The batch a command is answered with : the decision or the end it ends on
     private async settled(): Promise<void> {
-        while (!this.queue.some(o => o.type != 'decided')) {
+        while (!this.queue.some(o => o.type == 'decision' || o.type == 'over')) {
             if (this.failure) {
                 throw this.failure
             }

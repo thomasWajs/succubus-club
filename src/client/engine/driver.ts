@@ -59,7 +59,7 @@ function project(current: EngineSession, out: EngineOut) {
         if (out.type != 'decided' && out.actionEnded) {
             useEngineStore().played = []
         }
-        if (out.type != 'over') {
+        if (out.type == 'decision' || out.type == 'decided') {
             current.projection.setImpulse(out.seat)
         }
     })
@@ -104,9 +104,6 @@ function narrate(current: EngineSession, out: EngineOut) {
     }
     const player = current.projection.player(out.seat)
     const text = out.choice.text ?? ''
-    if (out.actionEnded) {
-        useEngineStore().played = []
-    }
     if (out.choice.kind == 'play' && out.duringAction) {
         useEngineStore().played.push({
             decision: out.decision,
@@ -114,6 +111,10 @@ function narrate(current: EngineSession, out: EngineOut) {
             text,
             option: out.choice,
         })
+    }
+    // The events are this step's own : an action it ended leaves with the card it played
+    if (out.actionEnded) {
+        useEngineStore().played = []
     }
     const cards = engineOptionCards(out.choice)
     if (cards.length > 0 && out.choice.kind != 'pass') {
@@ -125,6 +126,14 @@ export async function runEngine(host: EngineHost, projection: Projection) {
     const engine = useEngineStore()
     engine.looked = null
     const current = engineStartSession(host, projection)
+    // The table the game was joined at, which every step after it is logged from
+    const joined = host.joinedView
+    engineWhileProjecting(() => {
+        if (joined) {
+            projection.begin(joined)
+        }
+        learnCardNames()
+    })
     engine.rejoining = false
     host.onConnection = lost => {
         if (engineSession() === current) {
@@ -146,6 +155,11 @@ export async function runEngine(host: EngineHost, projection: Projection) {
             project(current, out)
             if (out.type != 'decided') {
                 tell(out)
+            }
+
+            // The run before a decision : the table moves, the decision follows
+            if (out.type == 'ran') {
+                continue
             }
 
             if (out.type == 'over') {

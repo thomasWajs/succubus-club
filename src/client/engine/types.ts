@@ -90,7 +90,7 @@ export type EngineMinionMenuEntry =
     | 'cardInPlay'
     | 'other'
 
-type EngineDecidedOut = {
+export type EngineDecidedOut = {
     type: 'decided'
     decision: number
     seat: number
@@ -101,8 +101,16 @@ type EngineDecidedOut = {
     actionEnded: boolean
     // Taken while an action is under way ( its declaration included )
     duringAction: boolean
-    // The table right after this decision : the events told with it, before it, may end an
-    // action this view is past ( the next one declared )
+    // The table right after this decision and what it did : the events told with it
+    view: TableView
+}
+
+// The engine's run before a decision ( the end of what the previous one started, the phases ),
+// with the table as that decision finds it
+export type EngineRanOut = {
+    type: 'ran'
+    events: Event[]
+    actionEnded: boolean
     view: TableView
 }
 
@@ -118,12 +126,13 @@ export type EngineOverOut = {
 
 /**
  * One step of the game for the driver : a decision of the user's, a decision taken ( by anyone, the
- * table after it ), or the end ; with the events told since the previous step, and whether an action
- * ended among them.
+ * table after it ), the engine's run before a decision, or the end ; with the events told with it,
+ * and whether an action ended among them.
  */
 export type EngineOut =
     | ({ type: 'decision'; events: Event[]; actionEnded: boolean } & Decision)
     | EngineDecidedOut
+    | EngineRanOut
     | EngineOverOut
 
 // A card played during the action under way, as the central box tells it

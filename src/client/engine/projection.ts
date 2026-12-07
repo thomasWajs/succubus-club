@@ -183,6 +183,8 @@ export class Projection {
     private victoryPointsWarned = false
     // The mutations SC's rules would have refused, told once each ( by name and reason )
     private refusalsReported = new Set<string>()
+    // Bringing the table to the one the game was joined at : applied, not logged ( see begin )
+    private beginning = false
 
     // playersOid : by engine seat. The players are always read through the
     // game state, to stay reactive.
@@ -375,9 +377,9 @@ export class Projection {
     }
 
     /**
-     * The table after a step : the events told before its decision, and the choice it was, when
-     * it's known. A turn begun among those events comes first : what the new turn did ( unlocks,
-     * draws ) is logged in it
+     * The table after a step : the events told with it ( a decision's effects, or the run before a
+     * decision ), and the choice it was, when it's a decision. A turn begun among those events comes
+     * first : what the new turn did ( unlocks, draws ) is logged in it
      */
     apply(view: TableView, before: Event[] = [], choice?: OptionView) {
         const turn = before.findLast(event => event.kind == 'turn')
@@ -401,8 +403,7 @@ export class Projection {
         this.learn(placements)
         this.move(placements)
         this.order()
-        // A transfer comes last : the view also has what came before it in its message ( the
-        // turn, the phase ), which the table gets first, the transfer's blood and pool taken out
+        // A transfer comes last, as SC's influence : the view tells its blood and its pool apart
         const transfer = choice ? this.transfer(choice, placements) : undefined
         if (transfer) {
             transfer.placement.blood -= transfer.amount
@@ -429,6 +430,20 @@ export class Projection {
         }
         this.setAction(view)
         this.setReferendum(view)
+    }
+
+    /**
+     * The table the game was joined at, before any step : the deal of a new game, the table as it
+     * stands for a game taken back. What led to it is not told, so it is brought there without a log
+     * line ( pools, turn, phase, Edge ) ; every step after it is logged from it
+     */
+    begin(view: TableView) {
+        this.beginning = true
+        try {
+            this.apply(view)
+        } finally {
+            this.beginning = false
+        }
     }
 
     // The Methuselah who has the impulse : the one the engine asks now
@@ -673,9 +688,6 @@ export class Projection {
      * there. The events tell from which pile, the backs the view no longer has which one vanished
      */
     private leftHiddenPile(events: Event[], placements: Map<number, Placement>) {
-        const gone = [...this.cards.keys()].filter(
-            copy => !placements.has(copy) && backPlace(copy) !== null,
-        )
         for (const event of events) {
             const zone = event.kind == 'card_moves' ? PILE_ZONES[event.from.zone] : undefined
             if (event.kind != 'card_moves' || zone === undefined) {
@@ -685,14 +697,10 @@ export class Projection {
             if (copy == null || this.cards.has(copy) || !placements.has(copy)) {
                 continue
             }
-            const index = gone.findIndex(back => {
-                const place = backPlace(back)
-                return place?.seat == event.from.seat && place.zone == zone
-            })
-            if (index < 0) {
+            const back = this.pileBack(event.from.seat, zone, placements)
+            if (back === undefined) {
                 continue
             }
-            const [back] = gone.splice(index, 1)
             // A crypt card does not become a library card, nor the other way round
             const card = this.card(back)
             if (card?.isCrypt != (event.card.crypt ?? false)) {
@@ -700,6 +708,28 @@ export class Projection {
             }
             this.renumber(back, copy)
         }
+    }
+
+    // The back of a seat's hidden pile that the card leaving it was : one the view no longer has.
+    // A pile that kept its size ( a card discarded, another drawn ) lost none of its backs : they
+    // are all alike, so it is the one with the highest place, and the card entering the pile gets
+    // a new Card at that place
+    private pileBack(seat: number, zone: number, placements: Map<number, Placement>) {
+        let last: number | undefined
+        for (const copy of this.cards.keys()) {
+            const place = backPlace(copy)
+            if (place?.seat != seat || place.zone != zone) {
+                continue
+            }
+            if (!placements.has(copy)) {
+                return copy
+            }
+            // Backs are numbered down from -1 : the lowest copy has the highest place
+            if (last === undefined || copy < last) {
+                last = copy
+            }
+        }
+        return last
     }
 
     private renumber(from: number, to: number) {
@@ -831,7 +861,11 @@ export class Projection {
                 logging.captureMessage(`Engine game : SC would refuse ${refusal}`)
             }
         }
-        applyMutation(mutation)
+        if (this.beginning) {
+            mutation.apply()
+        } else {
+            applyMutation(mutation)
+        }
     }
 
     private move(placements: Map<number, Placement>) {
@@ -1164,10 +1198,17 @@ export class Projection {
                     }),
                 )
             }
-            if (player.victoryPoints != seat.vp_halves / 2 && !this.victoryPointsWarned) {
+            const points = seat.vp_halves / 2
+            if (player.victoryPoints == points) {
+                continue
+            }
+            if (this.beginning) {
+                // What the game gave before ( a referendum ) is not SC's rules' to guess
+                player.victoryPoints = points
+            } else if (!this.victoryPointsWarned) {
                 this.victoryPointsWarned = true
                 logging.captureMessage(
-                    `Engine game : ${player.victoryPoints} VP for seat ${seat.seat}, the engine says ${seat.vp_halves / 2}`,
+                    `Engine game : ${player.victoryPoints} VP for seat ${seat.seat}, the engine says ${points}`,
                 )
             }
         }
@@ -1193,13 +1234,11 @@ export class Projection {
     }
 
     private setTurn(view: TableView) {
-        const active = this.player(view.active)
         this.changeTurn(view.turn, view.active)
-
         const phase = PHASES[view.phase]
         if (phase && this.gameState.turnPhase != phase) {
             this.project(
-                gameMutations.goToTurnPhase.createMutation(active, {
+                gameMutations.goToTurnPhase.createMutation(this.player(view.active), {
                     index: TurnSequence.indexOf(phase),
                 }),
             )
