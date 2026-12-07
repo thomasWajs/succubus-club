@@ -603,14 +603,25 @@ const engineChoosing = computed(() => {
 })
 
 const engineClaimed = computed(() => gameState.isEngine && engineClaims(card))
-watchEffect(() => {
-    const img = image.value
-    if (!img?.input || !gameState.isEngine) {
-        return
-    }
-    img.scene.input.setDraggable(img, !engineClaimed.value)
-    const pad = engineCandidate.value ? ENGINE_CANDIDATE_HIT_PADDING / Math.abs(img.scaleX) : 0
-    const hitArea = img.input.hitArea as Phaser.Geom.Rectangle
-    hitArea.setTo(-pad, -pad, img.frame.width + 2 * pad, img.frame.height + 2 * pad)
-})
+// Runs after the image took its texture and scale, which Phaser does not report: the card turned
+// face up or down ( the frame changes, and Phaser resets the hit area's size, not its origin )
+// or resized ( the padding is in screen pixels )
+watchEffect(
+    () => {
+        const img = image.value
+        if (!img?.input || !gameState.isEngine) {
+            return
+        }
+        img.scene.input.setDraggable(img, !engineClaimed.value)
+        const { textureName, frameName } = displayedTexture.value
+        const pad =
+            engineCandidate.value ?
+                ENGINE_CANDIDATE_HIT_PADDING / Math.abs(cardScale.value ?? img.scaleX)
+            :   0
+        const hitArea = img.input.hitArea as Phaser.Geom.Rectangle
+        const frame = img.scene.textures.getFrame(textureName, frameName ?? undefined) ?? img.frame
+        hitArea.setTo(-pad, -pad, frame.width + 2 * pad, frame.height + 2 * pad)
+    },
+    { flush: 'post' },
+)
 </script>
