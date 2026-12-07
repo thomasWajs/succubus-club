@@ -1,9 +1,6 @@
 import { useCoreStore } from '@/client/store/core.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
-import { useBusStore } from '@/client/store/bus.ts'
-import { resetState, startGame } from '@/client/state/setup.ts'
-import { translate, tWithError } from '@/client/i18n/index.ts'
-import * as logging from '@/client/logging.ts'
+import { resetState } from '@/client/state/setup.ts'
 import { waitUntil } from '@/shared/utils.ts'
 import { GameType } from '@/shared/types/state.ts'
 import { generateGameId } from '@/shared/state/ids.ts'
@@ -20,7 +17,6 @@ import {
     EngineGone,
     EngineHost,
     EngineRefused,
-    EngineTaken,
     savedEngineSeat,
 } from '@/client/engine/host.ts'
 import { cardDisplayName } from '@/client/engine/labels.ts'
@@ -123,14 +119,33 @@ export async function setupEngineGame(): Promise<() => void> {
     return setupTable(created.host, names, selfSeat)
 }
 
-async function rejoinEngineGame(): Promise<(() => void) | null> {
+// Whether this tab holds a game the server still runs ( a page refreshed since )
+export function engineGameInProgress(): boolean {
+    return savedEngineSeat() != null
+}
+
+// The game in progress given up : ended on the server
+export async function abandonEngineGame() {
+    const seat = savedEngineSeat()
+    if (seat) {
+        await EngineHost.abandon(seat)
+    }
+}
+
+/**
+ * Takes back the game a page refresh interrupted, once the resources are loaded. Throws when the
+ * game is gone or played in another tab.
+ */
+export async function resumeEngineGame(): Promise<() => void> {
     const seat = savedEngineSeat()
     if (!seat) {
-        return null
+        throw new EngineGone()
     }
+    await waitUntil(() => useCoreStore().resourcesAreReady, 500)
     const { host, joined } = await EngineHost.resume(seat)
     if (joined.seat == null) {
-        return null
+        host.close()
+        throw new EngineGone()
     }
     // The names are lost with the tab's storage only : the server knows the user's seat as anonymous
     const names =
@@ -139,47 +154,6 @@ async function rejoinEngineGame(): Promise<(() => void) | null> {
             i == joined.seat ? useCoreStore().userProfile.playerName : s.name,
         )
     return setupTable(host, names, joined.seat)
-}
-
-let resuming = false
-
-// A game being taken back : starting another one waits
-export function engineIsResuming(): boolean {
-    return resuming
-}
-
-/**
- * Takes back the game a page reload interrupted, if there is one, once the resources are
- * loaded.
- */
-export async function resumeEngineGame() {
-    if (!savedEngineSeat()) {
-        return
-    }
-    const core = useCoreStore()
-    await waitUntil(() => core.resourcesAreReady, 500)
-    if (core.gameIsStarted) {
-        return
-    }
-
-    resuming = true
-    try {
-        const runEngine = await rejoinEngineGame()
-        if (!runEngine) {
-            return
-        }
-        startGame()
-        runEngine()
-    } catch (error) {
-        if (error instanceof EngineGone || error instanceof EngineTaken) {
-            useBusStore().alertWarning(translate(error.descriptor))
-            return
-        }
-        useBusStore().alertError(tWithError('mainMenu.engineResumeError', error))
-        logging.captureException(error)
-    } finally {
-        resuming = false
-    }
 }
 
 function setupTable(host: EngineHost, names: string[], selfSeat: number): () => void {

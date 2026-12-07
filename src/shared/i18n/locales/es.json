@@ -343,6 +343,7 @@
         "darkPackLogo": "logotipo de Dark Pack",
         "deckRequired": "Debes elegir un mazo antes de iniciar una partida",
         "startEngine": "Jugar contra bots (motor de reglas)",
+        "engineInProgress": "En curso",
         "engineResumeError": "Ocurrió un error al volver a unirse a la partida del motor",
         "startError": "Ocurrió un error al iniciar la partida",
         "startPuppeteerError": "Ocurrió un error al iniciar la partida de Titiritero"
@@ -388,6 +389,12 @@
         "recording": "Cada partida se {recorded}, para entrenar y probar el motor: los mazos y cada decisión, sin tu nombre.",
         "recorded": "graba de forma anónima y se conserva 2 años",
         "understood": "Entendido"
+    },
+    "engineResume": {
+        "title": "Hay una partida en curso",
+        "body": "Tu última partida contra el motor de reglas sigue en marcha. ¿Continuarla, o abandonarla y empezar una nueva?",
+        "continue": "Continuarla",
+        "startNew": "Nueva partida"
     },
     "about": {
         "nav": {

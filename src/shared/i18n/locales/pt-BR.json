@@ -343,6 +343,7 @@
         "darkPackLogo": "logotipo do Dark Pack",
         "deckRequired": "Você precisa selecionar um baralho antes de iniciar uma partida",
         "startEngine": "Jogar contra bots (motor de regras)",
+        "engineInProgress": "Em andamento",
         "engineResumeError": "Ocorreu um erro ao voltar para a partida do motor",
         "startError": "Ocorreu um erro ao iniciar a partida",
         "startPuppeteerError": "Ocorreu um erro ao iniciar a partida de Titereiro"
@@ -388,6 +389,12 @@
         "recording": "Toda partida é {recorded}, para treinar e testar o motor: os baralhos e cada decisão, sem o seu nome.",
         "recorded": "gravada de forma anônima e mantida por 2 anos",
         "understood": "Entendi"
+    },
+    "engineResume": {
+        "title": "Há uma partida em andamento",
+        "body": "Sua última partida contra o motor de regras ainda está em andamento. Continuar ou abandonar e começar uma nova?",
+        "continue": "Continuar",
+        "startNew": "Nova partida"
     },
     "about": {
         "nav": {

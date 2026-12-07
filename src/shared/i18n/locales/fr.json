@@ -343,6 +343,7 @@
         "darkPackLogo": "logo du Dark Pack",
         "deckRequired": "Vous devez choisir un deck avant de lancer une partie",
         "startEngine": "Jouer contre des bots (moteur de règles)",
+        "engineInProgress": "En cours",
         "engineResumeError": "Une erreur s'est produite en rejoignant à nouveau la partie du moteur",
         "startError": "Une erreur s'est produite au démarrage de la partie",
         "startPuppeteerError": "Une erreur s'est produite au démarrage de la partie Marionnettiste"
@@ -388,6 +389,12 @@
         "recording": "Chaque partie est {recorded}, pour entraîner et tester le moteur : les decks et chaque décision, sans votre nom.",
         "recorded": "enregistrée, de façon anonyme, et conservée 2 ans",
         "understood": "Compris"
+    },
+    "engineResume": {
+        "title": "Une partie est en cours",
+        "body": "Votre dernière partie contre le moteur de règles est toujours en cours. La reprendre, ou l'abandonner et en commencer une nouvelle ?",
+        "continue": "La reprendre",
+        "startNew": "Nouvelle partie"
     },
     "about": {
         "nav": {

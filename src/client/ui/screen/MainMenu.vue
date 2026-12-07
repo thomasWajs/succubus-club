@@ -96,6 +96,12 @@
                 @click="startEngineGame()"
             >
                 {{ t('mainMenu.startEngine') }}
+                <span
+                    v-if="engineInProgress"
+                    class="in-progress-tag"
+                >
+                    {{ t('mainMenu.engineInProgress') }}
+                </span>
             </button>
 
             <button
@@ -132,6 +138,7 @@
     <WelcomeModal />
     <TrainBotDisclaimer ref="trainBotDisclaimerRef" />
     <EngineNotice ref="engineNoticeRef" />
+    <EngineResume ref="engineResumeRef" />
     <PuppeteerModal ref="puppeteerModalRef" />
 </template>
 
@@ -143,7 +150,14 @@ import {
     setupTrainGame,
     startGame,
 } from '@/client/state/setup.ts'
-import { engineIsResuming, setupEngineGame } from '@/client/engine/setup.ts'
+import {
+    abandonEngineGame,
+    engineGameInProgress,
+    resumeEngineGame,
+    setupEngineGame,
+} from '@/client/engine/setup.ts'
+import { EngineGone, EngineTaken } from '@/client/engine/host.ts'
+import EngineResume from '@/client/ui/components/EngineResume.vue'
 import { useRouter } from 'vue-router'
 import TopBar from '@/client/ui/components/TopBar.vue'
 import { waitUntil } from '@/shared/utils.ts'
@@ -168,13 +182,14 @@ import {
 import { hasWebGL } from '@/client/initClient.ts'
 
 import { InvalidDeck } from '@/shared/types/errors.ts'
-import { t, tWithError } from '@/client/i18n/index.ts'
+import { t, translate, tWithError } from '@/client/i18n/index.ts'
 
 const core = useCoreStore()
 const bus = useBusStore()
 const router = useRouter()
 const trainBotDisclaimerRef = ref<InstanceType<typeof TrainBotDisclaimer> | null>(null)
 const engineNoticeRef = ref<InstanceType<typeof EngineNotice> | null>(null)
+const engineResumeRef = ref<InstanceType<typeof EngineResume> | null>(null)
 const puppeteerModalRef = ref<InstanceType<typeof PuppeteerModal> | null>(null)
 
 const ENABLE_DEV_FREE_TABLE = import.meta.env.VITE_ENABLE_DEV_FREE_TABLE
@@ -299,32 +314,71 @@ async function startPuppeteerGame() {
  *  Engine Game
  */
 
+// A start under way ( the dialogs, the server ) : another click on the button waits for it
+let engineStarting = false
+// A game a page refresh left running, told under the button
+const engineInProgress = ref(engineGameInProgress())
+
 async function startEngineGame() {
     if (core.gameIsStarted) {
         throw new Error(`Game is already started`)
     }
-    if (engineIsResuming()) {
+    if (engineStarting) {
         return
     }
 
-    if (!core.selfDeck) {
-        bus.alertWarning(t('mainMenu.deckRequired'))
-        return
-    }
-
-    if (engineNoticeRef.value) {
-        await engineNoticeRef.value.showNotice()
-    }
-
+    engineStarting = true
     try {
-        const runEngine = await setupEngineGame()
+        // A game a page refresh left running : taken back, or given up for a new one
+        if (engineGameInProgress()) {
+            const choice = await engineResumeRef.value?.ask()
+            if (!choice) {
+                return
+            }
+            if (choice == 'resume') {
+                await resumeEngine()
+                return
+            }
+        }
+
+        if (!core.selfDeck) {
+            bus.alertWarning(t('mainMenu.deckRequired'))
+            return
+        }
+
+        await abandonEngineGame()
+        if (engineNoticeRef.value) {
+            await engineNoticeRef.value.showNotice()
+        }
+
+        try {
+            const runEngine = await setupEngineGame()
+            startGame()
+            runEngine()
+        } catch (error) {
+            bus.alertError(tWithError('mainMenu.startError', error))
+            if (!(error instanceof InvalidDeck)) {
+                logging.captureException(error)
+            }
+        }
+    } finally {
+        engineStarting = false
+        engineInProgress.value = engineGameInProgress()
+    }
+}
+
+async function resumeEngine() {
+    try {
+        const runEngine = await resumeEngineGame()
         startGame()
         runEngine()
     } catch (error) {
-        bus.alertError(tWithError('mainMenu.startError', error))
-        if (!(error instanceof InvalidDeck)) {
-            logging.captureException(error)
+        if (error instanceof EngineGone || error instanceof EngineTaken) {
+            bus.alertWarning(translate(error.descriptor))
+            return
         }
+        bus.alertError(tWithError('mainMenu.engineResumeError', error))
+        logging.captureException(error)
     }
 }
 
@@ -423,6 +477,17 @@ if (import.meta.env.VITE_FAST_TRACK_TRAIN_GAME) {
         height: 450px;
         width: 450px;
     }
+}
+
+// A corner of the button : it takes no room, the label stays centered
+.in-progress-tag {
+    position: absolute;
+    top: 4px;
+    right: 8px;
+    color: $neon-purple;
+    font-size: 0.6rem;
+    font-weight: 400;
+    letter-spacing: 1px;
 }
 
 .main-menu-button {

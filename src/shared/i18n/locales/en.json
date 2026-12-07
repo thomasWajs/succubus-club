@@ -343,6 +343,7 @@
         "darkPackLogo": "dark pack logo",
         "deckRequired": "You must select a deck before starting a game",
         "startEngine": "Play against Bots (rules engine)",
+        "engineInProgress": "In progress",
         "engineResumeError": "An error occurred while joining the engine game again",
         "startError": "An error occurred while starting the game",
         "startPuppeteerError": "An error occurred while starting the Puppeteer game"
@@ -388,6 +389,12 @@
         "recording": "Every game is {recorded}, to train and test the engine : the decks and every decision, without your name.",
         "recorded": "recorded, anonymously, and kept for 2 years",
         "understood": "Understood"
+    },
+    "engineResume": {
+        "title": "A game is in progress",
+        "body": "Your last game against the rules engine is still running. Continue it, or give it up and start a new one?",
+        "continue": "Continue it",
+        "startNew": "Start a new game"
     },
     "about": {
         "nav": {

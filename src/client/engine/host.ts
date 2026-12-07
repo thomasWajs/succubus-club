@@ -249,6 +249,17 @@ export class EngineHost {
         return { host, joined: host.joined }
     }
 
+    // The game of a seat kept, given up without playing it : joined to leave it. A game that is gone,
+    // played in another tab or out of reach is only forgotten here ( the server's timeout ends it )
+    static async abandon(seat: Seat): Promise<void> {
+        try {
+            const { host } = await EngineHost.resume(seat)
+            host.close()
+        } catch {
+            forgetSeat(seat.game)
+        }
+    }
+
     // The game left ( another started, the table reset ) : ended on the server, or it would count as
     // live until its idle timeout and hold a deploy ; its connection closed, never joined again.
     // A socket down leaves it to the timeout
