@@ -41,7 +41,7 @@ import { AnyCardRegion } from '@/shared/types/model.ts'
 import { Colors } from '@/client/colors.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import Phaser from 'phaser'
-import { onCardLabel } from '@/client/engine/gestures.ts'
+import { onCardLabel, optionAnswer } from '@/client/engine/optionKinds.ts'
 import { getCardRectangle } from '@/client/game/utils.ts'
 
 function overlappingCards(card: Card): Card[] {
@@ -56,31 +56,26 @@ function overlappingCards(card: Card): Card[] {
 // The decisions that pick a card of the table : the card glows as a candidate, a click picks it
 // ( draw_stored : a card drawn from a card in play instead of the library, Shilmulo Tarot : the
 // card glows, a click lists its cards )
-const PICKS = [
-    'choose_minion',
-    'choose_card',
-    'slot',
-    'take_equipment',
-    'round_strike',
-    'draw_stored',
-]
-
 export function isPick(option: OptionView): boolean {
+    const answer = optionAnswer(option)
     return (
-        (PICKS.includes(option.kind) && (option.kind != 'round_strike' || !!option.card)) ||
+        // A strike by name is a combat button
+        (answer == 'pick' && (option.kind != 'round_strike' || !!option.card)) ||
         // A card discarded from hand for an effect ( an exchange, a cost ) : not the discard
         // phase's, answered by the burn button of the card
-        (option.kind == 'discard' && useEngineStore().pending?.window != 'discard_phase')
+        (answer == 'discard' && useEngineStore().pending?.window != 'discard_phase')
     )
 }
 
 // The cards chosen by name in a zone ( a library or ash heap search, a vampire in the ash heap,
 // a card employed from hand ) : the zone glows, its cards of that name are candidates
-const SEARCHES = ['find_card', 'take_from', 'ash_vampire', 'employ_from_hand']
+function isSearch(option: OptionView): boolean {
+    return optionAnswer(option) == 'search'
+}
 
 function searchCards(option: OptionView): Card[] {
     const id = option.card?.id
-    if (!SEARCHES.includes(option.kind) || id == null) {
+    if (!isSearch(option) || id == null) {
         return []
     }
     const region = engineZoneRegion(option.zone)
@@ -494,23 +489,8 @@ export function engineXOptions(options: OptionView[]): OptionView[] {
 }
 
 // The steps of a combat ( and what follows a block ) : buttons, together under the combat
-const COMBAT = [
-    'hand_strike',
-    'strike_combat_ends',
-    'committed_strike',
-    'use_maneuver',
-    'use_press',
-    'use_prevent',
-    'take_damage_after_resolution',
-    'gain_strength',
-    'burn_blood_to_avoid',
-    'continue_action',
-    'cancel_combat',
-    'diablerise',
-]
-
 function isCombatOption(option: OptionView): boolean {
-    return COMBAT.includes(option.kind) || (option.kind == 'round_strike' && !option.card)
+    return optionAnswer(option) == 'combat' || (option.kind == 'round_strike' && !option.card)
 }
 
 export function engineCombatOptions(options: OptionView[]): OptionView[] {
@@ -558,39 +538,36 @@ function answeredOnTable(option: OptionView): boolean {
     const pending = useEngineStore().pending
     const gameState = useGameStateStore()
     const options = pending?.options ?? []
-    switch (option.kind) {
-        case 'take_action':
+    switch (optionAnswer(option)) {
+        case 'actor':
             return !!engineCard(option.actor)
-        case 'cast_votes':
-        case 'declare_block':
+        case 'minion':
             return !!engineCard(option.minion)
         case 'pass':
             return !!gameState.action || !!gameState.referendum
-        case 'allocate_to':
-        case 'allocate_to_card':
+        case 'allocation':
             return !!pending?.allocation
-        case 'set_x':
+        case 'xStepper':
             return engineXOptions(options).length > 0
         // The Edge glows : a click gains its pool or casts its vote ( see engineEdgeOptions ) ; the
         // votes panel holds the Edge's, the political action card's and the votes it grants too
-        case 'edge_pool':
-        case 'cast_edge':
-        case 'cast_card_vote':
-        case 'cast_granted_votes':
+        case 'edge':
+        case 'methuselahVote':
+            return true
+        // The influence phase's transfers : SC's own moves on the table
+        case 'tableMove':
             return true
         // The hand card's own button glows ( burn, To Bottom : see CardInHandGO )
-        case 'burn_for_vote':
-        case 'bottom':
+        case 'handCard':
             return !!cardOf(option)
-        case 'draw_crypt':
-        case 'pay_block_toll':
+        case 'actionButton':
             return engineActionButtons.value.includes(option)
     }
     if (isUse(option) || isPick(option) || isOwnAbility(option)) {
         return !!cardOf(option)
     }
     // A search : in its zone ( it glows ), else a button of the central box
-    if (SEARCHES.includes(option.kind)) {
+    if (isSearch(option)) {
         return searchCards(option).length > 0
     }
     // A vampire's own ability : in its menu, when it can act
@@ -604,9 +581,6 @@ function answeredOnTable(option: OptionView): boolean {
     return isCombatOption(option)
 }
 
-// The options answered by a button beside the pass in the action's panel ( see engineActionButtons )
-const ACTION_BUTTONS = ['draw_crypt', 'pay_block_toll']
-
 /**
  * During an action, the options answered beside the pass in the action's panel : the acting
  * player's crypt draw for blood ( Enthrall [OBF]/[PRE] : "this vampire can burn 1 blood to draw 1
@@ -618,7 +592,7 @@ export const engineActionButtons = computed((): OptionView[] => {
     if (!pending || !useGameStateStore().action) {
         return []
     }
-    return pending.options.filter(o => ACTION_BUTTONS.includes(o.kind))
+    return pending.options.filter(o => optionAnswer(o) == 'actionButton')
 })
 
 // The Edge, usable now : its pool in the unlock phase, its vote in a polling — it glows, a click
@@ -631,15 +605,11 @@ export const engineEdgeOptions = computed((): OptionView[] =>
 
 // The votes of a polling that are no vampire's : the Edge's, the political action card's, those
 // it grants a Methuselah ( Trumped-Up Charges ) : buttons beside "All my votes"
-const METHUSELAH_VOTES = ['cast_edge', 'cast_card_vote', 'cast_granted_votes']
 export const engineMethuselahVoteOptions = computed((): OptionView[] =>
-    (useEngineStore().pending?.options ?? []).filter(option =>
-        METHUSELAH_VOTES.includes(option.kind),
+    (useEngineStore().pending?.options ?? []).filter(
+        option => optionAnswer(option) == 'methuselahVote',
     ),
 )
-
-// The influence phase's transfers : SC's own moves on the table ( dragging blood )
-const TABLE_MOVES = ['transfer', 'withdraw', 'influence_out']
 
 /**
  * The options nothing else answers ( see answeredOnTable ), for the central box with the
@@ -661,7 +631,7 @@ export const engineLeftoverOptions = computed((): OptionView[] => {
     return pending.options.filter(option =>
         option.kind == 'pass' ?
             isEffectPass(option)
-        :   !TABLE_MOVES.includes(option.kind) &&
+        :   optionAnswer(option) != 'tableMove' &&
             !(option.kind == 'discard' && pending.window == 'discard_phase') &&
             !(option.kind == 'draw_crypt' && pending.window == 'influence_transfers') &&
             (!answeredOnTable(option) || ((effectPass || terms) && onCardLabel(option) !== null)),

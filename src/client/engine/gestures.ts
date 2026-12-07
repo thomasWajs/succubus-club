@@ -9,13 +9,12 @@
  * The move itself is never applied : the engine's answer moves the table.
  */
 
-import { t } from '@/client/i18n/index.ts'
 import { AnyGameMutation } from '@/shared/state/gameMutations.ts'
 import { Card } from '@/shared/model/Card.ts'
 import { Player } from '@/shared/model/Player.ts'
 import { AnyCardRegion } from '@/shared/types/model.ts'
 import { MinionAction, MinionActionType, NO_BLOCK } from '@/shared/types/state.ts'
-import type { ActionKind, OptionView } from '@/client/engine/api.ts'
+import type { ActionKind, OptionKind, OptionView } from '@/client/engine/api.ts'
 import type { Projection } from '@/client/engine/projection.ts'
 import { getCardRectangle } from '@/client/game/utils.ts'
 
@@ -151,7 +150,7 @@ export function matchGesture(
     const all = options.map(option => named(projection, option))
     const params = gameMutation.params as Record<string, unknown>
     const card = gameMutation.card ?? undefined
-    const kind = (...kinds: string[]) => all.filter(n => kinds.includes(n.option.kind))
+    const kind = (...kinds: OptionKind[]) => all.filter(n => kinds.includes(n.option.kind))
     const moved = (named: Named) => !!card && isMoved(projection, named.card, card)
     let found: Named[] = []
 
@@ -231,8 +230,8 @@ export function matchGesture(
                         n.option.blood == null &&
                         (is(n.minion, card) || is(n.actor, card) || is(n.card, card)),
                 )
-                const acts = found.filter(n =>
-                    ['take_action', 'declare_block'].includes(n.option.kind),
+                const acts = found.filter(
+                    n => n.option.kind == 'take_action' || n.option.kind == 'declare_block',
                 )
                 found = acts.length > 0 ? acts : found
             }
@@ -293,33 +292,4 @@ export function matchGesture(
     }
 
     return found.map(n => n.option)
-}
-
-// The options answered by a button on the card they are about ( SC's floating actions ) : what a
-// card or minion in play can be made to do ( picks glow instead : engine/interaction.ts ). The
-// label is short : the button sits under the card.
-const ON_CARD: Record<string, (option: OptionView) => string> = {
-    resolve_rider: () => t('engine.onCard.resolve'),
-    resolve_printed: () => t('engine.onCard.resolve'),
-    burn_blood_from: () => t('engine.onCard.burnBlood'),
-    burn_blood_for_intercept: () => t('engine.onCard.plusIntercept'),
-    unlock_for_blood: () => t('engine.onCard.burnBloodToUnlock'),
-    burn_corruption_to_fail: () => t('engine.onCard.blockFails'),
-    burn_corruption_to_unlock: () => t('engine.onCard.unlock'),
-    draw_stored: option => option.text ?? t('engine.onCard.draw'),
-    burn_weapon_strike: () => t('engine.onCard.burnToStrike'),
-    // A contest, under the card or minion contested
-    pay_contest: () => t('engine.onCard.payToContest'),
-    yield_contest: () => t('engine.onCard.yield'),
-    // A card in play burned to pay ( Spectral Servitor, a Blood Doll )
-    burn_in_play: () => t('engine.onCard.burn'),
-    unlock_infernal: () => t('engine.onCard.unlockInfernal'),
-}
-
-/**
- * The label of the button on the card an option is about, or null when the
- * option is not answered there.
- */
-export function onCardLabel(option: OptionView): string | null {
-    return ON_CARD[option.kind]?.(option) ?? null
 }

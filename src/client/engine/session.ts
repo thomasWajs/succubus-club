@@ -21,7 +21,7 @@ import { Card } from '@/shared/model/Card.ts'
 import { Player } from '@/shared/model/Player.ts'
 import { AnyCardRegion, CardOid } from '@/shared/types/model.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
-import { onCardLabel } from '@/client/engine/gestures.ts'
+import { onCardLabel } from '@/client/engine/optionKinds.ts'
 import { forgetCardNames } from '@/client/engine/cardNames.ts'
 
 export type EngineSession = {

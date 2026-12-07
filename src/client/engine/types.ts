@@ -3,6 +3,7 @@ import type {
     Decision,
     EndReason,
     Event,
+    OptionKind,
     OptionView,
     TableView,
     VoteTotals,
@@ -158,7 +159,7 @@ export type EngineAnswer =
     | { favor: boolean }
 
 // A move of the user repeated on the next decisions ( blood moved by several at once )
-export type EngineRepeat = { kind: string; card: string | undefined; left: number }
+export type EngineRepeat = { kind: OptionKind; card: string | undefined; left: number }
 
 // A move of the user waiting for the window it can be made in ( after the auto pass )
 export type EngineDeferred = { gameMutation: AnyGameMutation; window: Window }

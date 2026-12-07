@@ -56,6 +56,7 @@ import {
     engineStrikeName,
 } from '@/client/engine/labels.ts'
 import type { EngineChip, EngineCombat, EngineRoles } from '@/client/engine/types.ts'
+import { optionNaming } from '@/client/engine/optionKinds.ts'
 import { t } from '@/client/i18n/index.ts'
 import { nextTick } from 'vue'
 import Phaser from 'phaser'
@@ -253,19 +254,14 @@ export class Projection {
             actor: this.card(option.actor),
             target: this.target(option.target),
         }
-        switch (option.kind) {
-            case 'take_action':
+        switch (optionNaming(option)) {
+            case 'minionActs':
                 return { ...roles, minion: roles.actor, actor: undefined }
-            case 'choose_minion':
+            case 'minionTarget':
                 return { ...roles, minion: undefined, target: roles.minion }
-            case 'choose_card':
+            case 'cardTarget':
                 return { ...roles, target: roles.card }
-            case 'transfer':
-            case 'withdraw':
-            case 'influence_out':
-            case 'merge':
-            case 'allocate_to_card':
-            case 'slot':
+            case 'uncontrolled':
                 return (
                     option.target?.kind == 'card' ?
                         { ...roles, card: this.card(option.target.copy), target: undefined }
