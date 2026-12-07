@@ -16,6 +16,7 @@ import type {
     EngineRepeat,
     EngineRoles,
 } from '@/client/engine/types.ts'
+import { ref } from 'vue'
 import { Card } from '@/shared/model/Card.ts'
 import { Player } from '@/shared/model/Player.ts'
 import { AnyCardRegion } from '@/shared/types/model.ts'
@@ -37,7 +38,12 @@ export type EngineSession = {
 let session: EngineSession | null = null
 let projecting = false
 
+// Counts the changes of the session and of its projection, which Vue can't see. What the interface
+// computes from them reads it through engineSession(), so it is computed again after each change
+const revision = ref(0)
+
 export function engineSession(): EngineSession | null {
+    void revision.value
     return session
 }
 
@@ -53,6 +59,7 @@ export function engineStartSession(host: EngineHost, projection: Projection): En
         searchOpened: null,
     }
     session = started
+    revision.value++
     forgetCardNames()
     return started
 }
@@ -60,6 +67,7 @@ export function engineStartSession(host: EngineHost, projection: Projection): En
 export function engineStopSession() {
     session?.host.close()
     session = null
+    revision.value++
     forgetCardNames()
     useEngineStore().$reset()
 }
@@ -71,6 +79,7 @@ export function engineWhileProjecting(run: () => void) {
         run()
     } finally {
         projecting = false
+        revision.value++
     }
 }
 
@@ -120,32 +129,34 @@ export function engineVoteAll(favor: boolean) {
 /** The table the engine's ids name **/
 
 export function engineCard(copy: number | null | undefined): Card | undefined {
-    return session?.projection.card(copy)
+    return engineSession()?.projection.card(copy)
 }
 
 export function engineTarget(target: Target | null | undefined): Card | Player | undefined {
-    return session?.projection.target(target)
+    return engineSession()?.projection.target(target)
 }
 
 export function engineRoles(option: OptionView): EngineRoles {
-    return session ? session.projection.roles(option) : {}
+    return engineSession()?.projection.roles(option) ?? {}
 }
 
 export function engineOptionCards(option: OptionView): Card[] {
-    if (!session) {
+    const liveSession = engineSession()
+    if (!liveSession) {
         return []
     }
-    const { card, minion, actor, target } = session.projection.roles(option)
+    const { card, minion, actor, target } = liveSession.projection.roles(option)
     return [card, minion, actor, target instanceof Card ? target : undefined].filter(
         (card): card is Card => card !== undefined,
     )
 }
 
 export function engineZoneRegion(zone: ZoneRef | null | undefined): AnyCardRegion | undefined {
-    if (!session || !zone) {
+    const liveSession = engineSession()
+    if (!liveSession || !zone) {
         return undefined
     }
-    const player = session.projection.player(zone.seat)
+    const player = liveSession.projection.player(zone.seat)
     return (
         zone.zone == 'library' ? player.library
         : zone.zone == 'ash_heap' ? player.ashHeap
@@ -156,12 +167,12 @@ export function engineZoneRegion(zone: ZoneRef | null | undefined): AnyCardRegio
 }
 
 export function engineAlikeCards(card: Card): Card[] {
-    return session ? session.projection.alike(card) : [card]
+    return engineSession()?.projection.alike(card) ?? [card]
 }
 
 export function engineCardOptions(): EngineCardOption[] {
     const pending = useEngineStore().pending
-    if (!session || !pending) {
+    if (!engineSession() || !pending) {
         return []
     }
     return pending.options.flatMap(option => {
