@@ -18,7 +18,8 @@ import { GameState } from '@/shared/state/gameState.ts'
 import { Player } from '@/shared/model/Player.ts'
 import { Card, CryptCard, LibraryCard, Minion } from '@/shared/model/Card.ts'
 import { AnyCardRegion, CardOid, PlayerOid } from '@/shared/types/model.ts'
-import { gameMutations } from '@/shared/state/gameMutations.ts'
+import { AnyGameMutation, gameMutations } from '@/shared/state/gameMutations.ts'
+import { applyMutation } from '@/client/state/gameMutations.ts'
 import { generateCardOid } from '@/shared/state/ids.ts'
 import { TurnPhase, TurnSequence } from '@/shared/const/model.ts'
 import {
@@ -160,6 +161,8 @@ export class Projection {
     private madeMinions = new Set<number>()
     // SC's VP differed from the engine's once : told once, not at each view
     private victoryPointsWarned = false
+    // The mutations SC's rules would have refused, told once each ( by name and reason )
+    private refusalsReported = new Set<string>()
 
     // playersOid : by engine seat. The players are always read through the
     // game state, to stay reactive.
@@ -398,12 +401,7 @@ export class Projection {
         this.setTurn(view)
         if (transfer) {
             const { card, amount, author, placement } = transfer
-            const params = { card, amount }
-            // Not to alert the user about a move of the engine's : if SC refuses it, the blood
-            // and the pool catch up as usual
-            if (gameMutations.influence.createMutation(author, params).canApply().isValid) {
-                gameMutations.influence.act(author, params)
-            }
+            this.project(gameMutations.influence.createMutation(author, { card, amount }))
             placement.blood += amount
             this.setProperties(placements)
             this.setSeats(view)
@@ -764,6 +762,21 @@ export class Projection {
      * What a player would do by hand : through mutations
      */
 
+    // The engine is the authority : its changes are applied as they come, whatever SC's rules
+    // say about a user's gesture. A change SC would have refused is reported, once, to tell
+    // a gap in SC's rules from a gap in the engine.
+    private project(mutation: AnyGameMutation) {
+        const validity = mutation.canApply()
+        if (!validity.isValid) {
+            const refusal = `${mutation.name} : ${validity.reason}`
+            if (!this.refusalsReported.has(refusal)) {
+                this.refusalsReported.add(refusal)
+                logging.captureMessage(`Engine game : SC would refuse ${refusal}`)
+            }
+        }
+        applyMutation(mutation)
+    }
+
     private move(placements: Map<number, Placement>) {
         // Hosts first, so the cards on them land relative to where they are
         const ordered = [...placements].sort(
@@ -794,18 +807,22 @@ export class Projection {
                 if (!to.is.play || before === undefined || before == spot) {
                     continue
                 }
-                gameMutations.moveCard.act(placement.player, {
-                    card,
-                    ...this.position(card, placement),
-                })
+                this.project(
+                    gameMutations.moveCard.createMutation(placement.player, {
+                        card,
+                        ...this.position(card, placement),
+                    }),
+                )
             } else {
                 const movement = to.is.play ? this.position(card, placement) : { position: 0 }
-                gameMutations.moveCardToRegion.act(placement.player, {
-                    card,
-                    fromCardRegion: card.region,
-                    toCardRegion: to,
-                    ...movement,
-                })
+                this.project(
+                    gameMutations.moveCardToRegion.createMutation(placement.player, {
+                        card,
+                        fromCardRegion: card.region,
+                        toCardRegion: to,
+                        ...movement,
+                    }),
+                )
             }
         }
         for (const copy of [...this.spots.keys()]) {
@@ -953,30 +970,56 @@ export class Projection {
             }
             const author = placement.player
             if (card.blood != placement.blood) {
-                gameMutations.changeBlood.act(author, {
-                    card,
-                    amount: placement.blood - card.blood,
-                })
+                this.project(
+                    gameMutations.changeBlood.createMutation(author, {
+                        card,
+                        amount: placement.blood - card.blood,
+                    }),
+                )
             }
             if (card.greenCounter != placement.greenCounter) {
-                gameMutations.changeCounter.act(author, {
-                    card,
-                    color: 'green',
-                    amount: placement.greenCounter - card.greenCounter,
-                })
+                this.project(
+                    gameMutations.changeCounter.createMutation(author, {
+                        card,
+                        color: 'green',
+                        amount: placement.greenCounter - card.greenCounter,
+                    }),
+                )
             }
             const markers = placement.markers ?? []
             for (const marker of card.markers.filter(marker => !markers.includes(marker))) {
-                gameMutations.changeMarker.act(author, { card, marker, operation: 'Remove' })
+                this.project(
+                    gameMutations.changeMarker.createMutation(author, {
+                        card,
+                        marker,
+                        operation: 'Remove',
+                    }),
+                )
             }
             for (const marker of markers.filter(marker => !card.hasMarker(marker))) {
-                gameMutations.changeMarker.act(author, { card, marker, operation: 'Add' })
+                this.project(
+                    gameMutations.changeMarker.createMutation(author, {
+                        card,
+                        marker,
+                        operation: 'Add',
+                    }),
+                )
             }
             if (card.isLocked != placement.isLocked) {
-                gameMutations.setLock.act(author, { card, newValue: placement.isLocked })
+                this.project(
+                    gameMutations.setLock.createMutation(author, {
+                        card,
+                        newValue: placement.isLocked,
+                    }),
+                )
             }
             if (card.isFlipped != placement.isFlipped) {
-                gameMutations.setFlip.act(author, { card, newValue: placement.isFlipped })
+                this.project(
+                    gameMutations.setFlip.createMutation(author, {
+                        card,
+                        newValue: placement.isFlipped,
+                    }),
+                )
             }
         }
     }
@@ -996,9 +1039,9 @@ export class Projection {
             const author = placement.player
             if (minion && minion.kind != 'vampire') {
                 if (minion.kind == 'created' && !card.isVampire()) {
-                    gameMutations.becomeVampire.act(author, { card })
+                    this.project(gameMutations.becomeVampire.createMutation(author, { card }))
                 } else if (!card.isMinion()) {
-                    gameMutations.becomeMinion.act(author, { card })
+                    this.project(gameMutations.becomeMinion.createMutation(author, { card }))
                 }
                 // Printed on the card that made it : known with the card, like its identity
                 if (minion.capacity != null && card.isMinion()) {
@@ -1008,7 +1051,9 @@ export class Projection {
             } else if (this.madeMinions.delete(copy)) {
                 // An ally is a minion anywhere for SC ( see LibraryCard.initMinionAttrs )
                 if (card.isVampire() || !card.isType.ally) {
-                    gameMutations.becomeVampireInverse.act(author, { card })
+                    this.project(
+                        gameMutations.becomeVampireInverse.createMutation(author, { card }),
+                    )
                     card.initMinionAttrs()
                 }
             }
@@ -1033,15 +1078,18 @@ export class Projection {
             .filter(change => change.amount != 0)
             .sort((a, b) => a.amount - b.amount)
         for (const { player, amount } of changes) {
-            gameMutations.changePool.act(player, { player, amount })
+            this.project(gameMutations.changePool.createMutation(player, { player, amount }))
         }
 
         const edge = view.seats.find(seat => seat.edge)
         const edgeController = edge ? this.player(edge.seat) : undefined
         if (this.gameState.theEdgeControllerOid != edgeController?.oid) {
-            gameMutations.changeTheEdgeControl.act(edgeController ?? this.player(view.active), {
-                theEdgeController: edgeController,
-            })
+            this.project(
+                gameMutations.changeTheEdgeControl.createMutation(
+                    edgeController ?? this.player(view.active),
+                    { theEdgeController: edgeController },
+                ),
+            )
         }
 
         if (transfer) {
@@ -1052,7 +1100,12 @@ export class Projection {
         for (const seat of view.seats) {
             const player = this.player(seat.seat)
             if (player.isOusted != seat.ousted) {
-                gameMutations.withdraw.act(player, { player, withdraws: seat.ousted })
+                this.project(
+                    gameMutations.withdraw.createMutation(player, {
+                        player,
+                        withdraws: seat.ousted,
+                    }),
+                )
             }
             if (player.victoryPoints != seat.vp_halves / 2 && !this.victoryPointsWarned) {
                 this.victoryPointsWarned = true
@@ -1067,14 +1120,14 @@ export class Projection {
     reachTimeLimit() {
         if (!this.gameState.isTimeLimitReached) {
             const author = this.gameState.activePlayer ?? this.gameState.orderedPlayers[0]
-            gameMutations.timeLimit.act(author, { reached: true })
+            this.project(gameMutations.timeLimit.createMutation(author, { reached: true }))
         }
     }
 
     private changeTurn(turn: number, activeSeat: number) {
         const active = this.player(activeSeat)
         if (this.gameState.turnNumber != turn) {
-            gameMutations.goToTurn.act(active, { index: turn })
+            this.project(gameMutations.goToTurn.createMutation(active, { index: turn }))
         }
         const activeIndex = this.gameState.competingPlayers.indexOf(active)
         if (activeIndex >= 0 && this.gameState.activePlayerIndex != activeIndex) {
@@ -1088,7 +1141,11 @@ export class Projection {
 
         const phase = PHASES[view.phase]
         if (phase && this.gameState.turnPhase != phase) {
-            gameMutations.goToTurnPhase.act(active, { index: TurnSequence.indexOf(phase) })
+            this.project(
+                gameMutations.goToTurnPhase.createMutation(active, {
+                    index: TurnSequence.indexOf(phase),
+                }),
+            )
         }
     }
 

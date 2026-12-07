@@ -32,28 +32,36 @@ import { NotInAGameRoom } from '@/client/types.ts'
 import { engineGesture, isEngineGesture } from '@/client/engine/dispatch.ts'
 
 /**
+ * Apply the mutation locally, without checking it : the caller already made sure, or has
+ * the authority to impose it ( the engine in an engine game ).
+ */
+export function applyMutation(gameMutation: AnyGameMutation) {
+    gameMutation.apply()
+
+    try {
+        useHistoryStore().addGameMutation(gameMutation)
+
+        // Special handlings
+        if (gameMutation instanceof ResolveAction || gameMutation instanceof ResolveBlock) {
+            useCoreStore().conductor?.onActionResolve()
+        }
+
+        if (gameMutation instanceof PingCard) {
+            // This one is kinda special : we update the game bus instead of the game state
+            useGameBusStore().pingCard(gameMutation.params.card.oid)
+        }
+    } catch (error) {
+        getLogger().captureException(error)
+    }
+}
+
+/**
  * Apply the mutation locally, if it's valid.
  */
 export function applyMutationIfValid(gameMutation: AnyGameMutation) {
     const validity = gameMutation.canApply()
     if (validity.isValid) {
-        gameMutation.apply()
-
-        try {
-            useHistoryStore().addGameMutation(gameMutation)
-
-            // Special handlings
-            if (gameMutation instanceof ResolveAction || gameMutation instanceof ResolveBlock) {
-                useCoreStore().conductor?.onActionResolve()
-            }
-
-            if (gameMutation instanceof PingCard) {
-                // This one is kinda special : we update the game bus instead of the game state
-                useGameBusStore().pingCard(gameMutation.params.card.oid)
-            }
-        } catch (error) {
-            getLogger().captureException(error)
-        }
+        applyMutation(gameMutation)
     }
 }
 

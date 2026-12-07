@@ -16,7 +16,7 @@ import { Player } from '@/shared/model/Player.ts'
 import { AnyCardRegion } from '@/shared/types/model.ts'
 import { MinionAction, MinionActionType, NO_BLOCK } from '@/shared/types/state.ts'
 import type { ActionKind, OptionView } from '@/client/engine/api.ts'
-import { Projection } from '@/client/engine/projection.ts'
+import type { Projection } from '@/client/engine/projection.ts'
 import { getCardRectangle } from '@/client/game/utils.ts'
 
 // What an option names, as cards on the table
