@@ -298,10 +298,15 @@ export function matchGesture(
                 :   kind('burn_pool', 'pay_contest', 'pay_block_toll', 'pay_to_cancel')
             break
 
+        // Out of the game : the withdrawal the engine offers ( its time limit is its own )
+        case 'withdraw':
+            found = params.withdraws ? kind('withdraw_from_game') : []
+            break
+
+        // Any other move is none the engine understands ( a marker, a flip, a counter... ) :
+        // it answers nothing, whatever the card it is about is offered
         default:
-            if (card) {
-                found = all.filter(n => names(n, card))
-            }
+            break
     }
 
     return found.map(n => n.option)

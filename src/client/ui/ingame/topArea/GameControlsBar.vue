@@ -99,7 +99,7 @@
                 </button>
                 <button
                     class="game-button"
-                    :disabled="gameState.isTimeLimitReached"
+                    :disabled="gameState.isTimeLimitReached || gameState.isEngine"
                     @click="reachTimeLimit"
                 >
                     {{ t('gameControls.timeLimit') }}
