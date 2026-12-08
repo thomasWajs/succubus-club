@@ -394,17 +394,19 @@ export class EngineHost {
     }
 
     private async next(): Promise<EngineOut> {
-        while (!this.queue.length) {
+        for (;;) {
+            const out = this.queue.shift()
+            if (out) {
+                if (out.type == 'decision') {
+                    this.answered = false
+                }
+                return out
+            }
             if (this.failure) {
                 throw this.failure
             }
             await new Promise<void>(resolve => this.waiting.push(resolve))
         }
-        const out = this.queue.shift() as EngineOut
-        if (out.type == 'decision') {
-            this.answered = false
-        }
-        return out
     }
 
     // Whether the server answers that the game is not there any more ( false while it is out of reach )
@@ -554,6 +556,12 @@ export class EngineHost {
     // its own, with the table as that decision finds it ; without a view ( before the user's own
     // decision ) it is told with that decision
     private events(events: Event[], view: TableView | null | undefined) {
+        // The table as the message leaves it : joined before any step is told
+        const table = this.view
+        if (!table) {
+            this.fail(new Error('Steps told before the table was joined'))
+            return
+        }
         // Where the events go : the step being told, else what the next message will carry
         let into: Told = this.told
         let stepped = false
@@ -587,7 +595,7 @@ export class EngineHost {
                     events: [],
                     actionEnded: false,
                     duringAction: this.acting || declares,
-                    view: this.view as TableView,
+                    view: table,
                 }
                 this.push(step)
                 into = step
@@ -665,8 +673,13 @@ export class EngineHost {
         this.send({ type: 'allocate', decision, amounts })
         await this.settled()
         const mine: EngineOut[] = []
-        while (this.queue[0]?.type == 'decided' && this.queue[0].seat == seat) {
-            mine.push(this.queue.shift() as EngineOut)
+        for (
+            let head = this.queue[0];
+            head?.type == 'decided' && head.seat == seat;
+            head = this.queue[0]
+        ) {
+            mine.push(head)
+            this.queue.shift()
         }
         return mine
     }

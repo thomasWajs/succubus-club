@@ -49,7 +49,7 @@ function named(projection: Projection, option: OptionView): Named {
     }
 }
 
-function is(a: Card | undefined, b: Card | undefined) {
+export function sameCard(a: Card | undefined, b: Card | undefined) {
     return !!a && !!b && a.oid == b.oid
 }
 
@@ -61,7 +61,12 @@ function isMoved(projection: Projection, a: Card | undefined, moved: Card) {
 
 // Any role of the option is this card
 function names(n: Named, card: Card) {
-    return is(n.card, card) || is(n.minion, card) || is(n.actor, card) || is(n.target, card)
+    return (
+        sameCard(n.card, card) ||
+        sameCard(n.minion, card) ||
+        sameCard(n.actor, card) ||
+        sameCard(n.target, card)
+    )
 }
 
 // The card under a point of a play region, topmost first ( a card dropped onto a minion )
@@ -90,8 +95,8 @@ function playedFromHand(
         (x !== undefined && y !== undefined ? cardAt(to, x, y, card) : undefined) ??
         (params.byMinion as Card | undefined)
     if (onto) {
-        const by = plays.filter(n => is(n.actor, onto))
-        const at = plays.filter(n => is(n.target, onto))
+        const by = plays.filter(n => sameCard(n.actor, onto))
+        const at = plays.filter(n => sameCard(n.target, onto))
         plays =
             by.length > 0 ? by
             : at.length > 0 ? at
@@ -112,12 +117,16 @@ function declaredAction(all: Named[], action: MinionAction): Named[] {
         action.type == MinionActionType.ActionInPlay
     ) {
         const byCard = all.filter(
-            n => is(n.card, action.card) && (is(n.actor, acting) || is(n.minion, acting)),
+            n =>
+                sameCard(n.card, action.card) &&
+                (sameCard(n.actor, acting) || sameCard(n.minion, acting)),
         )
         const target = action.target
         if (byCard.length > 1 && target) {
             const at = byCard.filter(n =>
-                target instanceof Card ? is(n.target, target) : n.targetPlayer?.oid == target.oid,
+                target instanceof Card ?
+                    sameCard(n.target, target)
+                :   n.targetPlayer?.oid == target.oid,
             )
             return at.length > 0 ? at : byCard
         }
@@ -127,13 +136,13 @@ function declaredAction(all: Named[], action: MinionAction): Named[] {
     const actions = all.filter(
         n =>
             n.option.kind == 'take_action' &&
-            is(n.minion, acting) &&
+            sameCard(n.minion, acting) &&
             !!n.option.action &&
             kinds.includes(n.option.action),
     )
     const target = action.target
     if (actions.length > 1 && target instanceof Card) {
-        const at = actions.filter(n => is(n.target, target))
+        const at = actions.filter(n => sameCard(n.target, target))
         return at.length > 0 ? at : actions
     }
     return actions
@@ -160,10 +169,12 @@ export function matchGesture(
         case 'changeBlood': {
             const amount = params.amount as number
             if (card?.isIn.uncontrolled) {
-                found = kind(amount > 0 ? 'transfer' : 'withdraw').filter(n => is(n.card, card))
+                found = kind(amount > 0 ? 'transfer' : 'withdraw').filter(n =>
+                    sameCard(n.card, card),
+                )
                 // Its "Influence" button with no transfer left to make : bring it out, if it can
                 if (found.length == 0 && gameMutation.name == 'influence' && amount > 0) {
-                    found = kind('influence_out').filter(n => is(n.card, card))
+                    found = kind('influence_out').filter(n => sameCard(n.card, card))
                 }
             } else if (card) {
                 found = all.filter(n => names(n, card))
@@ -189,7 +200,7 @@ export function matchGesture(
             if (gameMutation.name == 'moveToBottom') {
                 found = kind('bottom').filter(moved)
             } else if (from.is.uncontrolled && to.is.controlled) {
-                found = kind('influence_out').filter(n => is(n.card, card))
+                found = kind('influence_out').filter(n => sameCard(n.card, card))
             } else if (from.is.hand && (to.is.ashHeap || gameMutation.name == 'discard')) {
                 found = kind('discard', 'burn_for_vote').filter(moved)
             } else if (from.is.hand && to.is.library) {
@@ -197,7 +208,7 @@ export function matchGesture(
             } else if (from.is.hand) {
                 found = playedFromHand(projection, all, card, params, to)
             } else if (to.is.ashHeap) {
-                found = kind('burn_in_play', 'yield_contest').filter(n => is(n.card, card))
+                found = kind('burn_in_play', 'yield_contest').filter(n => sameCard(n.card, card))
             }
             // Any other move of a card : whatever is offered about it ( or a copy alike )
             if (found.length == 0) {
@@ -228,7 +239,9 @@ export function matchGesture(
                 found = all.filter(
                     n =>
                         n.option.blood == null &&
-                        (is(n.minion, card) || is(n.actor, card) || is(n.card, card)),
+                        (sameCard(n.minion, card) ||
+                            sameCard(n.actor, card) ||
+                            sameCard(n.card, card)),
                 )
                 const acts = found.filter(
                     n => n.option.kind == 'take_action' || n.option.kind == 'declare_block',
@@ -245,7 +258,7 @@ export function matchGesture(
             const block = params.block as Card | typeof NO_BLOCK | null
             found =
                 block instanceof Card ?
-                    kind('declare_block').filter(n => is(n.minion, block))
+                    kind('declare_block').filter(n => sameCard(n.minion, block))
                 :   kind('pass')
             break
         }

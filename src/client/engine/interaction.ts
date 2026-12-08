@@ -42,6 +42,7 @@ import { Colors } from '@/client/colors.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import Phaser from 'phaser'
 import { onCardLabel, optionAnswer } from '@/client/engine/optionKinds.ts'
+import { sameCard } from '@/client/engine/gestures.ts'
 import { getCardRectangle } from '@/client/game/utils.ts'
 
 function overlappingCards(card: Card): Card[] {
@@ -145,10 +146,6 @@ function actorOf(option: OptionView): Card | undefined {
     return option.kind == 'play' || option.kind == 'use_ability' ?
             engineRoles(option).actor
         :   undefined
-}
-
-function is(a: Card | undefined, b: Card | undefined) {
-    return !!a && !!b && a.oid == b.oid
 }
 
 // The copies alike to a card ( itself included ) : the engine offers one choice for the copies of
@@ -296,7 +293,7 @@ export const engineStaging = computed((): EngineStagingView | null => {
         return null
     }
     const card = cardOf(options[0])
-    const same = options.every(option => is(cardOf(option), card))
+    const same = options.every(option => sameCard(cardOf(option), card))
     return { card: same ? card : undefined, step: stagingStep(options) }
 })
 
@@ -310,7 +307,9 @@ export function engineMinionMenuOptions(
 ): Record<EngineMinionMenuEntry, OptionView[]> | null {
     const options = pendingOptions()
     // The minion taking an action : the option's actor
-    const actions = options.filter(o => o.kind == 'take_action' && is(engineCard(o.actor), minion))
+    const actions = options.filter(
+        o => o.kind == 'take_action' && sameCard(engineCard(o.actor), minion),
+    )
     if (actions.length == 0) {
         return null
     }
@@ -322,10 +321,12 @@ export function engineMinionMenuOptions(
         diablerize: by('diablerie'),
         rescue: by('rescue'),
         leaveTorpor: by('leave_torpor'),
-        cardInHand: options.filter(o => o.kind == 'play' && is(actorOf(o), minion)),
+        cardInHand: options.filter(o => o.kind == 'play' && sameCard(actorOf(o), minion)),
         // Its own card's too ( an ally's Ⓓ action : Freakish Conglomeration )
         cardInPlay: options.filter(
-            o => o.kind == 'use_ability' && (is(actorOf(o), minion) || is(cardOf(o), minion)),
+            o =>
+                o.kind == 'use_ability' &&
+                (sameCard(actorOf(o), minion) || sameCard(cardOf(o), minion)),
         ),
         other: actions.filter(o => !o.action || !named.includes(o.action)),
     }
@@ -466,7 +467,7 @@ export function engineCardClick(card: Card): boolean {
         o => (isUse(o) || isPick(o) || isOwnAbility(o)) && isAlike(cardOf(o), card),
     )
     const played = options.filter(
-        o => (o.kind == 'play' || o.kind == 'use_ability') && is(actorOf(o), card),
+        o => (o.kind == 'play' || o.kind == 'use_ability') && sameCard(actorOf(o), card),
     )
     const found = options.filter(o => searchCards(o).some(c => c.oid == card.oid))
     const picked =
