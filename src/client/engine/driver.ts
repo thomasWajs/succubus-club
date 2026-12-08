@@ -57,28 +57,23 @@ function project(current: EngineSession, out: EngineOut) {
         )
         learnCardNames()
         useEngineStore().inCombat = !!out.view.combat
-        if (out.type != 'decided' && out.actionEnded) {
-            useEngineStore().played = []
-        }
         if (out.type == 'decision' || out.type == 'decided') {
             current.projection.setImpulse(out.seat)
         }
     })
 }
 
-// A step of the user's : the table after it, then what it tells
-function decided(current: EngineSession, out: EngineOut) {
-    if (out.type == 'decided') {
-        project(current, out)
-    }
+// A step taken in : the table after it, then what it tells
+function consume(current: EngineSession, out: EngineOut) {
+    project(current, out)
     narrate(current, out)
 }
 
-// What the server sent back for an answer : the user's own step is played at once, anything else
+// What the server sent back for an answer : the user's own step is taken in at once, anything else
 // ( a decision sent again, the end ) is given back to the loop
 function answered(current: EngineSession, out: EngineOut): EngineOut | null {
     if (out.type == 'decided') {
-        decided(current, out)
+        consume(current, out)
         return null
     }
     return out
@@ -98,6 +93,23 @@ function tell(out: EngineOut) {
     }
 }
 
+// The cards played during the action under way, as the central box tells them : the one this step
+// plays is added, then all go with the action it ended ( its events are this step's own )
+function keepPlayed(current: EngineSession, out: EngineOut) {
+    const engine = useEngineStore()
+    if (out.type == 'decided' && out.choice.kind == 'play' && out.duringAction) {
+        engine.played.push({
+            decision: out.decision,
+            player: current.projection.player(out.seat).name,
+            text: out.choice.text ?? '',
+            option: out.choice,
+        })
+    }
+    if (out.actionEnded) {
+        engine.played = []
+    }
+}
+
 // A step replayed ( see EngineOut ) only rebuilds the table, its log and the cards played : nothing
 // pinged, no look shown again
 function narrate(current: EngineSession, out: EngineOut) {
@@ -105,26 +117,12 @@ function narrate(current: EngineSession, out: EngineOut) {
     if (!replayed) {
         tell(out)
     }
-    if (out.type != 'decided') {
-        return
-    }
-    const player = current.projection.player(out.seat)
-    const text = out.choice.text ?? ''
-    if (out.choice.kind == 'play' && out.duringAction) {
-        useEngineStore().played.push({
-            decision: out.decision,
-            player: player.name,
-            text,
-            option: out.choice,
-        })
-    }
-    // The events are this step's own : an action it ended leaves with the card it played
-    if (out.actionEnded) {
-        useEngineStore().played = []
-    }
-    const cards = engineOptionCards(out.choice)
-    if (!replayed && cards.length > 0 && out.choice.kind != 'pass') {
-        useGameBusStore().pingCard(cards[0].oid)
+    keepPlayed(current, out)
+    if (out.type == 'decided' && !replayed && out.choice.kind != 'pass') {
+        const [card] = engineOptionCards(out.choice)
+        if (card) {
+            useGameBusStore().pingCard(card.oid)
+        }
     }
 }
 
@@ -161,8 +159,7 @@ async function replay(current: EngineSession) {
                 }
                 slice = performance.now()
             }
-            project(current, out)
-            narrate(current, out)
+            consume(current, out)
         }
     } finally {
         // Not for a game left meanwhile : the next one sets its own table
@@ -170,6 +167,83 @@ async function replay(current: EngineSession) {
             useCoreStore().gameStateIsReady = true
         }
     }
+}
+
+type EngineDecisionOut = Extract<EngineOut, { type: 'decision' }>
+
+// A decision put to the user, until the answer : it comes by the session, from the interface ( or
+// from a repeat or a gesture deferred to this decision )
+async function ask(current: EngineSession, out: EngineDecisionOut): Promise<EngineAnswer> {
+    const engine = useEngineStore()
+    const { projection } = current
+    engine.status = null
+    engine.staging = null
+    // The cards played by decisions an undo took back
+    engine.played = engine.played.filter(p => p.decision < out.decision)
+    engine.pending = {
+        decision: out.decision,
+        seat: out.seat,
+        window: out.window,
+        options: out.options,
+        prompt: out.prompt,
+        undo: out.undo,
+        allocation: out.allocation,
+        votes: out.votes,
+        combat: projection.combat(out.view, out.seat),
+        decline: out.options.some(engineDeclinesBlock),
+    }
+    showSearch(current)
+    const repeat = current.repeat
+    const again =
+        repeat ?
+            out.options.find(
+                o => o.kind == repeat.kind && projection.roles(o).card?.oid == repeat.card,
+            )
+        :   undefined
+    current.repeat =
+        repeat && again && repeat.left > 1 ? { ...repeat, left: repeat.left - 1 } : null
+    const deferred = current.deferred
+    current.deferred = null
+    if (deferred && deferred.window != out.window) {
+        engine.tellNotice(msg('engine.notices.passed', { window: engineWindowMessage(out.window) }))
+    }
+    const answer = await new Promise<EngineAnswer>(resolve => {
+        current.answer = resolve
+        if (again) {
+            resolve({ index: again.index })
+        }
+        if (deferred && deferred.window == out.window) {
+            engineGesture(deferred.gameMutation)
+        }
+    })
+    current.answer = null
+    engine.pending = null
+    engine.staging = null
+    return answer
+}
+
+// An answer sent to the server, with what it was met with that is not the user's own step ( see
+// answered ), if anything
+async function send(
+    current: EngineSession,
+    out: EngineDecisionOut,
+    answer: EngineAnswer,
+): Promise<EngineOut | null> {
+    const { host } = current
+    if ('amounts' in answer) {
+        for (const step of await host.allocate(out.decision, answer.amounts)) {
+            consume(current, step)
+        }
+        return null
+    }
+    if ('favor' in answer) {
+        return answered(current, await host.voteAll(out.decision, answer.favor))
+    }
+    if ('undo' in answer) {
+        await host.undo()
+        return null
+    }
+    return answered(current, await host.answer(out.decision, answer.index, answer.card))
 }
 
 // The game played, from the table engineBegin set and the steps replayed, once the game screen shows
@@ -199,10 +273,7 @@ export async function runEngine() {
             if (engineSession() !== current) {
                 return
             }
-            project(current, out)
-            if (out.type != 'decided') {
-                tell(out)
-            }
+            consume(current, out)
 
             // The run before a decision : the table moves, the decision follows
             if (out.type == 'ran') {
@@ -220,74 +291,16 @@ export async function runEngine() {
                     player: projection.player(out.seat).name,
                     window: engineWindowMessage(out.window),
                 })
-                narrate(current, out)
                 showSearch(current)
                 await sleep(out.choice.kind == 'pass' ? BOT_PASS_PAUSE : BOT_DECISION_PAUSE)
                 continue
             }
 
-            engine.status = null
-            engine.staging = null
-            engine.played = engine.played.filter(p => p.decision < out.decision)
-            engine.pending = {
-                decision: out.decision,
-                seat: out.seat,
-                window: out.window,
-                options: out.options,
-                prompt: out.prompt,
-                undo: out.undo,
-                allocation: out.allocation,
-                votes: out.votes,
-                combat: projection.combat(out.view, out.seat),
-                decline: out.options.some(engineDeclinesBlock),
-            }
-            showSearch(current)
-            const repeat = current.repeat
-            const again =
-                repeat ?
-                    out.options.find(
-                        o => o.kind == repeat.kind && projection.roles(o).card?.oid == repeat.card,
-                    )
-                :   undefined
-            current.repeat =
-                repeat && again && repeat.left > 1 ? { ...repeat, left: repeat.left - 1 } : null
-            const deferred = current.deferred
-            current.deferred = null
-            if (deferred && deferred.window != out.window) {
-                engine.tellNotice(
-                    msg('engine.notices.passed', { window: engineWindowMessage(out.window) }),
-                )
-            }
-            const answer = await new Promise<EngineAnswer>(resolve => {
-                current.answer = resolve
-                if (again) {
-                    resolve({ index: again.index })
-                }
-                if (deferred && deferred.window == out.window) {
-                    engineGesture(deferred.gameMutation)
-                }
-            })
-            current.answer = null
-            engine.pending = null
-            engine.staging = null
+            const answer = await ask(current, out)
             if (engineSession() !== current) {
                 return
             }
-            if ('amounts' in answer) {
-                for (const step of await host.allocate(out.decision, answer.amounts)) {
-                    decided(current, step)
-                }
-                continue
-            }
-            if ('favor' in answer) {
-                met = answered(current, await host.voteAll(out.decision, answer.favor))
-                continue
-            }
-            if ('undo' in answer) {
-                await host.undo()
-                continue
-            }
-            met = answered(current, await host.answer(out.decision, answer.index, answer.card))
+            met = await send(current, out, answer)
         }
     } catch (error) {
         if (engineSession() !== current) {
