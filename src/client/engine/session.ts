@@ -7,7 +7,7 @@
  */
 
 import type { EngineHost } from '@/client/engine/host.ts'
-import type { Projection } from '@/client/engine/projection.ts'
+import type { Projection } from '@/client/engine/projection/projection.ts'
 import type { OptionView, Target, ZoneRef } from '@/client/engine/api.ts'
 import type {
     EngineAnswer,

@@ -1,5 +1,5 @@
 import { EngineHost, EngineTaken } from '@/client/engine/host.ts'
-import { Projection } from '@/client/engine/projection.ts'
+import { Projection } from '@/client/engine/projection/projection.ts'
 import { engineWindowMessage } from '@/client/engine/labels.ts'
 import { I18NMessageError, msg } from '@/shared/i18n/message.ts'
 import { useEngineStore } from '@/client/store/engine.ts'

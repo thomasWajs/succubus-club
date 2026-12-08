@@ -20,7 +20,7 @@ import {
     savedEngineSeat,
 } from '@/client/engine/host.ts'
 import { cardDisplayName } from '@/client/engine/labels.ts'
-import { Projection } from '@/client/engine/projection.ts'
+import { Projection } from '@/client/engine/projection/projection.ts'
 import { engineBegin, runEngine } from '@/client/engine/driver.ts'
 
 const ENGINE_NB_BOTS = 3

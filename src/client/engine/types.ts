@@ -6,6 +6,7 @@ import type {
     OptionKind,
     OptionView,
     TableView,
+    Target,
     VoteTotals,
     Window,
     Zone,
@@ -53,6 +54,13 @@ export type EngineChipKind = 'hostage' | 'nightmare' | 'torture' | 'effect' | 'v
 
 // A piece of a text, a card name or not : the name has the card's identity
 export type EngineTextSegment = { text: string; krcgId?: KrcgId; isCrypt?: boolean }
+
+// What the table finds by the engine's numbers : a card by its copy, a Methuselah by its seat
+export type TableLookup = {
+    card(copy: number | null | undefined): Card | undefined
+    player(seat: number): Player
+    target(target: Target | null | undefined): Card | Player | undefined
+}
 
 // What an option names on the table, by role
 export type EngineRoles = {
