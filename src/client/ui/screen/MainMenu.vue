@@ -156,7 +156,7 @@ import {
     resumeEngineGame,
     setupEngineGame,
 } from '@/client/engine/setup.ts'
-import { EngineGone, EngineTaken } from '@/client/engine/host.ts'
+import { EngineGone, EngineTaken } from '@/client/engine/host/errors.ts'
 import EngineResume from '@/client/ui/components/EngineResume.vue'
 import { useRouter } from 'vue-router'
 import TopBar from '@/client/ui/components/TopBar.vue'

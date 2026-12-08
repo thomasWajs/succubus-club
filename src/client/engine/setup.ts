@@ -12,13 +12,10 @@ import { BOT_NAME, BOT_PERM_ID } from '@/shared/const/bot.ts'
 import { InvalidDeck } from '@/shared/types/errors.ts'
 import { PlayerOid } from '@/shared/types/model.ts'
 import { GameSpec, SpecError } from '@/client/engine/api.ts'
-import {
-    engineCatalog,
-    EngineGone,
-    EngineHost,
-    EngineRefused,
-    savedEngineSeat,
-} from '@/client/engine/host.ts'
+import { EngineGone, EngineRefused } from '@/client/engine/host/errors.ts'
+import { EngineHost } from '@/client/engine/host/host.ts'
+import { savedEngineSeat } from '@/client/engine/host/seat.ts'
+import { engineCatalog } from '@/client/engine/host/server.ts'
 import { cardDisplayName } from '@/client/engine/labels.ts'
 import { Projection } from '@/client/engine/projection/projection.ts'
 import { engineBegin, runEngine } from '@/client/engine/driver.ts'

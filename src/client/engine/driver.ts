@@ -1,4 +1,5 @@
-import { EngineHost, EngineTaken } from '@/client/engine/host.ts'
+import { EngineTaken } from '@/client/engine/host/errors.ts'
+import { EngineHost } from '@/client/engine/host/host.ts'
 import { Projection } from '@/client/engine/projection/projection.ts'
 import { engineWindowMessage } from '@/client/engine/labels.ts'
 import { I18NMessageError, msg } from '@/shared/i18n/message.ts'

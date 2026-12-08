@@ -6,7 +6,7 @@
  * interaction ) and what depends on the loop ( the components ) all reach the game through here.
  */
 
-import type { EngineHost } from '@/client/engine/host.ts'
+import type { EngineHost } from '@/client/engine/host/host.ts'
 import type { Projection } from '@/client/engine/projection/projection.ts'
 import type { OptionView, Target, ZoneRef } from '@/client/engine/api.ts'
 import type {
