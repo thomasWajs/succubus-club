@@ -23,6 +23,7 @@ import { generateCardOid } from '@/shared/state/ids.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 import { TableDiff } from '@/client/engine/projection/diff.ts'
+import { CopyIndex, PlacementIndex } from '@/client/engine/projection/indexes.ts'
 import { Layout, placementPosition } from '@/client/engine/projection/layout.ts'
 import {
     backCopy,
@@ -40,7 +41,7 @@ import { nextTick } from 'vue'
 import type { Event, OptionView, SlotRef, TableView, Target, Zone } from '@/client/engine/api.ts'
 
 export class Projection {
-    private cards = new Map<Copy, CardOid>()
+    private cards = new CopyIndex()
     // The order of the stacks, as the view shows them
     private stacks: Stack[] = []
     // The viewer's seat
@@ -50,6 +51,8 @@ export class Projection {
     private spots = new Map<Copy, string>()
     // Where each copy is in the last view
     private placements = new Map<Copy, Placement>()
+    // The last view's places by how an option names them, read when first asked
+    private lookup: PlacementIndex | undefined
     // What changes the game state, by the mutations a player would do
     private diff: TableDiff
 
@@ -89,18 +92,18 @@ export class Projection {
         if (ref.copy != null) {
             return this.card(ref.copy)
         }
-        for (const [copy, at] of this.placements) {
-            const there =
-                ref.from != null ?
-                    at.spot == Spot.Stored && at.host == ref.from
-                :   at.spot == Spot.Stack &&
-                    at.region.is.hand &&
-                    at.player.oid == this.viewerPlayer()?.oid
-            if (there && at.card.id == ref.id) {
-                return this.card(copy)
-            }
-        }
-        return undefined
+        const places = this.places()
+        const viewer = this.viewerPlayer()
+        return this.card(
+            ref.from != null ? places.storedOn(ref.from, ref.id)
+            : viewer ? places.inHand(viewer.oid, ref.id)
+            : undefined,
+        )
+    }
+
+    private places(): PlacementIndex {
+        this.lookup ??= new PlacementIndex(this.placements)
+        return this.lookup
     }
 
     private viewerPlayer(): Player | undefined {
@@ -140,17 +143,7 @@ export class Projection {
 
     // An uncontrolled vampire by its place : another seat's is face down, unnamed
     private uncontrolled(slot: SlotRef): Card | undefined {
-        const player = this.player(slot.seat)
-        for (const [copy, at] of this.placements) {
-            if (
-                at.spot == Spot.Uncontrolled &&
-                at.player.oid == player.oid &&
-                at.rank == slot.slot
-            ) {
-                return this.card(copy)
-            }
-        }
-        return undefined
+        return this.card(this.places().uncontrolledAt(this.player(slot.seat).oid, slot.slot))
     }
 
     /**
@@ -159,40 +152,10 @@ export class Projection {
      * choice for them all, about the first copy ( any of them is the same ).
      */
     alike(card: Card): Card[] {
-        const copy = this.copyOf(card)
-        const placement = copy === undefined ? undefined : this.placements.get(copy)
-        const id = placement?.card.id
-        if (!placement || id === null || id === undefined) {
-            return [card]
-        }
-        const inHand = placement.spot == Spot.Stack && placement.region.is.hand
-        if (!inHand && placement.spot != Spot.Stored) {
-            return [card]
-        }
-        const alike: Card[] = []
-        for (const [other, at] of this.placements) {
-            if (
-                at.card.id == id &&
-                at.region.oid == placement.region.oid &&
-                at.spot == placement.spot &&
-                at.host == placement.host
-            ) {
-                const otherCard = this.card(other)
-                if (otherCard) {
-                    alike.push(otherCard)
-                }
-            }
-        }
-        return alike.length > 0 ? alike : [card]
-    }
-
-    private copyOf(card: Card): Copy | undefined {
-        for (const [copy, oid] of this.cards) {
-            if (oid == card.oid) {
-                return copy
-            }
-        }
-        return undefined
+        const copy = this.cards.copyOf(card.oid)
+        const alike = copy === undefined ? [] : this.places().alike(copy)
+        const cards = alike.flatMap(other => this.card(other) ?? [])
+        return cards.length > 0 ? cards : [card]
     }
 
     player(seat: number): Player {
@@ -220,6 +183,7 @@ export class Projection {
         this.stacks = read.stacks
         this.viewer = read.viewer
         this.placements = placements
+        this.lookup = undefined
         if (choice?.kind == 'influence_out' && choice.slot) {
             this.influenceOut(choice.slot, view)
         }
@@ -570,7 +534,7 @@ export class Projection {
             return
         }
         const card = this.roles(choice).card
-        const copy = card ? this.copyOf(card) : undefined
+        const copy = card ? this.cards.copyOf(card.oid) : undefined
         const placement = copy === undefined ? undefined : placements.get(copy)
         if (!card || !placement) {
             return
