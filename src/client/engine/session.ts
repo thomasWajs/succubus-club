@@ -16,7 +16,7 @@ import type {
     EngineRepeat,
     EngineRoles,
 } from '@/client/engine/types.ts'
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { Card } from '@/shared/model/Card.ts'
 import { Player } from '@/shared/model/Player.ts'
 import { AnyCardRegion, CardOid } from '@/shared/types/model.ts'
@@ -35,21 +35,23 @@ export type EngineSession = {
     searchOpened: string | null
 }
 
-let session: EngineSession | null = null
+// Which session is under way : a change of it is seen by what reads engineSession()
+const session = shallowRef<EngineSession | null>(null)
 let projecting = false
 
-// Counts the changes of the session and of its projection, which Vue can't see. What the interface
-// computes from them reads it through engineSession(), so it is computed again after each change
+// Counts the changes of the projection, which Vue can't see ( the session itself is a ref ). What
+// the interface computes from it reads it through engineSession(), so it is computed again after
+// each change
 const revision = ref(0)
 
 export function engineSession(): EngineSession | null {
     void revision.value
-    return session
+    return session.value
 }
 
 // Starts a game, closing the one under way
 export function engineStartSession(host: EngineHost, projection: Projection): EngineSession {
-    session?.host.close()
+    session.value?.host.close()
     const started: EngineSession = {
         host,
         projection,
@@ -58,16 +60,14 @@ export function engineStartSession(host: EngineHost, projection: Projection): En
         deferred: null,
         searchOpened: null,
     }
-    session = started
-    revision.value++
+    session.value = started
     forgetCardNames()
     return started
 }
 
 export function engineStopSession() {
-    session?.host.close()
-    session = null
-    revision.value++
+    session.value?.host.close()
+    session.value = null
     forgetCardNames()
     useEngineStore().$reset()
 }
@@ -94,7 +94,7 @@ export function engineChooseOption(index: number, card?: number) {
     if (option?.kind == 'name_card' && card === undefined) {
         return
     }
-    session?.answer?.({ index, card })
+    session.value?.answer?.({ index, card })
 }
 
 export function engineGetPassOption(): OptionView | undefined {
@@ -110,19 +110,19 @@ export function enginePass() {
 
 export function engineUndoStep() {
     if (useEngineStore().pending?.undo) {
-        session?.answer?.({ undo: true })
+        session.value?.answer?.({ undo: true })
     }
 }
 
 export function engineAllocate(amounts: number[]) {
     if (useEngineStore().pending?.allocation) {
-        session?.answer?.({ amounts })
+        session.value?.answer?.({ amounts })
     }
 }
 
 export function engineVoteAll(favor: boolean) {
     if (useEngineStore().pending?.votes) {
-        session?.answer?.({ favor })
+        session.value?.answer?.({ favor })
     }
 }
 
