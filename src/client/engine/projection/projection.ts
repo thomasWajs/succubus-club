@@ -10,7 +10,7 @@
  *
  * The engine identifies each physical card by a `copy` number, stable across
  * views : each copy maps to one Card. A card the view leaves unnumbered ( a
- * back ) is given a number of its seat, zone and place, stable while it stays
+ * back ) is given a key of its seat, zone and place, stable while it stays
  * there.
  */
 
@@ -25,33 +25,31 @@ import { useEngineStore } from '@/client/store/engine.ts'
 import { TableDiff } from '@/client/engine/projection/diff.ts'
 import { Layout, placementPosition } from '@/client/engine/projection/layout.ts'
 import {
-    backPlace,
-    HiddenCopies,
+    backCopy,
+    backOf,
     PILE_ZONES,
     Placement,
     readView,
     Spot,
     Stack,
-    uncontrolledBack,
 } from '@/client/engine/projection/placements.ts'
 import { combatText } from '@/client/engine/projection/texts.ts'
-import type { EngineCombat, EngineRoles } from '@/client/engine/types.ts'
+import type { Copy, EngineCombat, EngineRoles } from '@/client/engine/types.ts'
 import { optionNaming } from '@/client/engine/optionKinds.ts'
 import { nextTick } from 'vue'
-import type { Event, OptionView, SlotRef, TableView, Target } from '@/client/engine/api.ts'
+import type { Event, OptionView, SlotRef, TableView, Target, Zone } from '@/client/engine/api.ts'
 
 export class Projection {
-    private cards = new Map<number, CardOid>()
+    private cards = new Map<Copy, CardOid>()
     // The order of the stacks, as the view shows them
     private stacks: Stack[] = []
     // The viewer's seat
     private viewer: number | undefined
-    private hidden = new HiddenCopies()
     // Where each copy was in the previous view ( spot and host ) : a card that
     // changes spot without changing region is moved too ( played, then attached )
-    private spots = new Map<number, string>()
+    private spots = new Map<Copy, string>()
     // Where each copy is in the last view
-    private placements = new Map<number, Placement>()
+    private placements = new Map<Copy, Placement>()
     // What changes the game state, by the mutations a player would do
     private diff: TableDiff
 
@@ -65,7 +63,7 @@ export class Projection {
     }
 
     // The card of a copy, if on the table
-    card(copy: number | null | undefined): Card | undefined {
+    card(copy: Copy | null | undefined): Card | undefined {
         if (copy === null || copy === undefined) {
             return undefined
         }
@@ -188,7 +186,7 @@ export class Projection {
         return alike.length > 0 ? alike : [card]
     }
 
-    private copyOf(card: Card): number | undefined {
+    private copyOf(card: Card): Copy | undefined {
         for (const [copy, oid] of this.cards) {
             if (oid == card.oid) {
                 return copy
@@ -217,7 +215,7 @@ export class Projection {
             this.diff.changeTurn(turn.turn, turn.active)
         }
 
-        const read = readView(view, seat => this.player(seat), this.hidden)
+        const read = readView(view, seat => this.player(seat))
         const placements = read.placements
         this.stacks = read.stacks
         this.viewer = read.viewer
@@ -298,7 +296,7 @@ export class Projection {
         const fresh = (seat?.ready ?? []).flatMap(minion =>
             minion.card.copy != null && !this.cards.has(minion.card.copy) ? [minion.card.copy] : [],
         )
-        const back = (rank: number) => uncontrolledBack(slot.seat, rank)
+        const back = (rank: number) => backCopy(slot.seat, 'uncontrolled', rank)
         if (fresh.length != 1 || !this.cards.has(back(slot.slot))) {
             return
         }
@@ -314,17 +312,16 @@ export class Projection {
      * It becomes that copy, so the card moves to where it lands, instead of a new one appearing
      * there. The events tell from which pile, the backs the view no longer has which one vanished
      */
-    private leftHiddenPile(events: Event[], placements: Map<number, Placement>) {
+    private leftHiddenPile(events: Event[], placements: Map<Copy, Placement>) {
         for (const event of events) {
-            const zone = event.kind == 'card_moves' ? PILE_ZONES[event.from.zone] : undefined
-            if (event.kind != 'card_moves' || zone === undefined) {
+            if (event.kind != 'card_moves' || !PILE_ZONES.includes(event.from.zone)) {
                 continue
             }
             const copy = event.card.copy
             if (copy == null || this.cards.has(copy) || !placements.has(copy)) {
                 continue
             }
-            const back = this.pileBack(event.from.seat, zone, placements)
+            const back = this.pileBack(event.from.seat, event.from.zone, placements)
             if (back === undefined) {
                 continue
             }
@@ -341,25 +338,24 @@ export class Projection {
     // A pile that kept its size ( a card discarded, another drawn ) lost none of its backs : they
     // are all alike, so it is the one with the highest place, and the card entering the pile gets
     // a new Card at that place
-    private pileBack(seat: number, zone: number, placements: Map<number, Placement>) {
-        let last: number | undefined
+    private pileBack(seat: number, zone: Zone, placements: Map<Copy, Placement>) {
+        let last: { copy: Copy; rank: number } | undefined
         for (const copy of this.cards.keys()) {
-            const place = backPlace(copy)
-            if (place?.seat != seat || place.zone != zone) {
+            const back = backOf(copy)
+            if (back?.seat != seat || back.zone != zone) {
                 continue
             }
             if (!placements.has(copy)) {
                 return copy
             }
-            // Backs are numbered down from -1 : the lowest copy has the highest place
-            if (last === undefined || copy < last) {
-                last = copy
+            if (!last || back.rank > last.rank) {
+                last = { copy, rank: back.rank }
             }
         }
-        return last
+        return last?.copy
     }
 
-    private renumber(from: number, to: number) {
+    private renumber(from: Copy, to: Copy) {
         const oid = this.cards.get(from)
         if (oid === undefined) {
             return
@@ -375,7 +371,7 @@ export class Projection {
 
     // A copy the view doesn't show anymore : its card left the game
     // ( an ousted player's cards, a shuffled stack re-identified )
-    private removeGone(placements: Map<number, Placement>) {
+    private removeGone(placements: Map<Copy, Placement>) {
         for (const [copy, oid] of this.cards) {
             if (placements.has(copy)) {
                 continue
@@ -391,7 +387,7 @@ export class Projection {
         }
     }
 
-    private create(copy: number, placement: Placement) {
+    private create(copy: Copy, placement: Placement) {
         const oid = generateCardOid()
         const { card, player, region } = placement
 
@@ -442,7 +438,7 @@ export class Projection {
     }
 
     // A card the viewer now knows ( a card played, drawn, revealed ), or knows no more
-    private learn(placements: Map<number, Placement>) {
+    private learn(placements: Map<Copy, Placement>) {
         for (const [copy, placement] of placements) {
             const card = this.card(copy)
             if (!card) {
@@ -476,7 +472,7 @@ export class Projection {
      * What a player would do by hand : through mutations
      */
 
-    private move(placements: Map<number, Placement>) {
+    private move(placements: Map<Copy, Placement>) {
         // Hosts first, so the cards on them land relative to where they are
         const ordered = [...placements].sort(
             ([, a], [, b]) => Number(a.host !== undefined) - Number(b.host !== undefined),
@@ -567,7 +563,7 @@ export class Projection {
      * A transfer of the influence phase, which is SC's influence ( or retro ) : blood and pool at
      * once, rather than the two changes the view tells ( the log has one line, not a pair )
      */
-    private transfer(choice: OptionView, placements: Map<number, Placement>) {
+    private transfer(choice: OptionView, placements: Map<Copy, Placement>) {
         // The engine's `withdraw` is the retro ( blood back to the pool ), not a withdrawal from
         // the game ( `withdraw_from_game` )
         if (choice.kind != 'transfer' && choice.kind != 'withdraw') {

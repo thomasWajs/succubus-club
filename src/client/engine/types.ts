@@ -55,9 +55,13 @@ export type EngineChipKind = 'hostage' | 'nightmare' | 'torture' | 'effect' | 'v
 // A piece of a text, a card name or not : the name has the card's identity
 export type EngineTextSegment = { text: string; krcgId?: KrcgId; isCrypt?: boolean }
 
+// How the table numbers a card : the engine's copy number, or the key of the place of a card the
+// view leaves unnumbered ( a back ), which stays as long as the card stays there
+export type Copy = number | string
+
 // What the table finds by the engine's numbers : a card by its copy, a Methuselah by its seat
 export type TableLookup = {
-    card(copy: number | null | undefined): Card | undefined
+    card(copy: Copy | null | undefined): Card | undefined
     player(seat: number): Player
     target(target: Target | null | undefined): Card | Player | undefined
 }

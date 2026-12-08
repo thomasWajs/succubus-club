@@ -25,7 +25,7 @@ import * as logging from '@/client/logging.ts'
 import { engineModeAsDisciplineUses } from '@/client/engine/labels.ts'
 import { Placement } from '@/client/engine/projection/placements.ts'
 import { referendumCard, referendumTerms } from '@/client/engine/projection/texts.ts'
-import type { TableLookup } from '@/client/engine/types.ts'
+import type { Copy, TableLookup } from '@/client/engine/types.ts'
 import type { ActionView, Phase, TableView } from '@/client/engine/api.ts'
 
 const PHASES: Record<Phase, TurnPhase | null> = {
@@ -42,7 +42,7 @@ export class TableDiff {
     // Bringing the table to the one the game was joined at : applied, not logged
     beginning = false
     // The library cards made minions here ( a created vampire, a token ) : unmade once no more
-    private madeMinions = new Set<number>()
+    private madeMinions = new Set<Copy>()
     // SC's VP differed from the engine's once : told once, not at each view
     private victoryPointsWarned = false
     // The mutations SC's rules would have refused, told once each ( by name and reason )
@@ -72,7 +72,7 @@ export class TableDiff {
         }
     }
 
-    setProperties(placements: Map<number, Placement>) {
+    setProperties(placements: Map<Copy, Placement>) {
         for (const [copy, placement] of placements) {
             const card = this.lookup.card(copy)
             if (!card || !card.isIn.play) {
@@ -139,7 +139,7 @@ export class TableDiff {
      * blood ) : a vampire created by a card ( Childe of the Revolution ), an
      * ally, a token. Unmade once it is no longer one ( burned, to the ash heap ).
      */
-    setMinions(placements: Map<number, Placement>) {
+    setMinions(placements: Map<Copy, Placement>) {
         for (const [copy, placement] of placements) {
             const card = this.lookup.card(copy)
             const minion = placement.minion

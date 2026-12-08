@@ -8,7 +8,7 @@
 import { Player } from '@/shared/model/Player.ts'
 import { AnyCardRegion } from '@/shared/types/model.ts'
 import { engineMinionMarkers } from '@/client/engine/labels.ts'
-import type { EngineChip } from '@/client/engine/types.ts'
+import type { Copy, EngineChip } from '@/client/engine/types.ts'
 import { t } from '@/client/i18n/index.ts'
 import type {
     Card as ViewCard,
@@ -18,8 +18,8 @@ import type {
     Zone,
 } from '@/client/engine/api.ts'
 
-// A card as placed : always numbered ( a back gets a number of its place )
-export type Seen = { copy: number; id: number | null; crypt: boolean }
+// A card as placed : always numbered ( a back gets the key of its place )
+export type Seen = { copy: Copy; id: number | null; crypt: boolean }
 
 export enum Spot {
     Stack, // an ordered region : hand, library, crypt, ash heap, removed
@@ -33,35 +33,31 @@ export enum Spot {
     Aside, // out of play by the uncontrolled vampires, no slot : a research area, training
 }
 
-// The number of a card the view leaves unnumbered ( a back ) : of its seat, zone and place there
-const UNCONTROLLED_ZONE = 6
-export function backCopy(seat: number, zone: number, rank: number): number {
-    return -(1 + seat * 100_000 + zone * 10_000 + rank)
+// The key of a card the view leaves unnumbered ( a back ) : of its seat, zone and place there
+export type Back = { seat: number; zone: string; rank: number }
+
+export function backCopy(seat: number, zone: Zone, rank: number): Copy {
+    return `back:${seat}/${zone}/${rank}`
 }
 
-// The number of a back of an uncontrolled vampire, by its seat and its slot
-export function uncontrolledBack(seat: number, slot: number): number {
-    return backCopy(seat, UNCONTROLLED_ZONE, slot)
-}
-
-// The seat and the zone a back is the number of, when it is one
-export function backPlace(copy: number): { seat: number; zone: number } | null {
-    const place = -copy - 1
-    if (place < 0 || place >= 1_000_000) {
+// The seat, zone and place a back is the key of, when it is one
+export function backOf(copy: Copy): Back | null {
+    if (typeof copy != 'string' || !copy.startsWith('back:')) {
         return null
     }
-    return { seat: Math.floor(place / 100_000), zone: Math.floor((place % 100_000) / 10_000) }
+    const [seat, zone, rank] = copy.slice('back:'.length).split('/')
+    return { seat: Number(seat), zone, rank: Number(rank) }
 }
 
-// The zones of the piles whose cards the view may hide, as numbered in `backCopy`
-export const PILE_ZONES: Partial<Record<Zone, number>> = {
-    crypt: 0,
-    library: 1,
-    hand: 2,
-    ash_heap: 3,
-    removed: 4,
-    research: 7,
-}
+// The zones of the piles whose cards the view may hide
+export const PILE_ZONES: readonly Zone[] = [
+    'crypt',
+    'library',
+    'hand',
+    'ash_heap',
+    'removed',
+    'research',
+]
 
 // Where a copy is, and in which state, according to the view
 export type Placement = {
@@ -69,7 +65,7 @@ export type Placement = {
     player: Player
     region: AnyCardRegion
     spot: Spot
-    host?: number // copy of the card it is on
+    host?: Copy // copy of the card it is on
     rank: number // order among its siblings ( slot, attachment rank )
     blood: number
     greenCounter: number
@@ -85,31 +81,14 @@ export type Placement = {
 }
 
 // The cards of a region, in the order the view shows them
-export type Stack = { region: AnyCardRegion; copies: number[] }
+export type Stack = { region: AnyCardRegion; copies: Copy[] }
 
 // The view, read
 export type ReadView = {
-    placements: Map<number, Placement>
+    placements: Map<Copy, Placement>
     stacks: Stack[]
     // The viewer's seat
     viewer: number | undefined
-}
-
-/**
- * The numbers given to the cards the view leaves unnumbered outside the piles, by place : a card
- * keeps its number as long as it stays in its place, whatever happens elsewhere
- */
-export class HiddenCopies {
-    private copies = new Map<string, number>()
-
-    of(place: string): number {
-        let copy = this.copies.get(place)
-        if (copy === undefined) {
-            copy = -1_000_000 - (this.copies.size + 1)
-            this.copies.set(place, copy)
-        }
-        return copy
-    }
 }
 
 // A placement with nothing on it and no mark : what differs is in `more`
@@ -140,20 +119,15 @@ function vandalChip(n: number): EngineChip {
 }
 
 /**
- * Read the view : where is each copy. `player` finds a Methuselah by its seat, `hidden` numbers
- * the cards the view leaves unnumbered outside the piles.
+ * Read the view : where is each copy. `player` finds a Methuselah by its seat.
  */
-export function readView(
-    view: TableView,
-    player: (seat: number) => Player,
-    hidden: HiddenCopies,
-): ReadView {
-    const placements = new Map<number, Placement>()
+export function readView(view: TableView, player: (seat: number) => Player): ReadView {
+    const placements = new Map<Copy, Placement>()
     const stacks: Stack[] = []
-    // A card the view leaves unnumbered : a number of its place, a pile's by seat, zone and
-    // rank, else one kept for the place ( `where` )
-    const seen = (c: ViewCard, where: number | string): Seen => ({
-        copy: c.copy ?? (typeof where == 'number' ? where : hidden.of(where)),
+    // A card the view leaves unnumbered gets the key of its place ( `where` ) : it keeps it as long
+    // as it stays there, whatever happens elsewhere
+    const seen = (c: ViewCard, where: Copy): Seen => ({
+        copy: c.copy ?? where,
         id: c.id ?? null,
         crypt: c.crypt ?? false,
     })
@@ -161,9 +135,8 @@ export function readView(
     for (const seat of view.seats) {
         const owner = player(seat.seat)
         const at = (where: string) => `${seat.seat}/${where}`
-        const back = (zone: number, i: number) => backCopy(seat.seat, zone, i)
-        const pile = (zone: number, cards: ViewCard[]) =>
-            cards.map((c, i) => seen(c, back(zone, i)))
+        const pile = (zone: Zone, cards: ViewCard[]) =>
+            cards.map((c, i) => seen(c, backCopy(seat.seat, zone, i)))
 
         const stack = (region: AnyCardRegion, cards: Seen[]) => {
             stacks.push({ region, copies: cards.map(c => c.copy) })
@@ -172,14 +145,14 @@ export function readView(
             )
         }
         // The engine lists a stack top last ; here the top is first
-        stack(owner.crypt, pile(0, seat.crypt).reverse())
-        stack(owner.library, pile(1, seat.library).reverse())
-        stack(owner.hand, pile(2, seat.hand))
-        stack(owner.ashHeap, pile(3, seat.ash_heap).reverse())
-        stack(owner.removed, pile(4, seat.removed).reverse())
+        stack(owner.crypt, pile('crypt', seat.crypt).reverse())
+        stack(owner.library, pile('library', seat.library).reverse())
+        stack(owner.hand, pile('hand', seat.hand))
+        stack(owner.ashHeap, pile('ash_heap', seat.ash_heap).reverse())
+        stack(owner.removed, pile('removed', seat.removed).reverse())
 
         seat.uncontrolled.forEach((slot, rank) => {
-            const card = seen(slot.card, uncontrolledBack(seat.seat, rank))
+            const card = seen(slot.card, backCopy(seat.seat, 'uncontrolled', rank))
             placements.set(
                 card.copy,
                 place(card, owner, owner.uncontrolled, Spot.Uncontrolled, rank, {
@@ -207,7 +180,7 @@ export function readView(
                     }),
                 ),
             )
-        aside(pile(7, seat.research ?? []), 'Research', () => 0)
+        aside(pile('research', seat.research ?? []), 'Research', () => 0)
         const training = seat.training ?? []
         aside(
             training.map((entry, rank) => seen(entry.card, at(`training/${rank}`))),
@@ -216,7 +189,7 @@ export function readView(
         )
 
         // Face down to the seats the view hides them from
-        const stored = (cards: ViewCard[], region: AnyCardRegion, host: number) =>
+        const stored = (cards: ViewCard[], region: AnyCardRegion, host: Copy) =>
             cards
                 .map((c, storedRank) => seen(c, at(`stored/${host}/${storedRank}`)))
                 .forEach((card, storedRank) =>
@@ -233,7 +206,7 @@ export function readView(
             inPlayCard: InPlayView,
             region: AnyCardRegion,
             rank: number,
-            host?: number,
+            host?: Copy,
         ) => {
             const it = seen(inPlayCard.card, at(`inPlay/${host ?? ''}/${rank}`))
             placements.set(
@@ -292,7 +265,7 @@ export function readView(
 
         seat.in_play.forEach((inPlayCard, rank) => inPlay(inPlayCard, owner.ready, rank))
 
-        pile(5, seat.limbo).forEach((card, rank) =>
+        pile('limbo', seat.limbo).forEach((card, rank) =>
             placements.set(card.copy, place(card, owner, owner.ready, Spot.Limbo, rank)),
         )
     }

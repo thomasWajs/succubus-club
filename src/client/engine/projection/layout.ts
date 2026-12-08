@@ -21,6 +21,7 @@ import {
 } from '@/client/game/utils.ts'
 import { RegionCategory } from '@/client/game/types.ts'
 import { Placement, Spot } from '@/client/engine/projection/placements.ts'
+import type { Copy } from '@/client/engine/types.ts'
 import Phaser from 'phaser'
 
 // Where new cards land in the ready region, in three rows : the cards in play on no minion
@@ -42,8 +43,8 @@ enum Row {
 
 // What the layout reads of the table : the cards by their copy, and where each copy is
 export type Layout = {
-    card(copy: number | null | undefined): Card | undefined
-    placements: Map<number, Placement>
+    card(copy: Copy | null | undefined): Card | undefined
+    placements: Map<Copy, Placement>
 }
 
 type Point = { x: number; y: number }
