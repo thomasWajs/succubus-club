@@ -19,7 +19,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { t } from '@/client/i18n'
+import { t } from '@/client/i18n/index.ts'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
 import EngineText from '@/client/ui/ingame/engine/EngineText.vue'
 import { useEngineStore } from '@/client/store/engine.ts'

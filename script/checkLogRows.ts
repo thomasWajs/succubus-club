@@ -1,15 +1,17 @@
 ﻿/**
  * Checks the log rows built from hand-written log entries : turn and phase separators, author
- * blocks, grouped counter changes and their texts, what a single Undo takes back, and the reuse
- * of unchanged rows. Run it after any change to the logs :
+ * blocks, grouped counter changes and their texts, what a single Undo takes back, the standing
+ * details of a pool change, and the reuse of unchanged rows. Run it after any change to the logs :
  *
  *     npm run log:check
  *
  * Prints each failing case with the rows expected and built, exits with 1 on a failure.
  */
 
-import { LogEntry, LogGroup } from '@/shared/types/history.ts'
+import { LogDetail, LogEntry, LogGroup } from '@/shared/types/history.ts'
 import { PlayerOid } from '@/shared/types/model.ts'
+import { Player } from '@/shared/model/Player.ts'
+import { standingDetails } from '@/shared/state/history/mutationLog.ts'
 import { GameMutationId, GameMutationName } from '@/shared/state/gameMutations.ts'
 import { AMOUNT_LOG_PLACEHOLDER, CARD_LOG_PLACEHOLDER } from '@/shared/const/game.ts'
 import {
@@ -77,7 +79,11 @@ function goToPhase(phase: number): LogEntry {
     return entry('Go to phase', 'goToTurnPhase')
 }
 
-function undo(undone: LogEntry, text: string, extra: Partial<LogEntry> = {}): LogEntry {
+function undo(
+    undone: LogEntry,
+    text: string | I18NMessage,
+    extra: Partial<LogEntry> = {},
+): LogEntry {
     return entry(text, undone.mutationName ?? 'changePool', {
         cancelsMutationId: undone.mutationId,
         ...extra,
@@ -112,6 +118,17 @@ function influence(amount: number): LogEntry {
 
 function drawLibrary(): LogEntry {
     return entry('', 'drawLibrary', counter('draw', 1, msg('log.drawLibrary', { count: 1 })))
+}
+
+function withdraw(withdraws: boolean): LogEntry {
+    return entry(
+        msg(withdraws ? 'log.withdrawFromGame' : 'log.backInGame', { player: 'P' }),
+        'withdraw',
+    )
+}
+
+function timeLimit(): LogEntry {
+    return entry(msg('log.timeLimit'), 'timeLimit')
 }
 
 function lock(isLocked: boolean): LogEntry {
@@ -348,6 +365,38 @@ const cases: Case[] = [
         cancelled: [1],
         expected: ['Turn 1', 'Unlock phase *', 'Alice: +1 pool on P', '-1 pool on P'],
     },
+    {
+        name: 'a withdrawal and the undo bringing the player back stay apart',
+        entries: () => {
+            const out = withdraw(true)
+            return [out, undo(out, msg('log.backInGame', { player: 'P' }))]
+        },
+        cancelled: [1],
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: P withdraws from the game',
+            'P is back in the game',
+        ],
+    },
+    {
+        name: 'the time limit and its undo stay apart',
+        entries: () => {
+            const reached = timeLimit()
+            return [reached, undo(reached, msg('log.timeLimit'))]
+        },
+        cancelled: [1],
+        expected: ['Turn 1', 'Unlock phase *', 'Alice: Time limit reached', 'Time limit reached'],
+    },
+    {
+        name: 'the undo of a declared action reads as its withdrawal',
+        entries: () => {
+            const declaration = declare()
+            return [declaration, undo(declaration, msg('log.withdrawAction', { action: 'Bleed' }))]
+        },
+        cancelled: [1],
+        expected: ['Turn 1', 'Unlock phase *', 'Alice: Eulogio bleeds', 'Withdraw Bleed'],
+    },
 ]
 
 /**
@@ -440,6 +489,71 @@ for (const testCase of undoCases) {
 }
 
 /**
+ * Standing details : what a pool change says of the player's standing ( out of the game or back
+ * in, the predator's VP ), as the log shows them under the line
+ */
+
+function person(oid: string): Player {
+    return { oid: oid as PlayerOid } as Player
+}
+
+function detailTexts(details: LogDetail[]): string[] {
+    return details.map(detail =>
+        typeof detail.value === 'string' ? detail.value : englishText(detail.value),
+    )
+}
+
+type DetailCase = { name: string; details: () => LogDetail[]; expected: string[] }
+
+const detailCases: DetailCase[] = [
+    {
+        name: 'a player ousted tells the predator VP',
+        details: () =>
+            standingDetails(person('alice'), {
+                isOusted: true,
+                predator: person('bob'),
+                victoryPoints: 1,
+            }),
+        expected: ['[PLAYER:alice] is out of the game', '+1 VP for [PLAYER:bob]'],
+    },
+    {
+        name: 'a player back in the game takes the predator VP back',
+        details: () =>
+            standingDetails(person('alice'), {
+                isOusted: false,
+                predator: person('bob'),
+                victoryPoints: -1,
+            }),
+        expected: ['[PLAYER:alice] is back in the game', '-1 VP for [PLAYER:bob]'],
+    },
+    {
+        name: 'a player ousted without a predator tells no VP',
+        details: () =>
+            standingDetails(person('alice'), {
+                isOusted: true,
+                predator: null,
+                victoryPoints: 0,
+            }),
+        expected: ['[PLAYER:alice] is out of the game'],
+    },
+    {
+        name: 'a pool change that leaves the standing as it was tells nothing',
+        details: () => standingDetails(person('alice'), null),
+        expected: [],
+    },
+]
+
+for (const testCase of detailCases) {
+    const texts = detailTexts(testCase.details())
+    if (JSON.stringify(texts) !== JSON.stringify(testCase.expected)) {
+        failures++
+        print(`FAIL ${testCase.name}`)
+        print(`  expected ${JSON.stringify(testCase.expected)}`)
+        print(`  built    ${JSON.stringify(texts)}`)
+    }
+}
+
+/**
  * Row reuse : a new entry keeps the row objects of the lines it doesn't change
  */
 
@@ -466,6 +580,6 @@ if (!checkRowReuse()) {
     print('FAIL row reuse : unchanged rows keep their objects, changed ones are new')
 }
 
-const total = cases.length + undoCases.length + reuseCases
+const total = cases.length + undoCases.length + detailCases.length + reuseCases
 print(`${total - failures} / ${total} cases pass`)
 process.exit(failures > 0 ? 1 : 0)

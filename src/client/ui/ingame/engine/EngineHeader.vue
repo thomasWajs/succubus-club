@@ -54,7 +54,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { currentLanguage, t, translate } from '@/client/i18n'
+import { currentLanguage, t, translate } from '@/client/i18n/index.ts'
 import { engineWindowName } from '@/client/engine/labels.ts'
 import { engineCard } from '@/client/engine/session.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'

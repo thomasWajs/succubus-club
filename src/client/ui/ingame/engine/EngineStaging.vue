@@ -68,7 +68,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted } from 'vue'
-import { t } from '@/client/i18n'
+import { t } from '@/client/i18n/index.ts'
 import type { I18NMessageId } from '@/shared/i18n/message.ts'
 import {
     engineClanName,

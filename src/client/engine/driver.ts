@@ -208,19 +208,26 @@ async function ask(current: EngineSession, out: EngineDecisionOut): Promise<Engi
     if (deferred && deferred.window != out.window) {
         engine.tellNotice(msg('engine.notices.passed', { window: engineWindowMessage(out.window) }))
     }
-    const answer = await new Promise<EngineAnswer>(resolve => {
-        current.answer = resolve
-        if (again) {
-            resolve({ index: again.index })
+    try {
+        return await new Promise<EngineAnswer>((resolve, reject) => {
+            current.answer = resolve
+            current.cancel = () => reject(new Error('The game was left'))
+            if (again) {
+                resolve({ index: again.index })
+            }
+            if (deferred && deferred.window == out.window) {
+                engineGesture(deferred.gameMutation)
+            }
+        })
+    } finally {
+        current.answer = null
+        current.cancel = null
+        // Not for a game left meanwhile : the store is the next one's
+        if (engineSession() === current) {
+            engine.pending = null
+            engine.staging = null
         }
-        if (deferred && deferred.window == out.window) {
-            engineGesture(deferred.gameMutation)
-        }
-    })
-    current.answer = null
-    engine.pending = null
-    engine.staging = null
-    return answer
+    }
 }
 
 // An answer sent to the server, with what it was met with that is not the user's own step ( see

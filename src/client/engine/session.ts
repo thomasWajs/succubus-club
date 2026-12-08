@@ -29,6 +29,8 @@ export type EngineSession = {
     projection: Projection
     // Answers the decision asked, set while the user is
     answer: ((answer: EngineAnswer) => void) | null
+    // Ends the wait for that answer, when the game is left before it comes
+    cancel: (() => void) | null
     repeat: EngineRepeat | null
     deferred: EngineDeferred | null
     // The region of the search panel the engine opened
@@ -49,13 +51,21 @@ export function engineSession(): EngineSession | null {
     return session.value
 }
 
+// Closes a game : its host, and the wait for an answer that would otherwise never end, keeping the
+// game and its main loop alive
+function closeSession(closed: EngineSession | null) {
+    closed?.host.close()
+    closed?.cancel?.()
+}
+
 // Starts a game, closing the one under way
 export function engineStartSession(host: EngineHost, projection: Projection): EngineSession {
-    session.value?.host.close()
+    closeSession(session.value)
     const started: EngineSession = {
         host,
         projection,
         answer: null,
+        cancel: null,
         repeat: null,
         deferred: null,
         searchOpened: null,
@@ -66,7 +76,7 @@ export function engineStartSession(host: EngineHost, projection: Projection): En
 }
 
 export function engineStopSession() {
-    session.value?.host.close()
+    closeSession(session.value)
     session.value = null
     forgetCardNames()
     useEngineStore().$reset()

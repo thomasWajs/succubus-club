@@ -37,7 +37,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { t } from '@/client/i18n'
+import { t } from '@/client/i18n/index.ts'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
 import { useEngineStore } from '@/client/store/engine.ts'
 import { engineCard, engineOptionCards } from '@/client/engine/session.ts'

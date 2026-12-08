@@ -267,7 +267,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { t } from '@/client/i18n'
+import { t } from '@/client/i18n/index.ts'
 import { engineWindowName } from '@/client/engine/labels.ts'
 import { hoverEngineCard } from '@/client/engine/cardCloseUp.ts'
 import EngineText from '@/client/ui/ingame/engine/EngineText.vue'
