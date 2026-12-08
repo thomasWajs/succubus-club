@@ -141,10 +141,6 @@ const PILE_ZONES: Partial<Record<Zone, number>> = {
     research: 7,
 }
 
-// A transfer of the influence phase : the blood moved onto the card ( off it : a retro ), the pool
-// its author pays for it
-type EngineTransfer = { card: Card; amount: number; author: Player; placement: Placement }
-
 // Where a copy is, and in which state, according to the view
 type Placement = {
     card: Seen
@@ -423,10 +419,10 @@ export class Projection {
         this.learn(placements)
         this.move(placements)
         this.order()
-        // A transfer comes last, as SC's influence : the view tells its blood and its pool apart
-        const transfer = choice ? this.transfer(choice, placements) : undefined
-        if (transfer) {
-            transfer.placement.blood -= transfer.amount
+        // A transfer first of the changes of the cards and the pools : what it causes ( an oust,
+        // then the pool its predator gets ) is told after it
+        if (choice) {
+            this.transfer(choice, placements)
         }
         this.setProperties(placements)
         this.setMinions(placements)
@@ -439,15 +435,8 @@ export class Projection {
                 return oid && placement.chips?.length ? [[oid, placement.chips]] : []
             }),
         )
-        this.setSeats(view, transfer)
+        this.setSeats(view)
         this.setTurn(view)
-        if (transfer) {
-            const { card, amount, author, placement } = transfer
-            this.project(gameMutations.influence.createMutation(author, { card, amount }))
-            placement.blood += amount
-            this.setProperties(placements)
-            this.setSeats(view)
-        }
         this.setAction(view)
         this.setReferendum(view)
     }
@@ -1032,28 +1021,25 @@ export class Projection {
 
     /**
      * A transfer of the influence phase, which is SC's influence ( or retro ) : blood and pool at
-     * once, rather than the two changes the view tells
+     * once, rather than the two changes the view tells ( the log has one line, not a pair )
      */
-    private transfer(
-        choice: OptionView,
-        placements: Map<number, Placement>,
-    ): EngineTransfer | undefined {
+    private transfer(choice: OptionView, placements: Map<number, Placement>) {
         // The engine's `withdraw` is the retro ( blood back to the pool ), not a withdrawal from
         // the game ( `withdraw_from_game` )
         if (choice.kind != 'transfer' && choice.kind != 'withdraw') {
-            return undefined
+            return
         }
         const card = this.roles(choice).card
         const copy = card ? this.copyOf(card) : undefined
         const placement = copy === undefined ? undefined : placements.get(copy)
         if (!card || !placement) {
-            return undefined
+            return
         }
         const amount = placement.blood - card.blood
         if (amount == 0 || amount > 0 != (choice.kind == 'transfer')) {
-            return undefined
+            return
         }
-        return { card, amount, author: placement.player, placement }
+        this.project(gameMutations.influence.createMutation(placement.player, { card, amount }))
     }
 
     private setProperties(placements: Map<number, Placement>) {
@@ -1159,15 +1145,13 @@ export class Projection {
         }
     }
 
-    // Without the transfer to come, if any : its pool not paid yet, nor its standing
-    private setSeats(view: TableView, transfer?: EngineTransfer) {
+    private setSeats(view: TableView) {
         // The view only has the pools after the move : the losses first, so that an oust is
         // logged before the 6 pool its predator gets
         const changes = view.seats
             .map(seat => {
                 const player = this.player(seat.seat)
-                const unpaid = transfer?.author.oid == player.oid ? transfer.amount : 0
-                return { player, amount: Math.max(0, seat.pool) + unpaid - player.pool }
+                return { player, amount: Math.max(0, seat.pool) - player.pool }
             })
             .filter(change => change.amount != 0)
             .sort((a, b) => a.amount - b.amount)
@@ -1186,9 +1170,6 @@ export class Projection {
             )
         }
 
-        if (transfer) {
-            return
-        }
         // The pool changes oust as the engine does ( Player.changePool ) : out of the game with
         // pool left is a withdrawal ( or its undo ). SC's rules give the VP the engine gives
         for (const seat of view.seats) {
