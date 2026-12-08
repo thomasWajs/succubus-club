@@ -29,7 +29,7 @@ import { getLogger } from '@/shared/registries.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { getShuffleSelection } from '@/client/utils.ts'
 import { NotInAGameRoom } from '@/client/types.ts'
-import { engineGesture, isEngineGesture } from '@/client/engine/dispatch.ts'
+import { engineGesture } from '@/client/engine/dispatch.ts'
 
 /**
  * Apply the mutation locally, without checking it : the caller already made sure, or has
@@ -85,8 +85,9 @@ export function dispatchMutation(gameMutation: AnyGameMutation) {
     const gameState = useGameStateStore()
     const bus = useBusStore()
 
-    if (isEngineGesture(gameMutation)) {
-        return engineGesture(gameMutation)
+    const gesture = engineGesture(gameMutation)
+    if (gesture) {
+        return gesture
     }
 
     const validity = gameMutation.canApply()

@@ -4,7 +4,7 @@
  */
 
 import { Invalid, VALID, Validity } from '@/shared/types/state.ts'
-import { AnyGameMutation } from '@/shared/state/gameMutations.ts'
+import { AnyGameMutation, GameMutationName } from '@/shared/state/gameMutations.ts'
 import { LibraryCard } from '@/shared/model/Card.ts'
 import { LibraryCardType } from '@/shared/const/model.ts'
 import { AnyCardRegion } from '@/shared/types/model.ts'
@@ -54,25 +54,27 @@ function alike(a: OptionView, b: OptionView): boolean {
     return JSON.stringify({ ...a, index: 0 }) == JSON.stringify({ ...b, index: 0 })
 }
 
+// The moves that take a card out of the hand
+const FROM_HAND: GameMutationName[] = ['moveCardToRegion', 'playFaceDown', 'discard']
+
 function fromHand(gameMutation: AnyGameMutation): LibraryCard | undefined {
     const card = gameMutation.card
     return (
             card instanceof LibraryCard &&
                 card.region.is.hand &&
-                ['moveCardToRegion', 'playFaceDown', 'discard'].includes(gameMutation.name)
+                FROM_HAND.includes(gameMutation.name)
         ) ?
             card
         :   undefined
 }
 
-// A move of the user in an engine game which is a decision, not a free move on the table : the
-// projection of the engine's own answers is applied as is
-export function isEngineGesture(gameMutation: AnyGameMutation): boolean {
-    return useGameStateStore().isEngine && !engineIsProjecting() && gameMutation.isDecisionMutation
-}
-
-// Answer the decision with the user's move, telling why when it can't
-export function engineGesture(gameMutation: AnyGameMutation): Validity {
+// Answer the decision with the user's move, telling why when it can't. A move that is not a
+// decision of the user's in an engine game ( a free move on the table, or the projection of the
+// engine's own answers ) is left as it is : null
+export function engineGesture(gameMutation: AnyGameMutation): Validity | null {
+    if (!useGameStateStore().isEngine || engineIsProjecting() || !gameMutation.isDecisionMutation) {
+        return null
+    }
     const validity = decideGesture(gameMutation)
     if (validity.message) {
         useEngineStore().tellNotice(validity.message)
