@@ -23,6 +23,7 @@ import { generateCardOid } from '@/shared/state/ids.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 import { TableDiff } from '@/client/engine/projection/diff.ts'
+import { TableNarration } from '@/client/engine/projection/narration.ts'
 import { CopyIndex, PlacementIndex } from '@/client/engine/projection/indexes.ts'
 import { Layout, placementPosition } from '@/client/engine/projection/layout.ts'
 import {
@@ -40,6 +41,30 @@ import { optionNaming } from '@/client/engine/optionKinds.ts'
 import { nextTick } from 'vue'
 import type { Event, OptionView, SlotRef, TableView, Target, Zone } from '@/client/engine/api.ts'
 
+/**
+ * The minion that plays the card of a step, when the choice names one ( "play X with Y" ), by the
+ * copy of the card : it is the card the step moves out of the hand, which the choice names by its
+ * id, the engine telling its copy with the move
+ */
+function minionsPlaying(events: Event[], choice?: OptionView): Map<Copy, Copy> {
+    const minions = new Map<Copy, Copy>()
+    const played = choice?.card
+    if (choice?.kind != 'play' || choice.actor == null || !played) {
+        return minions
+    }
+    for (const event of events) {
+        if (
+            event.kind == 'card_moves' &&
+            event.from.zone == 'hand' &&
+            event.card.copy != null &&
+            (played.copy != null ? event.card.copy == played.copy : event.card.id == played.id)
+        ) {
+            minions.set(event.card.copy, choice.actor)
+        }
+    }
+    return minions
+}
+
 export class Projection {
     private cards = new CopyIndex()
     // The order of the stacks, as the view shows them
@@ -55,6 +80,10 @@ export class Projection {
     private lookup: PlacementIndex | undefined
     // What changes the game state, by the mutations a player would do
     private diff: TableDiff
+    // What the events of a step tell, in their order
+    private narration: TableNarration
+    // The minion playing the card a step plays, by the copy of the card
+    private playedBy = new Map<Copy, Copy>()
 
     // playersOid : by engine seat. The players are always read through the
     // game state, to stay reactive.
@@ -63,6 +92,7 @@ export class Projection {
         private playersOid: PlayerOid[],
     ) {
         this.diff = new TableDiff(gameState, this)
+        this.narration = new TableNarration(this.diff, this)
     }
 
     // The card of a copy, if on the table
@@ -142,7 +172,7 @@ export class Projection {
     }
 
     // An uncontrolled vampire by its place : another seat's is face down, unnamed
-    private uncontrolled(slot: SlotRef): Card | undefined {
+    uncontrolled(slot: SlotRef): Card | undefined {
         return this.card(this.places().uncontrolledAt(this.player(slot.seat).oid, slot.slot))
     }
 
@@ -169,14 +199,14 @@ export class Projection {
 
     /**
      * The table after a step : the events told with it ( a decision's effects, or the run before a
-     * decision ), and the choice it was, when it's a decision. A turn begun among those events comes
-     * first : what the new turn did ( unlocks, draws ) is logged in it
+     * decision ), and the choice it was, when it's a decision. The events narrated come first, in
+     * their order ( a turn begun : what it did, unlocks and draws, is logged in it ) ; the rest is
+     * brought to the view
      */
     apply(view: TableView, before: Event[] = [], choice?: OptionView) {
-        const turn = before.findLast(event => event.kind == 'turn')
-        if (turn?.kind == 'turn') {
-            this.diff.changeTurn(turn.turn, turn.active)
-        }
+        this.narration.events(before, view.active, choice)
+        this.narration.undone(view)
+        this.playedBy = minionsPlaying(before, choice)
 
         const read = readView(view, seat => this.player(seat))
         const placements = read.placements
@@ -198,11 +228,6 @@ export class Projection {
         this.learn(placements)
         this.move(placements)
         this.order()
-        // A transfer first of the changes of the cards and the pools : what it causes ( an oust,
-        // then the pool its predator gets ) is told after it
-        if (choice) {
-            this.transfer(choice, placements)
-        }
         this.diff.setProperties(placements)
         this.diff.setMinions(placements)
         useEngineStore().limbo = [...placements]
@@ -282,7 +307,16 @@ export class Projection {
                 continue
             }
             const copy = event.card.copy
+            // A card the narration drew is the one the engine moved : it has the copy, wherever it is
+            const drawn = this.narration.drawnFrom(event.from.seat, event.from.zone)
             if (copy == null || this.cards.has(copy) || !placements.has(copy)) {
+                continue
+            }
+            if (drawn) {
+                const key = this.cards.copyOf(drawn.oid)
+                if (key !== undefined) {
+                    this.renumber(key, copy)
+                }
                 continue
             }
             const back = this.pileBack(event.from.seat, event.from.zone, placements)
@@ -474,11 +508,13 @@ export class Projection {
                 )
             } else {
                 const movement = to.is.play ? this.position(card, placement) : { position: 0 }
+                const byMinion = this.card(this.playedBy.get(copy))
                 this.diff.project(
                     gameMutations.moveCardToRegion.createMutation(placement.player, {
                         card,
                         fromCardRegion: card.region,
                         toCardRegion: to,
+                        byMinion: byMinion?.isMinion() ? byMinion : undefined,
                         ...movement,
                     }),
                 )
@@ -521,30 +557,5 @@ export class Projection {
     private position(card: Card, placement: Placement): { x: number; y: number } {
         const layout: Layout = { card: copy => this.card(copy), placements: this.placements }
         return placementPosition(layout, card, placement)
-    }
-
-    /**
-     * A transfer of the influence phase, which is SC's influence ( or retro ) : blood and pool at
-     * once, rather than the two changes the view tells ( the log has one line, not a pair )
-     */
-    private transfer(choice: OptionView, placements: Map<Copy, Placement>) {
-        // The engine's `withdraw` is the retro ( blood back to the pool ), not a withdrawal from
-        // the game ( `withdraw_from_game` )
-        if (choice.kind != 'transfer' && choice.kind != 'withdraw') {
-            return
-        }
-        const card = this.roles(choice).card
-        const copy = card ? this.cards.copyOf(card.oid) : undefined
-        const placement = copy === undefined ? undefined : placements.get(copy)
-        if (!card || !placement) {
-            return
-        }
-        const amount = placement.blood - card.blood
-        if (amount == 0 || amount > 0 != (choice.kind == 'transfer')) {
-            return
-        }
-        this.diff.project(
-            gameMutations.influence.createMutation(placement.player, { card, amount }),
-        )
     }
 }

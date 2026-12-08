@@ -43,8 +43,8 @@ export class TableDiff {
     beginning = false
     // The library cards made minions here ( a created vampire, a token ) : unmade once no more
     private madeMinions = new Set<Copy>()
-    // SC's VP differed from the engine's once : told once, not at each view
-    private victoryPointsWarned = false
+    // SC's standing ( out of the game or not ) differed from the engine's once : told once
+    private standingReported = false
     // The mutations SC's rules would have refused, told once each ( by name and reason )
     private refusalsReported = new Set<string>()
 
@@ -176,55 +176,51 @@ export class TableDiff {
     }
 
     setSeats(view: TableView) {
-        // The view only has the pools after the move : the losses first, so that an oust is
-        // logged before the 6 pool its predator gets
-        const changes = view.seats
-            .map(seat => {
-                const player = this.lookup.player(seat.seat)
-                return { player, amount: Math.max(0, seat.pool) - player.pool }
-            })
-            .filter(change => change.amount != 0)
-            .sort((a, b) => a.amount - b.amount)
-        for (const { player, amount } of changes) {
-            this.project(gameMutations.changePool.createMutation(player, { player, amount }))
+        // The pools the events did not tell ( the table joined, an undo )
+        for (const seat of view.seats) {
+            const player = this.lookup.player(seat.seat)
+            const amount = Math.max(0, seat.pool) - player.pool
+            if (amount != 0) {
+                this.project(gameMutations.changePool.createMutation(player, { player, amount }))
+            }
         }
 
-        const edge = view.seats.find(seat => seat.edge)
-        const edgeController = edge ? this.lookup.player(edge.seat) : undefined
-        if (this.gameState.theEdgeControllerOid != edgeController?.oid) {
+        this.changeEdge(view.seats.find(seat => seat.edge)?.seat, view.active)
+        this.setStanding(view)
+    }
+
+    // The Edge goes to a seat ( none : burned ), told by `author` when no one holds it
+    changeEdge(seat: number | undefined, author: number) {
+        const controller = seat === undefined ? undefined : this.lookup.player(seat)
+        if (this.gameState.theEdgeControllerOid != controller?.oid) {
             this.project(
                 gameMutations.changeTheEdgeControl.createMutation(
-                    edgeController ?? this.lookup.player(view.active),
-                    { theEdgeController: edgeController },
+                    controller ?? this.lookup.player(author),
+                    { theEdgeController: controller },
                 ),
             )
         }
+    }
 
-        // The pool changes oust as the engine does ( Player.changePool ) : out of the game with
-        // pool left is a withdrawal ( or its undo ). SC's rules give the VP the engine gives
+    /**
+     * Who is out of the game, and the victory points : the engine's, written as they are. The log
+     * told what the events told ( a withdrawal, see narration.ts ) and what SC's pool rules do ( an
+     * oust, with its VP ) ; what the engine counts beyond ( a referendum, ousts at once ) is not
+     * SC's rules' to guess. A seat out of the game the log did not tell is a gap, told once
+     */
+    private setStanding(view: TableView) {
         for (const seat of view.seats) {
             const player = this.lookup.player(seat.seat)
             if (player.isOusted != seat.ousted) {
-                this.project(
-                    gameMutations.withdraw.createMutation(player, {
-                        player,
-                        withdraws: seat.ousted,
-                    }),
-                )
+                if (!this.beginning && !this.standingReported) {
+                    this.standingReported = true
+                    logging.captureMessage(
+                        `Engine game : seat ${seat.seat} is ${seat.ousted ? 'out of' : 'in'} the game for the engine, not for SC`,
+                    )
+                }
+                player.isOusted = seat.ousted
             }
-            const points = seat.vp_halves / 2
-            if (player.victoryPoints == points) {
-                continue
-            }
-            if (this.beginning) {
-                // What the game gave before ( a referendum ) is not SC's rules' to guess
-                player.victoryPoints = points
-            } else if (!this.victoryPointsWarned) {
-                this.victoryPointsWarned = true
-                logging.captureMessage(
-                    `Engine game : ${player.victoryPoints} VP for seat ${seat.seat}, the engine says ${points}`,
-                )
-            }
+            player.victoryPoints = seat.vp_halves / 2
         }
     }
 
@@ -249,11 +245,15 @@ export class TableDiff {
 
     setTurn(view: TableView) {
         this.changeTurn(view.turn, view.active)
-        const phase = PHASES[view.phase]
-        if (phase && this.gameState.turnPhase != phase) {
+        this.changePhase(view.phase, view.active)
+    }
+
+    changePhase(phase: Phase, activeSeat: number) {
+        const turnPhase = PHASES[phase]
+        if (turnPhase && this.gameState.turnPhase != turnPhase) {
             this.project(
-                gameMutations.goToTurnPhase.createMutation(this.lookup.player(view.active), {
-                    index: TurnSequence.indexOf(phase),
+                gameMutations.goToTurnPhase.createMutation(this.lookup.player(activeSeat), {
+                    index: TurnSequence.indexOf(turnPhase),
                 }),
             )
         }

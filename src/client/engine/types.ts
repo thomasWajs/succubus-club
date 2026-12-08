@@ -5,6 +5,7 @@ import type {
     Event,
     OptionKind,
     OptionView,
+    SlotRef,
     TableView,
     Target,
     VoteTotals,
@@ -64,6 +65,8 @@ export type TableLookup = {
     card(copy: Copy | null | undefined): Card | undefined
     player(seat: number): Player
     target(target: Target | null | undefined): Card | Player | undefined
+    // An uncontrolled vampire by its place, as the last view had it
+    uncontrolled(slot: SlotRef): Card | undefined
 }
 
 // What an option names on the table, by role
