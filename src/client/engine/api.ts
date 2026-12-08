@@ -1,6 +1,6 @@
-/* zvtes protocol 3.2.0 (docs/protocol.md): generated from
+/* zvtes protocol 3.8.0 (docs/protocol.md): generated from
  * crates/api/schema.json by scripts/gen_ts.py, do not edit. */
-export const PROTOCOL_VERSION = '3.2.0'
+export const PROTOCOL_VERSION = '3.8.0'
 
 /**
  * Take the seat (the first frame on a connection: the seat's token,
@@ -135,6 +135,16 @@ type OutPresence = {
 }
 
 /**
+ * Sent first (unnumbered) when a seat joins `after` 0 and the host holds
+ * every message: those up to `through` are the game so far, told again;
+ * the ones after it are live (docs/protocol.md §2).
+ */
+type OutReplay = {
+    through: number
+    type: 'replay'
+}
+
+/**
  * A message as sent: numbered per seat from 1, so a client rejoining
  * `after` the last it received gets the rest.
  */
@@ -142,7 +152,7 @@ export type Out = {
     /** The client id of the command it answers (an `error`). */
     reply_to?: number | null
     seq: number
-} & (OutJoined | OutEvents | OutDecision | OutOver | OutError | OutNoted | OutPresence)
+} & (OutJoined | OutEvents | OutDecision | OutOver | OutError | OutNoted | OutPresence | OutReplay)
 
 export type GameSpec = {
     /** The client's self-description ("succubus-club 1.4"), recorded. */
@@ -428,6 +438,11 @@ export type ActionView = {
 
 /** Points allocated to a Methuselah or a card in play. */
 export type Allocated = {
+    /**
+     * What each allocated point does to `to` (e.g. `pool` `n` −1 burns
+     * pool, `pool` `n` +1 gains pool, `burn` burns the card).
+     */
+    effects?: Effect[]
     points: number
     to: Target
 }
@@ -1325,6 +1340,16 @@ type EventTraits = {
 }
 
 /**
+ * A minion's live effective Disciplines and virtues now (the view's
+ * `disciplines`), told when they changed since the last view.
+ */
+type EventDisciplines = {
+    disciplines: DisciplineLevel[]
+    kind: 'disciplines'
+    minion: number
+}
+
+/**
  * A Methuselah's victory points now, in halves (the view's
  * `vp_halves`), told when they changed since the last view: an oust's
  * predator, the last one standing, a survivor at the time limit.
@@ -1340,6 +1365,13 @@ type EventTitle = {
     kind: 'title'
     minion: number
     title?: Title | null
+}
+
+/** A vampire's live sect now (absent: non-vampire or contested). */
+type EventSect = {
+    kind: 'sect'
+    minion: number
+    sect?: Sect | null
 }
 
 type EventTorpor = {
@@ -1537,8 +1569,10 @@ export type Event = {
     | EventCapacity
     | EventMarkers
     | EventTraits
+    | EventDisciplines
     | EventVictoryPoints
     | EventTitle
+    | EventSect
     | EventTorpor
     | EventIncapacitated
     | EventOusted
@@ -1658,12 +1692,22 @@ export type MinionView = {
     card: Card
     cards: InPlayView[]
     contested?: boolean
+    /**
+     * Its live effective Disciplines and virtues (printed, gained, granted,
+     * or lent), absent while contested.
+     */
+    disciplines?: DisciplineLevel[]
     kind: MinionKind
     locked: boolean
     markers?: Marker[]
     name: string
     /** The Methuselah whose ash heap it goes to, when not its controller. */
     owner?: number | null
+    /**
+     * Its live sect (printed, overridden, or considered), absent for
+     * non-vampires or while contested.
+     */
+    sect?: Sect | null
     /** Cards stored on it face down (Hukros), hidden to others, top last. */
     stored?: Card[]
     title?: Title | null
@@ -1826,6 +1870,12 @@ export type OptionView = {
     index: number
     kind: OptionKind
     /**
+     * True when the engine classifies this offered option as cycle/no-effect
+     * noise (`OptionRelevance::Noise(_)`), e.g. out-of-moment wakes or
+     * unneeded denials.
+     */
+    low_impact?: boolean
+    /**
      * The minion the option is about otherwise (blocker, voter, payer,
      * the vampire an ability is on).
      */
@@ -1888,6 +1938,12 @@ type PlayerExternalAgent = {
 }
 
 export type Player = PlayerHuman | PlayerBot | PlayerExternalAgent
+
+/**
+ * Interactive prompting policy for a seat (`Settings::prompt_mode`,
+ * docs/protocol.md §8).
+ */
+export type PromptMode = 'all' | 'smart'
 
 /**
  * What a choice an effect asks is for (the engine's interrupt): with
@@ -2203,7 +2259,7 @@ export type SeatView = {
     /**
      * Imbued that lost their last life, controlled, not ready, a life
      * gained there keeping them in it (rulebook "Appendix: Imbued Rules"
-     * 5; rules-qa 87.43).
+     * 5).
      */
     incapacitated?: MinionView[]
     /** Top last. */
@@ -2248,21 +2304,19 @@ export type SeatView = {
     withdrew?: boolean
 }
 
+/** A vampire's sect (rulebook "Vampiric Sects"). */
+export type Sect = 'camarilla' | 'anarch' | 'independent' | 'sabbat' | 'laibon' | 'unknown'
+
 /**
  * A seat's preferences (fields left out take their default); changed during
  * the game by `Command::Settings` (docs/protocol.md §8).
  */
 export type Settings = {
-    /**
-     * Asked about every opportunity (true), or only in its moment (false): a
-     * wake outside an action that concerns the seat, a block denial short of
-     * the action's stealth, an any-time ability where nothing else is on offer
-     * are passed over; a decision left with a pass alone passes by itself.
-     */
-    opportunities?: boolean
+    /** Interactive prompting policy (`all` or `smart`, default `all`). */
+    prompt_mode?: PromptMode
     /**
      * Per-window stop / auto-pass overrides: absent windows follow
-     * `opportunities`.
+     * `prompt_mode`.
      */
     stops?: Record<string, StopMode>
     /**
@@ -2280,10 +2334,10 @@ export type Settings = {
 
 /**
  * Some settings to change; the others stay. In `stops`, a `null` value clears
- * that window's override back to the default (`opportunities`).
+ * that window's override back to `prompt_mode`.
  */
 export type SettingsPatch = {
-    opportunities?: boolean | null
+    prompt_mode?: PromptMode | null
     stops?: Record<string, StopMode | null> | null
     text?: boolean | null
     views?: Views | null
@@ -2450,6 +2504,8 @@ export type Terms = {
     cards?: number[]
     /** Snake_case clan id. */
     clan?: string | null
+    /** What the chosen `seats` or `cards` get if the referendum passes. */
+    effects?: Effect[]
     /**
      * The Methuselahs points are still to be allocated to, in order: the
      * first is allocated to now, the last gets the rest.

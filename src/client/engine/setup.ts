@@ -86,7 +86,7 @@ export async function setupEngineGame(): Promise<() => void> {
                         settings: {
                             views: 'steps',
                             text: true,
-                            opportunities: false,
+                            prompt_mode: 'smart',
                         },
                     },
                 }
