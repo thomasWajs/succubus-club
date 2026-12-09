@@ -124,14 +124,14 @@
                         :timeVisible="showTime"
                         :isMostRecent="rowEntries(row).includes(lastLogEntry)"
                         :isHighlighted="isHighlighted(row)"
-                        @link="linkedMutationId = $event"
+                        @link="linked = $event"
                     />
                     <LogSeparator
                         v-else
                         :row="row"
                         :isHighlighted="isHighlighted(row)"
                         :data-row-key="row.key"
-                        @link="linkedMutationId = $event"
+                        @link="linked = $event"
                     />
                 </template>
 
@@ -217,13 +217,13 @@ import LogLine from '@/client/ui/ingame/rightColumn/log/LogLine.vue'
 import LogSeparator from '@/client/ui/ingame/rightColumn/log/LogSeparator.vue'
 import {
     buildLogRows,
+    isLinked,
+    LogLink,
     LogRow,
     reuseLogRows,
     rowEntries,
-    rowMutationIds,
 } from '@/client/ui/ingame/rightColumn/log/logRows.ts'
 import { getAuthorColorRgba } from '@/shared/colors.ts'
-import { GameMutationId } from '@/shared/state/gameMutations.ts'
 import { LogEntry } from '@/shared/types/history.ts'
 import { logPlayerName } from '@/client/ui/ingame/rightColumn/log/logText.ts'
 
@@ -302,11 +302,10 @@ const lastSeenEntry = shallowRef<LogEntry | undefined>(lastLogEntry.value)
 
 /** Undos : hovering one highlights the undone entry, always close above **/
 
-const linkedMutationId = ref<GameMutationId | null>(null)
+const linked = ref<LogLink | null>(null)
 
 function isHighlighted(row: LogRow) {
-    const linked = linkedMutationId.value
-    return linked !== null && rowMutationIds(row).includes(linked)
+    return linked.value !== null && isLinked(row, linked.value)
 }
 
 function scrollLog() {

@@ -67,6 +67,9 @@ export type TableLookup = {
     target(target: Target | null | undefined): Card | Player | undefined
     // An uncontrolled vampire by its place, as the last view had it
     uncontrolled(slot: SlotRef): Card | undefined
+    // The card a `card_moves` is about, brought to where the view puts it : found, or made if the
+    // table does not have it yet. Nothing for what the view does not show ( a hidden pile )
+    moved(event: Extract<Event, { kind: 'card_moves' }>): void
 }
 
 // What an option names on the table, by role

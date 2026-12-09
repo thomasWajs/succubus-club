@@ -54,6 +54,17 @@ export type LogEntry = {
     text: string
     // What a game log entry says, translated by the client
     message?: I18NMessage
+    // What the rules engine says of a moment of its game, in its own words ( English ) : an entry of
+    // its own, which no mutation made. It has the turn and phase stamps of a game log entry, and no
+    // mutationId
+    engineText?: string
+    // The decision of the rules engine whose step the line belongs to : an undo of the engine
+    // back to a decision undoes the lines of that decision and the ones after
+    decision?: number
+    // Undone by an undo of the engine ( numbered in the game ) : kept in the log, struck through
+    undoneBy?: number
+    // Brings the table back for an undo of the engine ( the same number ) : tagged as an undo
+    undoes?: number
     timestamp: Date
     authorName: string
     authorColorRgba: string

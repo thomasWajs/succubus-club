@@ -4,7 +4,7 @@
         v-if="hasUndo"
         class="undo-button"
         :title="t('rightColumn.undoTitle')"
-        @click.stop="undoLastAction()"
+        @click.stop="undo()"
     >
         <Icon name="undo" />
     </button>
@@ -15,21 +15,38 @@ import { computed } from 'vue'
 import { t } from '@/client/i18n/index.ts'
 import { useHistoryStore } from '@/client/store/history.ts'
 import { undoLastAction } from '@/client/state/gameMutations.ts'
+import { engineUndoStep } from '@/client/engine/session.ts'
 import Icon from '@/client/ui/components/Icon.vue'
 import { GameMutationId } from '@/shared/state/gameMutations.ts'
+import { LogEntry } from '@/shared/types/history.ts'
 
-const { mutationIds } = defineProps<{
+const { mutationIds, entries } = defineProps<{
     // The mutations of the row
     mutationIds: GameMutationId[]
+    // The entries of the row
+    entries: LogEntry[]
 }>()
 
 const history = useHistoryStore()
 
-// The undo button sits on the last action of the self player that can still be undone
+// The undo button sits on the last action of the self player that can still be undone. In a game
+// of the rules engine, on the last line its undo does not leave out
 const hasUndo = computed(() => {
     const mutation = history.nextCancellableMutation
-    return mutation !== null && mutationIds.includes(mutation.id)
+    if (mutation !== null) {
+        return mutationIds.includes(mutation.id)
+    }
+    const entry = history.nextEngineUndoEntry
+    return entry !== null && entries.includes(entry)
 })
+
+function undo() {
+    if (history.nextCancellableMutation !== null) {
+        undoLastAction()
+    } else {
+        engineUndoStep()
+    }
+}
 </script>
 
 <style lang="scss" scoped>

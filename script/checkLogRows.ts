@@ -1,7 +1,7 @@
-﻿/**
+/**
  * Checks the log rows built from hand-written log entries : turn and phase separators, author
  * blocks, grouped counter changes and their texts, what a single Undo takes back, the standing
- * details of a pool change, and the reuse of unchanged rows. Run it after any change to the logs :
+ * details of a pool change, the lines an engine undo takes back, and the reuse of unchanged rows. Run it after any change to the logs :
  *
  *     npm run log:check
  *
@@ -18,10 +18,13 @@ import {
     buildLogRows,
     groupLineText,
     groupTotal,
+    isLinked,
     LogRow,
     reuseLogRows,
+    undoLink,
 } from '@/client/ui/ingame/rightColumn/log/logRows.ts'
 import { joinsUndoGroup, signedAmount } from '@/shared/state/history/logEntries.ts'
+import { HistoryStore } from '@/shared/state/history/historyStore.ts'
 import { type I18NMessage, msg } from '@/shared/i18n/message.ts'
 import { englishText } from '@/shared/i18n/english.ts'
 
@@ -154,7 +157,25 @@ function chat(text: string): LogEntry {
     }
 }
 
+// What the rules engine says : no mutation behind it, stamped with the turn and phase
+function engine(text: string): LogEntry {
+    return {
+        text: '',
+        engineText: text,
+        timestamp: new Date(0),
+        authorName: game.author,
+        authorColorRgba: 'rgba(0, 0, 0, 1)',
+        turnNumber: game.turn,
+        turnPhaseIndex: game.phase,
+        activePlayerOid: game.activePlayer,
+    }
+}
+
 function lineEnglish(entries: LogEntry[]): string {
+    const last = entries[entries.length - 1]
+    if (last.engineText !== undefined) {
+        return last.engineText
+    }
     const line = groupLineText(entries)
     return 'message' in line ? englishText(line.message) : line.text
 }
@@ -299,6 +320,38 @@ const cases: Case[] = [
         name: 'chat shows below a phase change',
         entries: () => [goToPhase(MASTER), chat('hi')],
         expected: ['Turn 1', 'Master phase', 'Alice: hi'],
+    },
+    {
+        name: 'an engine line joins the block of its author, in its phase',
+        entries: () => [pool(1), engine('Bot1 bleeds'), pool(1)],
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: +1 pool on P',
+            'Bot1 bleeds',
+            '+1 pool on P',
+        ],
+    },
+    {
+        name: 'an engine line is in a phase of its own, not chat',
+        entries: () => [
+            goToPhase(MASTER),
+            engine('Bot1 plays Vessel'),
+            goToPhase(MINION),
+            engine('Bot1 bleeds'),
+        ],
+        expected: [
+            'Turn 1',
+            'Master phase',
+            'Alice: Bot1 plays Vessel',
+            'Minion phase +',
+            'Bot1 bleeds',
+        ],
+    },
+    {
+        name: 'engine lines are not grouped',
+        entries: () => [engine('Bot1 draws'), engine('Bot1 draws')],
+        expected: ['Turn 1', 'Unlock phase *', 'Alice: Bot1 draws', 'Bot1 draws'],
     },
     {
         name: 'another author breaks the block and the group',
@@ -580,6 +633,62 @@ if (!checkRowReuse()) {
     print('FAIL row reuse : unchanged rows keep their objects, changed ones are new')
 }
 
-const total = cases.length + undoCases.length + detailCases.length + reuseCases
+/**
+ * Engine undo : the lines of the decisions an undo took back stay, undone, and never group with
+ * the lines of the same kind that follow
+ */
+
+function undoneFlags(store: HistoryStore): string {
+    return store.logEntries.map(logged => (logged.undoneBy !== undefined ? 'u' : '-')).join('')
+}
+
+function checkEngineUndo(): string | null {
+    reset()
+    game.nextId = 1
+    const decided = (decision?: number): LogEntry => ({ ...pool(1), decision })
+    const store = new HistoryStore()
+    // Lines of the decisions 0, 1 and 2, then a chat line, which has none
+    store.logEntries = [decided(0), decided(1), decided(2), chat('hi')]
+    store.undoDecisions(1, 1)
+    if (undoneFlags(store) !== '-uu-') {
+        return `undo to 1 : ${undoneFlags(store)}`
+    }
+    // The game goes on from 1, with lines of its own : another undo to 2 leaves them
+    store.logEntries.push(decided(1), decided(2))
+    store.undoDecisions(2, 2)
+    if (undoneFlags(store) !== '-uu-' + '-u') {
+        return `undo to 2 : ${undoneFlags(store)}`
+    }
+    store.undoDecisions(1, 3)
+    if (undoneFlags(store) !== '-uu-' + 'uu') {
+        return `undo to 1 again : ${undoneFlags(store)}`
+    }
+    // An undone change and the next one are two lines : they do not add up
+    const rows = buildLogRows([{ ...decided(1), undoneBy: 1 }, decided(1)], new Set())
+    const lines = rows.filter(row => row.kind === 'line')
+    if (lines.length !== 2) {
+        return `an undone change grouped with the next one : ${lines.length} line`
+    }
+    // The tag of the line bringing the table back points at the lines of its undo, not at others
+    const wayBack: LogEntry = { ...decided(0), undoes: 1 }
+    const link = undoLink(wayBack)
+    const [undone, other] = rows.filter(row => row.kind === 'line')
+    if (!link || !isLinked(undone, link) || isLinked(other, link)) {
+        return 'the undo tag does not point at the lines of its undo'
+    }
+    if (undoLink(decided(0)) !== null) {
+        return 'a line that undoes nothing has an undo tag'
+    }
+    return null
+}
+
+const engineUndoFailure = checkEngineUndo()
+const engineUndoCases = 1
+if (engineUndoFailure) {
+    failures++
+    print(`FAIL engine undo : ${engineUndoFailure}`)
+}
+
+const total = cases.length + undoCases.length + detailCases.length + reuseCases + engineUndoCases
 print(`${total - failures} / ${total} cases pass`)
 process.exit(failures > 0 ? 1 : 0)

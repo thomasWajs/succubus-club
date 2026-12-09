@@ -41,6 +41,8 @@ import { optionNaming } from '@/client/engine/optionKinds.ts'
 import { nextTick } from 'vue'
 import type { Event, OptionView, SlotRef, TableView, Target, Zone } from '@/client/engine/api.ts'
 
+type EventOf<Kind extends Event['kind']> = Extract<Event, { kind: Kind }>
+
 /**
  * The minion that plays the card of a step, when the choice names one ( "play X with Y" ), by the
  * copy of the card : it is the card the step moves out of the hand, which the choice names by its
@@ -65,6 +67,54 @@ function minionsPlaying(events: Event[], choice?: OptionView): Map<Copy, Copy> {
     return minions
 }
 
+/**
+ * The copies whose move the log does not tell with SC's "Move X from Y to Z" : the engine tells it
+ * in words ( "Vessel comes into play on Whisper" ), or the play told it already : a card played
+ * that goes to the ash heap ( a combat card, a master, an action modifier, a reaction ) is not put
+ * in play, it is discarded as it is played
+ */
+function silentMoves(events: Event[]): Set<Copy> {
+    const silent = new Set<Copy>()
+    for (const event of events) {
+        if (
+            event.kind == 'card_moves' &&
+            event.from.zone == 'limbo' &&
+            event.to.zone == 'ash_heap' &&
+            event.card.copy != null
+        ) {
+            silent.add(event.card.copy)
+        }
+        if (!event.text) {
+            continue
+        }
+        switch (event.kind) {
+            case 'enters_play':
+            case 'leaves_play':
+            case 'moves':
+                if (event.card.copy != null) {
+                    silent.add(event.card.copy)
+                }
+                break
+            case 'torpor':
+            case 'incapacitated':
+                silent.add(event.minion)
+                break
+        }
+    }
+    return silent
+}
+
+// The last event of the step moving each copy
+function lastMoves(events: Event[]): Map<Copy, Event> {
+    const moves = new Map<Copy, Event>()
+    for (const event of events) {
+        if (event.kind == 'card_moves' && event.card.copy != null) {
+            moves.set(event.card.copy, event)
+        }
+    }
+    return moves
+}
+
 export class Projection {
     private cards = new CopyIndex()
     // The order of the stacks, as the view shows them
@@ -84,6 +134,14 @@ export class Projection {
     private narration: TableNarration
     // The minion playing the card a step plays, by the copy of the card
     private playedBy = new Map<Copy, Copy>()
+    // Where each copy is in the view of the step : the last view, once the events are told
+    private incoming = new Map<Copy, Placement>()
+    // The last move of the step for each copy : the one that brings the card where the view has it
+    private lastMoves = new Map<Copy, Event>()
+    // The copies whose move is applied without a line of SC's ( see silentMoves )
+    private silent = new Set<Copy>()
+    // The cards a stack moved by the events is remounted on
+    private remounted = new Set<CardOid>()
 
     // playersOid : by engine seat. The players are always read through the
     // game state, to stay reactive.
@@ -204,20 +262,25 @@ export class Projection {
      * brought to the view
      */
     apply(view: TableView, before: Event[] = [], choice?: OptionView) {
-        this.narration.events(before, view.active, choice)
-        this.narration.undone(view)
-        this.playedBy = minionsPlaying(before, choice)
-
+        // Read first : a card moved by an event is brought to where this view has it, as the event
+        // comes. The lookups of the events stay on the previous view until they are told
         const read = readView(view, seat => this.player(seat))
         const placements = read.placements
-        this.stacks = read.stacks
+        this.incoming = placements
         this.viewer = read.viewer
-        this.placements = placements
-        this.lookup = undefined
+        this.playedBy = minionsPlaying(before, choice)
+        this.lastMoves = lastMoves(before)
+        this.silent = silentMoves(before)
         if (choice?.kind == 'influence_out' && choice.slot) {
             this.influenceOut(choice.slot, view)
         }
-        this.leftHiddenPile(before, placements)
+
+        this.narration.events(before, view.active, choice)
+        this.narration.undone(view)
+
+        this.stacks = read.stacks
+        this.placements = placements
+        this.lookup = undefined
 
         this.removeGone(placements)
         for (const [copy, placement] of placements) {
@@ -296,40 +359,65 @@ export class Projection {
     }
 
     /**
-     * Cards that left a pile the view hides ( a hand, a library ) for a place it shows : the engine
-     * numbers them there, but the pile's back, numbered by its place, is the card's Card already.
-     * It becomes that copy, so the card moves to where it lands, instead of a new one appearing
-     * there. The events tell from which pile, the backs the view no longer has which one vanished
+     * A card that left a pile the view hides ( a hand, a library ) for a place it shows : the engine
+     * numbers it there, but the pile's back, numbered by its place, is the card's Card already. It
+     * becomes that copy, so the card moves to where it lands, instead of a new one appearing there.
+     * The event tells from which pile, the backs the view no longer has which one vanished
      */
-    private leftHiddenPile(events: Event[], placements: Map<Copy, Placement>) {
-        for (const event of events) {
-            if (event.kind != 'card_moves' || !PILE_ZONES.includes(event.from.zone)) {
-                continue
-            }
-            const copy = event.card.copy
-            // A card the narration drew is the one the engine moved : it has the copy, wherever it is
-            const drawn = this.narration.drawnFrom(event.from.seat, event.from.zone)
-            if (copy == null || this.cards.has(copy) || !placements.has(copy)) {
-                continue
-            }
-            if (drawn) {
-                const key = this.cards.copyOf(drawn.oid)
-                if (key !== undefined) {
-                    this.renumber(key, copy)
-                }
-                continue
-            }
-            const back = this.pileBack(event.from.seat, event.from.zone, placements)
-            if (back === undefined) {
-                continue
-            }
-            // A crypt card does not become a library card, nor the other way round
-            const card = this.card(back)
-            if (card?.isCrypt != (event.card.crypt ?? false)) {
-                continue
-            }
-            this.renumber(back, copy)
+    private leftHiddenPile(event: EventOf<'card_moves'>, placements: Map<Copy, Placement>) {
+        if (!PILE_ZONES.includes(event.from.zone)) {
+            return
         }
+        const copy = event.card.copy
+        // A card the narration drew is the one the engine moved : it has the copy, wherever it is
+        const drawn = this.narration.drawnFrom(event.from.seat, event.from.zone)
+        if (copy == null || this.cards.has(copy) || !placements.has(copy)) {
+            return
+        }
+        if (drawn) {
+            const key = this.cards.copyOf(drawn.oid)
+            if (key !== undefined) {
+                this.renumber(key, copy)
+            }
+            return
+        }
+        const back = this.pileBack(event.from.seat, event.from.zone, placements)
+        if (back === undefined) {
+            return
+        }
+        // A crypt card does not become a library card, nor the other way round
+        const card = this.card(back)
+        if (card?.isCrypt != (event.card.crypt ?? false)) {
+            return
+        }
+        this.renumber(back, copy)
+    }
+
+    /**
+     * A card an event moves, as the event comes : its identity bound if it left a hidden pile, then,
+     * on the last move of the step for its copy, made if the table lacks it and brought where the
+     * view has it. Left to the pass after the events when the view does not show it ( a hidden
+     * pile ), or shows it on a card not in place yet
+     */
+    moved(event: EventOf<'card_moves'>) {
+        this.leftHiddenPile(event, this.incoming)
+        const copy = event.card.copy
+        const placement = copy == null ? undefined : this.incoming.get(copy)
+        if (copy == null || !placement || this.lastMoves.get(copy) !== event) {
+            return
+        }
+        if (placement.host !== undefined) {
+            const host = this.card(placement.host)
+            const hostAt = this.incoming.get(placement.host)
+            if (!host || !hostAt || host.region.oid != hostAt.region.oid) {
+                return
+            }
+        }
+        if (!this.cards.has(copy)) {
+            this.create(copy, placement)
+        }
+        this.learnCopy(copy, placement)
+        this.moveCopy(copy, placement, this.remounted)
     }
 
     // The back of a seat's hidden pile that the card leaving it was : one the view no longer has.
@@ -438,20 +526,24 @@ export class Projection {
     // A card the viewer now knows ( a card played, drawn, revealed ), or knows no more
     private learn(placements: Map<Copy, Placement>) {
         for (const [copy, placement] of placements) {
-            const card = this.card(copy)
-            if (!card) {
-                continue
-            }
-            const krcgId = placement.card.id?.toString()
-            if (card.krcgId == krcgId) {
-                continue
-            }
-            if (krcgId === undefined) {
-                this.forget(card.oid)
-            } else {
-                this.know(card.oid, krcgId)
-                card.initMinionAttrs()
-            }
+            this.learnCopy(copy, placement)
+        }
+    }
+
+    private learnCopy(copy: Copy, placement: Placement) {
+        const card = this.card(copy)
+        if (!card) {
+            return
+        }
+        const krcgId = placement.card.id?.toString()
+        if (card.krcgId == krcgId) {
+            return
+        }
+        if (krcgId === undefined) {
+            this.forget(card.oid)
+        } else {
+            this.know(card.oid, krcgId)
+            card.initMinionAttrs()
         }
     }
 
@@ -475,50 +567,11 @@ export class Projection {
         const ordered = [...placements].sort(
             ([, a], [, b]) => Number(a.host !== undefined) - Number(b.host !== undefined),
         )
-        const hosts = new Set<CardOid>()
+        // Those of the cards the events moved are in already
+        const hosts = this.remounted
+        this.remounted = new Set()
         for (const [copy, placement] of ordered) {
-            const spot = `${placement.spot}:${placement.host ?? ''}`
-            const before = this.spots.get(copy)
-            this.spots.set(copy, spot)
-            const card = this.card(copy)
-            if (!card) {
-                continue
-            }
-            const to = placement.region
-            const host = this.card(placement.host)
-            // Just created ( placed already ) or moved below
-            // A stack moved whole ( its bearer to torpor and back ) is remounted : put in order again
-            if (
-                (placement.spot == Spot.Attached || placement.spot == Spot.Stored) &&
-                host &&
-                (before != spot || card.region.oid != to.oid)
-            ) {
-                hosts.add(host.oid)
-            }
-            if (card.region.oid == to.oid) {
-                // Same region : moved only when its spot changed, the user may arrange the rest
-                if (!to.is.play || before === undefined || before == spot) {
-                    continue
-                }
-                this.diff.project(
-                    gameMutations.moveCard.createMutation(placement.player, {
-                        card,
-                        ...this.position(card, placement),
-                    }),
-                )
-            } else {
-                const movement = to.is.play ? this.position(card, placement) : { position: 0 }
-                const byMinion = this.card(this.playedBy.get(copy))
-                this.diff.project(
-                    gameMutations.moveCardToRegion.createMutation(placement.player, {
-                        card,
-                        fromCardRegion: card.region,
-                        toCardRegion: to,
-                        byMinion: byMinion?.isMinion() ? byMinion : undefined,
-                        ...movement,
-                    }),
-                )
-            }
+            this.moveCopy(copy, placement, hosts)
         }
         for (const copy of [...this.spots.keys()]) {
             if (!placements.has(copy)) {
@@ -553,9 +606,58 @@ export class Projection {
         }
     }
 
+    // A card brought to where the view has it, when its region or its place changed. `hosts` gets
+    // the cards a stack moved whole is remounted on
+    private moveCopy(copy: Copy, placement: Placement, hosts: Set<CardOid>) {
+        const spot = `${placement.spot}:${placement.host ?? ''}`
+        const before = this.spots.get(copy)
+        this.spots.set(copy, spot)
+        const card = this.card(copy)
+        if (!card) {
+            return
+        }
+        const to = placement.region
+        const host = this.card(placement.host)
+        // Just created ( placed already ) or moved below
+        // A stack moved whole ( its bearer to torpor and back ) is remounted : put in order again
+        if (
+            (placement.spot == Spot.Attached || placement.spot == Spot.Stored) &&
+            host &&
+            (before != spot || card.region.oid != to.oid)
+        ) {
+            hosts.add(host.oid)
+        }
+        if (card.region.oid == to.oid) {
+            // Same region : moved only when its spot changed, the user may arrange the rest
+            if (!to.is.play || before === undefined || before == spot) {
+                return
+            }
+            this.diff.project(
+                gameMutations.moveCard.createMutation(placement.player, {
+                    card,
+                    ...this.position(card, placement),
+                }),
+                this.silent.has(copy),
+            )
+        } else {
+            const movement = to.is.play ? this.position(card, placement) : { position: 0 }
+            const byMinion = this.card(this.playedBy.get(copy))
+            this.diff.project(
+                gameMutations.moveCardToRegion.createMutation(placement.player, {
+                    card,
+                    fromCardRegion: card.region,
+                    toCardRegion: to,
+                    byMinion: byMinion?.isMinion() ? byMinion : undefined,
+                    ...movement,
+                }),
+                this.silent.has(copy),
+            )
+        }
+    }
+
     // Where a card arriving in a play region lands
     private position(card: Card, placement: Placement): { x: number; y: number } {
-        const layout: Layout = { card: copy => this.card(copy), placements: this.placements }
+        const layout: Layout = { card: copy => this.card(copy), placements: this.incoming }
         return placementPosition(layout, card, placement)
     }
 }

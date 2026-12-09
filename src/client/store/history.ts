@@ -3,10 +3,12 @@ import { acceptHMRUpdate } from 'pinia'
 import { defineOptionStore } from 'pinia-class-transformer'
 import { HistoryStore } from '@/shared/state/history/historyStore.ts'
 import { joinsUndoGroup } from '@/shared/state/history/logEntries.ts'
-import { MutationHistoryEntry } from '@/shared/types/history.ts'
+import { LogDetail, LogEntry, MutationHistoryEntry } from '@/shared/types/history.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
+import { useEngineStore } from '@/client/store/engine.ts'
 import { AnyGameMutation } from '@/shared/state/gameMutations.ts'
+import { Player } from '@/shared/model/Player.ts'
 
 export class ClientHistoryStore extends HistoryStore {
     get nextCancellableMutation(): MutationHistoryEntry | null {
@@ -89,6 +91,47 @@ export class ClientHistoryStore extends HistoryStore {
 
     addGameMutation(gameMutation: AnyGameMutation) {
         super.addGameMutation(gameMutation, markRaw)
+    }
+
+    addLogDetail(entry: LogEntry, detail: LogDetail, groupSuffix?: string) {
+        super.addLogDetail(entry, detail, groupSuffix, markRaw)
+    }
+
+    undoDecisions(from: number, undo: number) {
+        super.undoDecisions(from, undo, markRaw)
+    }
+
+    /**
+     * The entry the undo of the rules engine sits on, while the user can undo : the latest one the
+     * engine's undo has not undone, and that is not itself the way back of an undo ( as SC's undo
+     * skips what cancels ). A turn or phase change is a separator, dropped from the log rows when
+     * lines follow it : it only counts as the last entry
+     */
+    get nextEngineUndoEntry(): LogEntry | null {
+        if (!useGameStateStore().isEngine || !useEngineStore().pending?.undo) {
+            return null
+        }
+        const isUndoable = (entry: LogEntry) =>
+            entry.decision !== undefined &&
+            entry.undoneBy === undefined &&
+            entry.undoes === undefined
+        const last = this.logEntries.at(-1)
+        if (last && isUndoable(last)) {
+            return last
+        }
+        return (
+            this.logEntries.findLast(
+                entry =>
+                    isUndoable(entry) &&
+                    entry.mutationName !== 'goToTurn' &&
+                    entry.mutationName !== 'goToTurnPhase',
+            ) ?? null
+        )
+    }
+
+    // What the rules engine says, by the author of the moment it tells
+    addEngineText(engineText: string, author: Player) {
+        this.addEngineEntry(engineText, author, useGameStateStore(), markRaw)
     }
 }
 

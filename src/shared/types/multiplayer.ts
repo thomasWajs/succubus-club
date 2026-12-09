@@ -212,6 +212,10 @@ export type InternedLogEntry = {
     x?: GameMutationId // cancelsMutationId
     f?: true // resolvesConflict
     e?: InternId // message, as a json string index in stringPool
+    n?: InternId // engineText as string index in stringPool
+    s?: number // decision of the rules engine
+    b?: number // undoneBy
+    y?: number // undoes
     d?: InternId // details, as a json string index in stringPool
     // group key as string index in stringPool, group amount, 1 for a toggle
     g?: [InternId, number] | [InternId, number, 1]

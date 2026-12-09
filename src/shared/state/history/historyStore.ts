@@ -1,9 +1,10 @@
 import { AnyGameMutation, GameMutationId } from '@/shared/state/gameMutations.ts'
-import { ChatMessage, LogEntry, MutationHistoryEntry } from '@/shared/types/history.ts'
+import { ChatMessage, LogDetail, LogEntry, MutationHistoryEntry } from '@/shared/types/history.ts'
 import {
     authorFromPlayer,
     DEFAULT_CHAT_AUTHOR_COLOR_RGBA,
     getActionLineFold,
+    isChatEntry,
     secureLogDetails,
     secureMessageRefs,
 } from '@/shared/state/history/logEntries.ts'
@@ -14,6 +15,8 @@ import {
 } from '@/shared/serialization.ts'
 import { SerializedHistory } from '@/shared/types/multiplayer.ts'
 import { GameId, PlayerOid } from '@/shared/types/model.ts'
+import { GameState } from '@/shared/state/gameState.ts'
+import { Player } from '@/shared/model/Player.ts'
 import LZString from 'lz-string'
 import { getLogger } from '@/shared/registries.ts'
 
@@ -28,6 +31,10 @@ export class HistoryStore {
     gameMutations: MutationHistoryEntry[] = []
     // Archive old history as a gigantic compacted ( lz-string ) serialized json
     archive = ''
+    // The decision of the rules engine the lines logged now belong to, while it tells a step
+    decision: number | undefined = undefined
+    // The undo of the engine the lines logged now bring the table back for, if any
+    undoes: number | undefined = undefined
 
     // Getters
 
@@ -82,6 +89,8 @@ export class HistoryStore {
             let logEntry: LogEntry = {
                 text: '',
                 message,
+                decision: this.decision,
+                undoes: this.undoes,
                 timestamp: gameMutation.timestamp,
                 authorName,
                 authorColorRgba,
@@ -122,16 +131,82 @@ export class HistoryStore {
         })
     }
 
-    // Chat entries are the log entries without a mutationId ( game log entries always
-    // carry one ). Used to carry game room chat across the game-start reset.
+    /**
+     * What the rules engine says, as a line of the log : not a mutation, so it has no mutationId.
+     * Stamped as a mutation entry is, by the turn and phase of the table now
+     */
+    addEngineEntry(
+        engineText: string,
+        author: Player,
+        gameState: GameState,
+        transformer?: Transformer,
+    ): void {
+        const logEntry: LogEntry = {
+            text: '',
+            engineText,
+            decision: this.decision,
+            undoes: this.undoes,
+            timestamp: new Date(),
+            ...authorFromPlayer(author),
+            turnNumber: gameState.turnNumber,
+            turnPhaseIndex: gameState.turnPhaseIndex,
+            activePlayerOid: gameState.activePlayer?.oid,
+        }
+        this.logEntries.push(transformer ? transformer(logEntry) : logEntry)
+    }
+
+    /**
+     * The lines of the decisions from `from` on, undone by the engine's undo number `undo` : they
+     * stay in the log, struck through. The entries are read-only, so each is replaced by a copy.
+     * Going back from the end, the lines of an earlier decision are the first not to be undone :
+     * those before are either older or undone already
+     */
+    undoDecisions(from: number, undo: number, transformer?: Transformer): void {
+        for (let index = this.logEntries.length - 1; index >= 0; index--) {
+            const entry = this.logEntries[index]
+            if (entry.decision === undefined || entry.undoneBy !== undefined) {
+                continue
+            }
+            if (entry.decision < from) {
+                break
+            }
+            const undone: LogEntry = { ...entry, undoneBy: undo }
+            this.logEntries[index] = transformer ? transformer(undone) : undone
+        }
+    }
+
+    /**
+     * A detail added to a line already logged ( a card resolving right after it was played ). The
+     * entries are read-only, so the line is replaced by a copy with the detail
+     */
+    addLogDetail(
+        entry: LogEntry,
+        detail: LogDetail,
+        groupSuffix?: string,
+        transformer?: Transformer,
+    ): void {
+        const index = this.logEntries.lastIndexOf(entry)
+        if (index < 0) {
+            return
+        }
+        const updated: LogEntry = { ...entry, details: [...(entry.details ?? []), detail] }
+        // A change with another cause is not the same counter change : it gets a line of its own
+        if (groupSuffix && entry.group) {
+            updated.group = { ...entry.group, key: `${entry.group.key}/${groupSuffix}` }
+        }
+        this.logEntries[index] = transformer ? transformer(updated) : updated
+    }
+
+    // Chat entries are the log entries which are neither a game log entry ( it carries a
+    // mutationId ) nor an engine entry. Used to carry game room chat across the game-start reset.
     get chatLogEntries(): LogEntry[] {
-        return this.logEntries.filter(logEntry => logEntry.mutationId === undefined)
+        return this.logEntries.filter(isChatEntry)
     }
 
     // Drop the chat entries while keeping the game log intact.
     clearChat(): void {
         for (let i = this.logEntries.length - 1; i >= 0; i--) {
-            if (this.logEntries[i].mutationId === undefined) {
+            if (isChatEntry(this.logEntries[i])) {
                 this.logEntries.splice(i, 1)
             }
         }

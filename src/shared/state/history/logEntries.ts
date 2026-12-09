@@ -18,6 +18,11 @@ export const authorFromPlayer = (player: Player) => ({
     authorColorRgba: getAuthorColorRgba(player.rgbaColor),
 })
 
+// A game log entry always carries a mutationId, an engine entry does not : the others are chat
+export function isChatEntry(entry: LogEntry): boolean {
+    return entry.mutationId === undefined && entry.engineText === undefined
+}
+
 // A change of amount, signed : "+3", "-2", "±0" when changes cancel out
 export function signedAmount(amount: number): string {
     return (

@@ -6,9 +6,13 @@
  */
 
 import { GameState } from '@/shared/state/gameState.ts'
+import { msg } from '@/shared/i18n/message.ts'
+import type { I18NMessage, I18NMessageId } from '@/shared/i18n/message.ts'
+import { cardLogRef } from '@/shared/const/game.ts'
+import { secureLogDetails } from '@/shared/state/history/logEntries.ts'
 import { Player } from '@/shared/model/Player.ts'
 import { Card, LibraryCard, Minion } from '@/shared/model/Card.ts'
-import { AnyGameMutation, gameMutations } from '@/shared/state/gameMutations.ts'
+import { AnyGameMutation, GameMutationName, gameMutations } from '@/shared/state/gameMutations.ts'
 import { applyMutation } from '@/client/state/gameMutations.ts'
 import { TurnPhase, TurnSequence } from '@/shared/const/model.ts'
 import { createReferendumState } from '@/shared/state/gameplay/referendumState.ts'
@@ -21,12 +25,13 @@ import {
     VoteSide,
 } from '@/shared/types/state.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
+import { useHistoryStore } from '@/client/store/history.ts'
 import * as logging from '@/client/logging.ts'
 import { engineModeAsDisciplineUses } from '@/client/engine/labels.ts'
 import { Placement } from '@/client/engine/projection/placements.ts'
 import { referendumCard, referendumTerms } from '@/client/engine/projection/texts.ts'
 import type { Copy, TableLookup } from '@/client/engine/types.ts'
-import type { ActionView, Phase, TableView } from '@/client/engine/api.ts'
+import type { ActionView, CauseRule, Phase, TableView } from '@/client/engine/api.ts'
 
 const PHASES: Record<Phase, TurnPhase | null> = {
     unlock: TurnPhase.Unlock,
@@ -36,6 +41,24 @@ const PHASES: Record<Phase, TurnPhase | null> = {
     discard: TurnPhase.Discard,
     over: null,
     unknown: null,
+}
+
+// The mutations a card played asks as its costs, logged between its play and its resolution
+const COST_MUTATIONS: GameMutationName[] = ['changePool', 'changeBlood', 'changeCounter', 'setLock']
+
+// What a change of pool, blood or counters comes from : a card, as a cost it paid or as its effect,
+// or a rule of the game
+export type Reason = { card: Card; isCost: boolean } | { rule: CauseRule }
+
+// The rules told in the log. The others have a line of their own ( influence, oust, withdrawal )
+const RULE_MESSAGES: Partial<Record<CauseRule, I18NMessageId>> = {
+    diablerie: 'log.detail.causeDiablerie',
+    strikes: 'log.detail.causeStrikes',
+    edge: 'log.detail.causeEdge',
+    contest: 'log.detail.causeContest',
+    disease: 'log.detail.causeDisease',
+    capacity: 'log.detail.causeCapacity',
+    vote: 'log.detail.causeVote',
 }
 
 export class TableDiff {
@@ -53,10 +76,43 @@ export class TableDiff {
         private lookup: TableLookup,
     ) {}
 
+    // What the engine says of a moment, in its own words : a line of the log, where no mutation tells
+    // it. Not at the beginning, which logs nothing
+    say(text: string, seat: number) {
+        if (!this.beginning) {
+            useHistoryStore().addEngineText(text, this.lookup.player(seat))
+        }
+    }
+
+    /**
+     * A card resolving right after it was played : the line of its play is above, with only its
+     * costs ( pool, blood, counters, a lock ) after it. What it does, when it says more than that
+     * it resolves, goes in that line as a detail ; false when the card did not resolve right
+     * after, which `say` tells in a line of its own
+     */
+    resolvesAfterPlay(card: Card, effects?: string): boolean {
+        const history = useHistoryStore()
+        const entries = history.logEntries
+        for (let i = entries.length - 1; i >= 0; i--) {
+            const entry = entries[i]
+            if (entry.mutationName == 'moveCardToRegion' && entry.card?.oid == card.oid) {
+                if (effects && !this.beginning) {
+                    history.addLogDetail(entry, { value: effects })
+                }
+                return true
+            }
+            if (!entry.mutationName || !COST_MUTATIONS.includes(entry.mutationName)) {
+                return false
+            }
+        }
+        return false
+    }
+
     // The engine is the authority : its changes are applied as they come, whatever SC's rules
     // say about a user's gesture. A change SC would have refused is reported, once, to tell
-    // a gap in SC's rules from a gap in the engine.
-    project(mutation: AnyGameMutation) {
+    // a gap in SC's rules from a gap in the engine. `silent` : the engine told it in words
+    // already ( see `say` ), the log would tell it twice
+    project(mutation: AnyGameMutation, silent = false, reason?: Reason) {
         const validity = mutation.canApply()
         if (!validity.isValid) {
             const refusal = `${mutation.name} : ${validity.reason}`
@@ -65,11 +121,46 @@ export class TableDiff {
                 logging.captureMessage(`Engine game : SC would refuse ${refusal}`)
             }
         }
-        if (this.beginning) {
+        if (this.beginning || silent) {
             mutation.apply()
         } else {
             applyMutation(mutation)
+            if (reason) {
+                this.tellReason(mutation, reason)
+            }
         }
+    }
+
+    // What made a change ( "by Whisper", "for Freak Drive" ), a detail of the line the change was
+    // just logged in. The cause is part of what the line counts : changes of another cause have a
+    // line of their own
+    private tellReason(mutation: AnyGameMutation, reason: Reason) {
+        const history = useHistoryStore()
+        const entry = history.logEntries.at(-1)
+        if (!entry || entry.mutationId !== mutation.id) {
+            return
+        }
+        let message: I18NMessage
+        let key: string
+        if ('rule' in reason) {
+            const id = RULE_MESSAGES[reason.rule]
+            if (!id) {
+                return
+            }
+            message = msg(id)
+            key = reason.rule
+        } else {
+            // A card's own counters say no more by naming it again
+            if (entry.card?.oid === reason.card.oid) {
+                return
+            }
+            message = msg(reason.isCost ? 'log.detail.causeCost' : 'log.detail.causeEffect', {
+                card: cardLogRef(reason.card.oid),
+            })
+            key = `${reason.isCost ? 'cost' : 'effect'}-${reason.card.oid}`
+        }
+        const [detail] = secureLogDetails([{ value: message }], this.gameState) ?? []
+        history.addLogDetail(entry, detail, key)
     }
 
     setProperties(placements: Map<Copy, Placement>) {

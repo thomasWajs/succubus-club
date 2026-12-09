@@ -35,6 +35,13 @@ export type EngineSession = {
     deferred: EngineDeferred | null
     // The region of the search panel the engine opened
     searchOpened: string | null
+    // The decision of the last step taken in, or the one before the decision an undo went back
+    // to : what a step tells is logged with it
+    decision: number | null
+    // The undos of the game so far, and the one whose way back the steps told now are, until the
+    // user decides again
+    undos: number
+    undoes: number | null
 }
 
 // Which session is under way : a change of it is seen by what reads engineSession()
@@ -69,6 +76,9 @@ export function engineStartSession(host: EngineHost, projection: Projection): En
         repeat: null,
         deferred: null,
         searchOpened: null,
+        decision: null,
+        undos: 0,
+        undoes: null,
     }
     session.value = started
     forgetCardNames()

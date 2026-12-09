@@ -1425,7 +1425,16 @@
             "ballot": "papeleta",
             "greenCounter": "ficha verde",
             "orangeCounter": "ficha naranja",
-            "purpleCounter": "ficha morada"
+            "purpleCounter": "ficha morada",
+            "causeEffect": "por {card}",
+            "causeCost": "para {card}",
+            "causeDiablerie": "por diablerie",
+            "causeStrikes": "por golpes",
+            "causeEdge": "por la Ventaja",
+            "causeContest": "por una disputa",
+            "causeDisease": "por enfermedad",
+            "causeCapacity": "por la capacidad",
+            "causeVote": "por una votación"
         }
     },
     "terms": {

@@ -1425,7 +1425,16 @@
             "ballot": "sub-voto",
             "greenCounter": "contador verde",
             "orangeCounter": "contador laranja",
-            "purpleCounter": "contador roxo"
+            "purpleCounter": "contador roxo",
+            "causeEffect": "por {card}",
+            "causeCost": "para {card}",
+            "causeDiablerie": "por diablerie",
+            "causeStrikes": "por golpes",
+            "causeEdge": "pela Vantagem",
+            "causeContest": "por uma disputa",
+            "causeDisease": "por doença",
+            "causeCapacity": "pela capacidade",
+            "causeVote": "por uma votação"
         }
     },
     "terms": {

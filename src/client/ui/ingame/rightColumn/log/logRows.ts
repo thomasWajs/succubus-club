@@ -1,6 +1,6 @@
 import { LogEntry } from '@/shared/types/history.ts'
 import { GameMutationId } from '@/shared/state/gameMutations.ts'
-import { continuesLogGroup, signedAmount } from '@/shared/state/history/logEntries.ts'
+import { continuesLogGroup, isChatEntry, signedAmount } from '@/shared/state/history/logEntries.ts'
 import type { I18NMessage, I18NMessageId, I18NMessageParams } from '@/shared/i18n/message.ts'
 import { TurnSequence } from '@/shared/const/model.ts'
 import { PlayerOid } from '@/shared/types/model.ts'
@@ -46,12 +46,30 @@ export type LineRow = {
 
 export type LogRow = TurnRow | PhaseRow | LineRow
 
-export function isChatEntry(entry: LogEntry): boolean {
-    return entry.mutationId === undefined
+export function isEngineEntry(entry: LogEntry): boolean {
+    return entry.engineText !== undefined
 }
 
 export function isCancelEntry(entry: LogEntry): boolean {
     return entry.cancelsMutationId !== undefined
+}
+
+// What the tag of an undo points at when hovered : the mutation it cancels, or the lines an undo of
+// the rules engine ( by its number ) took back
+export type LogLink = { mutationId: GameMutationId } | { undo: number }
+
+// The link an undo tag has, if the entry is an undo
+export function undoLink(entry: LogEntry): LogLink | null {
+    if (entry.cancelsMutationId !== undefined) {
+        return { mutationId: entry.cancelsMutationId }
+    }
+    return entry.undoes !== undefined ? { undo: entry.undoes } : null
+}
+
+export function isLinked(row: LogRow, link: LogLink): boolean {
+    return 'mutationId' in link ?
+            rowMutationIds(row).includes(link.mutationId)
+        :   rowEntries(row).some(entry => entry.undoneBy === link.undo)
 }
 
 export function rowEntries(row: LogRow): LogEntry[] {
@@ -226,8 +244,12 @@ function isPhaseChange(entry: LogEntry): boolean {
     return entry.mutationName === 'goToTurnPhase' && !isCancelEntry(entry)
 }
 
-function isCancelled(entry: LogEntry, cancelledMutations: Set<GameMutationId>): boolean {
-    return entry.mutationId !== undefined && cancelledMutations.has(entry.mutationId)
+// Cancelled by an undo of SC's, or undone by the rules engine
+export function isCancelled(entry: LogEntry, cancelledMutations: Set<GameMutationId>): boolean {
+    return (
+        entry.undoneBy !== undefined ||
+        (entry.mutationId !== undefined && cancelledMutations.has(entry.mutationId))
+    )
 }
 
 /**

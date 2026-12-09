@@ -48,14 +48,21 @@
                     class="undo-tag"
                     :class="{ conflict: logEntry.resolvesConflict }"
                     :title="undoTagTitle"
-                    @mouseenter="emit('link', logEntry.cancelsMutationId ?? null)"
+                    @mouseenter="emit('link', undoLink(logEntry))"
                     @mouseleave="emit('link', null)"
                 >
                     {{ logEntry.resolvesConflict ? t('log.conflict') : t('log.undo') }}
                 </span>
+                <!-- What the engine says : its card names open their close-up -->
+                <span
+                    v-if="isEngine"
+                    class="mutation engine"
+                >
+                    <EngineText :text="logEntry.engineText" />
+                </span>
                 <!-- Use v-html only with mutation logs -->
                 <span
-                    v-if="!isChat"
+                    v-else-if="!isChat"
                     class="mutation"
                     v-html="mutationLogHtml"
                 />
@@ -68,7 +75,10 @@
                 </span>
                 <!-- Inline, after the last word : the details, right-aligned, don't move when it
                 goes -->
-                <LogUndoButton :mutationIds="mutationIds" />
+                <LogUndoButton
+                    :mutationIds="mutationIds"
+                    :entries="rowEntries"
+                />
             </span>
 
             <!-- State infos : pool, hand size, unlocked cards... -->
@@ -117,15 +127,19 @@ import { useGameBusStore } from '@/client/store/bus.ts'
 import { Card } from '@/shared/model/Card.ts'
 import { LogEntry } from '@/shared/types/history.ts'
 import { CardOid } from '@/shared/types/model.ts'
-import { GameMutationId } from '@/shared/state/gameMutations.ts'
 import { logAuthorRgba } from '@/client/colors.ts'
 import Icon from '@/client/ui/components/Icon.vue'
 import LogUndoButton from '@/client/ui/ingame/rightColumn/log/LogUndoButton.vue'
+import EngineText from '@/client/ui/ingame/engine/EngineText.vue'
+import { isChatEntry } from '@/shared/state/history/logEntries.ts'
 import {
     groupLineText,
     groupTotal,
+    isCancelled as isLogEntryCancelled,
     isCancelEntry,
-    isChatEntry,
+    isEngineEntry,
+    LogLink,
+    undoLink,
 } from '@/client/ui/ingame/rightColumn/log/logRows.ts'
 import { t } from '@/client/i18n/index.ts'
 import {
@@ -160,8 +174,8 @@ const { entries, folded, showAuthor, timeVisible, isMostRecent, isHighlighted } 
 }>()
 
 const emit = defineEmits<{
-    // Hovering an undo highlights the undone entry
-    link: [mutationId: GameMutationId | null]
+    // Hovering an undo highlights the undone entries
+    link: [link: LogLink | null]
 }>()
 
 // The most recent entry of the row : its text, with the total of the group
@@ -169,10 +183,10 @@ const logEntry = computed(() => entries[entries.length - 1])
 const firstEntry = computed(() => entries[0])
 const isGroup = computed(() => entries.length > 1)
 
+const rowEntries = computed(() => [...entries, ...folded])
+
 const mutationIds = computed(() =>
-    [...entries, ...folded]
-        .map(entry => entry.mutationId)
-        .filter(mutationId => mutationId !== undefined),
+    rowEntries.value.map(entry => entry.mutationId).filter(mutationId => mutationId !== undefined),
 )
 
 // The text of an action declaration is the one of the latest entry logging it again, unless
@@ -187,12 +201,13 @@ const textEntry = computed(() => {
 })
 
 const isChat = computed(() => isChatEntry(logEntry.value))
-const isCancel = computed(() => isCancelEntry(logEntry.value))
+const isEngine = computed(() => isEngineEntry(logEntry.value))
+// An undo of SC's, or the line of an undo of the rules engine bringing the table back
+const isCancel = computed(
+    () => isCancelEntry(logEntry.value) || logEntry.value.undoes !== undefined,
+)
 // The entries of a row are all undone, or none ( see buildLogRows )
-const isCancelled = computed(() => {
-    const mutationId = logEntry.value.mutationId
-    return mutationId !== undefined && history.cancelledMutations.has(mutationId)
-})
+const isCancelled = computed(() => isLogEntryCancelled(logEntry.value, history.cancelledMutations))
 
 /** Author **/
 

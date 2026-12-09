@@ -44,6 +44,8 @@ export class EngineHost {
     // The replay under way, up to the message numbered replayTo : its decisions were answered already
     private replaying = false
     private replayTo = 0
+    // The decision the last undo went back to
+    private undoneTo: number | undefined
 
     private constructor(
         private game: string,
@@ -252,6 +254,7 @@ export class EngineHost {
                 }
                 if (stepped.reset) {
                     this.queue = []
+                    this.undoneTo = stepped.undoneTo
                 }
                 for (const step of stepped.steps) {
                     if (step.type == 'decided' && step.decision == this.lastDecision) {
@@ -394,9 +397,12 @@ export class EngineHost {
         return this.next()
     }
 
-    // Take back the user's last decision ( when a decision says `undo` ) : the bots' since with it
-    async undo(): Promise<void> {
+    // Take back the user's last decision ( when a decision says `undo` ) : the bots' since with it.
+    // The decision the game went back to
+    async undo(): Promise<number | undefined> {
+        this.undoneTo = undefined
         this.send({ type: 'undo', decision: this.lastDecision })
         await this.settled()
+        return this.undoneTo
     }
 }

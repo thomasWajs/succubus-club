@@ -53,12 +53,13 @@ export class Stepper {
     }
 
     // One message's events as steps. `reset` when an undo is among them : the steps told before are
-    // void, the caller drops those it kept. Without a view ( before the user's own decision ) the
-    // events after the last step are told with the next decision. Null before the table is joined
+    // void, the caller drops those it kept, and `undoneTo` is the decision it went back to. Without
+    // a view ( before the user's own decision ) the events after the last step are told with the
+    // next decision. Null before the table is joined
     events(
         events: Event[],
         view: TableView | null | undefined,
-    ): { steps: EngineOut[]; reset: boolean } | null {
+    ): { steps: EngineOut[]; reset: boolean; undoneTo?: number } | null {
         if (view) {
             this.view = view
         }
@@ -69,6 +70,7 @@ export class Stepper {
         }
         let steps: EngineOut[] = []
         let reset = false
+        let undoneTo: number | undefined
         // Where the events go : the step being told, else what the next message will carry
         let into: Told = this.told
         let stepped = false
@@ -76,6 +78,7 @@ export class Stepper {
             if (e.kind == 'undone') {
                 steps = []
                 reset = true
+                undoneTo = e.to
                 this.told = into = { events: [], actionEnded: false }
                 this.undone = true
                 stepped = false
@@ -122,6 +125,6 @@ export class Stepper {
         if (view) {
             this.settle(view)
         }
-        return { steps, reset }
+        return { steps, reset, undoneTo }
     }
 }

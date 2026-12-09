@@ -34,10 +34,10 @@
         </span>
         <!-- An undone turn change : hovering it highlights the undone one -->
         <span
-            v-if="cancelsMutationId !== undefined"
+            v-if="link !== null"
             class="info-tag"
             :title="t('log.separator.undoTitle')"
-            @mouseenter="emit('link', cancelsMutationId)"
+            @mouseenter="emit('link', link)"
             @mouseleave="emit('link', null)"
         >
             {{ t('log.undo') }}
@@ -49,6 +49,11 @@
         >
             {{ t('log.separator.back') }}
         </span>
+        <!-- The undo of the rules engine sits on the last entry, which may be a phase change -->
+        <LogUndoButton
+            :mutationIds="[]"
+            :entries="row.entry ? [row.entry] : []"
+        />
         <span class="rule end" />
     </div>
 </template>
@@ -56,10 +61,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useHistoryStore } from '@/client/store/history.ts'
-import { GameMutationId } from '@/shared/state/gameMutations.ts'
 import { t } from '@/client/i18n/index.ts'
 import { term } from '@/client/i18n/terms.ts'
-import { groupLineText, PhaseRow, TurnRow } from '@/client/ui/ingame/rightColumn/log/logRows.ts'
+import LogUndoButton from '@/client/ui/ingame/rightColumn/log/LogUndoButton.vue'
+import {
+    groupLineText,
+    isCancelled as isLogEntryCancelled,
+    LogLink,
+    PhaseRow,
+    TurnRow,
+    undoLink,
+} from '@/client/ui/ingame/rightColumn/log/logRows.ts'
 import {
     lineText,
     logAuthorBarColor,
@@ -74,7 +86,7 @@ const { row } = defineProps<{
 }>()
 
 const emit = defineEmits<{
-    link: [mutationId: GameMutationId | null]
+    link: [link: LogLink | null]
 }>()
 
 const history = useHistoryStore()
@@ -88,12 +100,12 @@ const activePlayer = computed(() =>
     row.kind === 'turn' && row.activePlayerOid ? logPlayerName(row.activePlayerOid) : null,
 )
 
-const cancelsMutationId = computed(() => row.entry?.cancelsMutationId)
+// An undo, of SC's or of the rules engine : what its tag points at
+const link = computed(() => (row.entry ? undoLink(row.entry) : null))
 
-const isCancelled = computed(() => {
-    const mutationId = row.entry?.mutationId
-    return mutationId !== undefined && history.cancelledMutations.has(mutationId)
-})
+const isCancelled = computed(
+    () => row.entry !== undefined && isLogEntryCancelled(row.entry, history.cancelledMutations),
+)
 
 // Who changed the turn or phase
 const authorTitle = computed(() =>

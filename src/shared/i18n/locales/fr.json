@@ -1425,7 +1425,16 @@
             "ballot": "bulletin",
             "greenCounter": "compteur vert",
             "orangeCounter": "compteur orange",
-            "purpleCounter": "compteur violet"
+            "purpleCounter": "compteur violet",
+            "causeEffect": "par {card}",
+            "causeCost": "pour {card}",
+            "causeDiablerie": "par diablerie",
+            "causeStrikes": "par les frappes",
+            "causeEdge": "par l'Avantage",
+            "causeContest": "par une contestation",
+            "causeDisease": "par la maladie",
+            "causeCapacity": "par la capacité",
+            "causeVote": "par un vote"
         }
     },
     "terms": {

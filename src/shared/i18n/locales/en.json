@@ -1425,7 +1425,16 @@
             "ballot": "ballot",
             "greenCounter": "green counter",
             "orangeCounter": "orange counter",
-            "purpleCounter": "purple counter"
+            "purpleCounter": "purple counter",
+            "causeEffect": "by {card}",
+            "causeCost": "for {card}",
+            "causeDiablerie": "by diablerie",
+            "causeStrikes": "by strikes",
+            "causeEdge": "by the Edge",
+            "causeContest": "by a contest",
+            "causeDisease": "by disease",
+            "causeCapacity": "by capacity",
+            "causeVote": "by a vote"
         }
     },
     "terms": {

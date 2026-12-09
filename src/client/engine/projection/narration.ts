@@ -7,11 +7,30 @@
 
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import type { Card } from '@/shared/model/Card.ts'
-import type { Event, OptionView, TableView, Zone } from '@/client/engine/api.ts'
+import type { Cause, Event, OptionView, TableView, Zone } from '@/client/engine/api.ts'
 import type { TableLookup } from '@/client/engine/types.ts'
-import type { TableDiff } from '@/client/engine/projection/diff.ts'
+import type { Reason, TableDiff } from '@/client/engine/projection/diff.ts'
 
 type EventOf<Kind extends Event['kind']> = Extract<Event, { kind: Kind }>
+
+// The kinds whose text is said otherwise ( the turn, the draws, the pool, the blood and the Edge have
+// a log line of SC's, a card resolving has its own handler ) : every other event with a text is
+// logged in the engine's words
+const TOLD_ELSEWHERE = new Set<Event['kind']>(['turn', 'draw', 'pool', 'blood', 'edge', 'resolved'])
+
+// What a card resolving does, in the engine's words : the text after "X resolves:", none when it
+// says no more than that it resolves
+const RESOLVES = ' resolves: '
+
+function resolvedEffects(event: EventOf<'resolved'>): string | undefined {
+    const at = event.text?.indexOf(RESOLVES) ?? -1
+    return at < 0 ? undefined : event.text?.slice(at + RESOLVES.length)
+}
+
+// The seat an event is about, when it names one : whose line it is
+function seatOf(event: Event): number | undefined {
+    return 'seat' in event && typeof event.seat == 'number' ? event.seat : undefined
+}
 
 export class TableNarration {
     // The seats out of the game by a withdrawal, as the events told it : the view shows one back
@@ -72,9 +91,16 @@ export class TableNarration {
                 case 'locked':
                     this.lock(event)
                     break
+                case 'resolved':
+                    this.resolved(event, active)
+                    break
                 case 'card_moves':
                     this.moved(event, choice)
                     break
+            }
+            // What no mutation told is the engine's own words
+            if (event.text && !TOLD_ELSEWHERE.has(event.kind)) {
+                this.diff.say(event.text, seatOf(event) ?? active)
             }
         })
     }
@@ -136,8 +162,22 @@ export class TableNarration {
         }
         const amount = Math.max(0, event.pool) - player.pool
         if (amount != 0) {
-            this.diff.project(gameMutations.changePool.createMutation(player, { player, amount }))
+            this.diff.project(
+                gameMutations.changePool.createMutation(player, { player, amount }),
+                false,
+                this.reason(event.cause),
+            )
         }
+    }
+
+    // What a change comes from : the card the event names when the table knows it, else the rule
+    private reason(cause?: Cause | null): Reason | undefined {
+        const copy = cause?.card?.copy
+        const card = copy != null ? this.lookup.card(copy) : undefined
+        if (card && cause) {
+            return { card, isCost: cause.kind == 'cost' }
+        }
+        return cause?.rule ? { rule: cause.rule } : undefined
     }
 
     // The cards a draw takes off the top of the pile : SC draws the first card of its pile
@@ -168,12 +208,28 @@ export class TableNarration {
                 card,
                 amount: event.blood - card.blood,
             }),
+            false,
+            this.reason(event.cause),
         )
     }
 
     // The counters of a card in play, not a minion ( the view counts a minion's corruption as its
-    // markers ; the blood on an uncontrolled vampire is a transfer's )
+    // markers ), or the blood of an uncontrolled vampire, where it is by its place
     private counters(event: EventOf<'counters'>) {
+        if (event.slot) {
+            const vampire = this.lookup.uncontrolled(event.slot)
+            if (vampire?.isIn.uncontrolled && vampire.blood != event.counters) {
+                this.diff.project(
+                    gameMutations.changeBlood.createMutation(vampire.controller, {
+                        card: vampire,
+                        amount: event.counters - vampire.blood,
+                    }),
+                    false,
+                    this.reason(event.cause),
+                )
+            }
+            return
+        }
         const card = this.lookup.card(event.copy)
         if (!card?.isIn.play || card.isMinion() || card.greenCounter == event.counters) {
             return
@@ -184,7 +240,23 @@ export class TableNarration {
                 color: 'green',
                 amount: event.counters - card.greenCounter,
             }),
+            false,
+            this.reason(event.cause),
         )
+    }
+
+    /**
+     * A card resolving. Right after its play, it is a detail of the line of its play, and nothing
+     * when it says no more than "resolves" ; else the engine's words, in a line of their own
+     */
+    private resolved(event: EventOf<'resolved'>, active: number) {
+        const card = this.lookup.card(event.card.copy)
+        if (card && this.diff.resolvesAfterPlay(card, resolvedEffects(event))) {
+            return
+        }
+        if (event.text) {
+            this.diff.say(event.text, event.seat ?? active)
+        }
     }
 
     private lock(event: EventOf<'locked'>) {
@@ -204,23 +276,23 @@ export class TableNarration {
      * A card of a hand put at the bottom of its library, which the engine tells by the choice that
      * did it ( the move does not say the bottom from the top ). The card is gone from the view once
      * it is in the library, so it is made stale there, as any card the view no longer shows ( the
-     * log still names it ). Other moves are the diff's
+     * log still names it ). The other moves bring the card where the view has it
      */
     private moved(event: EventOf<'card_moves'>, choice?: OptionView) {
-        if (event.from.zone != 'hand' || event.to.zone != 'library') {
-            return
+        if (event.from.zone == 'hand' && event.to.zone == 'library' && choice?.kind == 'bottom') {
+            const card = this.lookup.card(event.card.copy)
+            if (card?.isIn.hand) {
+                const player = this.lookup.player(event.to.seat)
+                this.diff.project(
+                    gameMutations.moveToBottom.createMutation(player, {
+                        card,
+                        toCardRegion: player.library,
+                    }),
+                )
+                return
+            }
         }
-        const card = this.lookup.card(event.card.copy)
-        if (choice?.kind != 'bottom' || !card?.isIn.hand) {
-            return
-        }
-        const player = this.lookup.player(event.to.seat)
-        this.diff.project(
-            gameMutations.moveToBottom.createMutation(player, {
-                card,
-                toCardRegion: player.library,
-            }),
-        )
+        this.lookup.moved(event)
     }
 
     /**

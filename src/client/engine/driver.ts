@@ -6,6 +6,7 @@ import { I18NMessageError, msg } from '@/shared/i18n/message.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 import type { EngineAnswer, EngineOut } from '@/client/engine/types.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
+import { useHistoryStore } from '@/client/store/history.ts'
 import { useCoreStore } from '@/client/store/core.ts'
 import * as logging from '@/client/logging.ts'
 import { engineDeclinesBlock, engineSearchedRegions } from '@/client/engine/interaction.ts'
@@ -64,10 +65,23 @@ function project(current: EngineSession, out: EngineOut) {
     })
 }
 
-// A step taken in : the table after it, then what it tells
+// A step taken in : the table after it, then what it tells. What it logs goes with its decision
+// ( a step with none goes with the last one ), so that an undo can take it back
 function consume(current: EngineSession, out: EngineOut) {
-    project(current, out)
-    narrate(current, out)
+    const history = useHistoryStore()
+    if (out.type == 'decided') {
+        current.decision = out.decision
+        current.undoes = null
+    }
+    history.decision = current.decision ?? undefined
+    history.undoes = current.undoes ?? undefined
+    try {
+        project(current, out)
+        narrate(current, out)
+    } finally {
+        history.decision = undefined
+        history.undoes = undefined
+    }
 }
 
 // What the server sent back for an answer : the user's own step is taken in at once, anything else
@@ -248,7 +262,14 @@ async function send(
         return answered(current, await host.voteAll(out.decision, answer.favor))
     }
     if ('undo' in answer) {
-        await host.undo()
+        // What was logged from the decision the game went back to is undone
+        const to = await host.undo()
+        if (to !== undefined) {
+            current.undos++
+            useHistoryStore().undoDecisions(to, current.undos)
+            current.decision = to - 1
+            current.undoes = current.undos
+        }
         return null
     }
     return answered(current, await host.answer(out.decision, answer.index, answer.card))

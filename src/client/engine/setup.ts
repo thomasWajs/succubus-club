@@ -30,9 +30,6 @@ function botOf(seat: number, selfSeat: number): number {
 
 const UNSUPPORTED_SHOWN = 8
 
-// What the server is told of the user's seat : the player's name stays in the browser
-const ANONYMOUS_NAME = 'human'
-
 function deckErrorMessage(error: SpecError): I18NMessage | null {
     switch (error.error) {
         case 'deck_size':
@@ -76,7 +73,8 @@ export async function setupEngineGame(): Promise<() => void> {
         seats: Array.from({ length: nbSeats }, (_, seat) =>
             seat == selfSeat ?
                 {
-                    name: ANONYMOUS_NAME,
+                    // The engine's texts name the seat so ( the server does not record it )
+                    name: core.userProfile.playerName,
                     deck: selfCards,
                     player: {
                         type: 'human',
@@ -107,7 +105,7 @@ export async function setupEngineGame(): Promise<() => void> {
     }
     const names = spec.seats.map((seat, i) => {
         if (i == selfSeat) {
-            return core.userProfile.playerName
+            return seat.name
         }
         const title = catalog.find(deck => deck.name == created.dealt[i])?.title
         return title ? `${seat.name} - ${title}` : seat.name
@@ -145,12 +143,8 @@ export async function resumeEngineGame(): Promise<() => void> {
         host.close()
         throw new EngineGone()
     }
-    // The names are lost with the tab's storage only : the server knows the user's seat as anonymous
-    const names =
-        seat.names ??
-        joined.seats.map((s, i) =>
-            i == joined.seat ? useCoreStore().userProfile.playerName : s.name,
-        )
+    // The titled names are lost with the tab's storage only : the server knows the names the spec sent
+    const names = seat.names ?? joined.seats.map(s => s.name)
     return setupTable(host, names, joined.seat)
 }
 

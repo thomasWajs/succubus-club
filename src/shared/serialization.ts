@@ -320,6 +320,10 @@ export function serializeHistory(history: HistoryStore, withArchive: boolean): S
             x: logEntry.cancelsMutationId,
             f: logEntry.resolvesConflict ? true : undefined,
             e: logEntry.message ? internString(JSON.stringify(logEntry.message)) : undefined,
+            n: logEntry.engineText !== undefined ? internString(logEntry.engineText) : undefined,
+            s: logEntry.decision,
+            b: logEntry.undoneBy,
+            y: logEntry.undoes,
             d: logEntry.details ? internString(JSON.stringify(logEntry.details)) : undefined,
             g:
                 !logEntry.group ? undefined
@@ -385,6 +389,10 @@ export function deserializeHistory(
             text: resolveString(logEntry.t),
             message:
                 logEntry.e ? (JSON.parse(resolveString(logEntry.e)) as I18NMessage) : undefined,
+            engineText: logEntry.n !== undefined ? resolveString(logEntry.n) : undefined,
+            decision: logEntry.s,
+            undoneBy: logEntry.b,
+            undoes: logEntry.y,
             timestamp: deserializeValueRecursive(logEntry.i, gameId) as Date,
             authorName: resolveString(logEntry.a),
             authorColorRgba: resolveString(logEntry.r),
