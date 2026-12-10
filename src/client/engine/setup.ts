@@ -8,14 +8,14 @@ import { registerGameState } from '@/shared/registries.ts'
 import { englishText } from '@/shared/i18n/english.ts'
 import { type I18NMessage, I18NMessageError, msg } from '@/shared/i18n/message.ts'
 import { ORDERED_PLAYER_COLORS } from '@/shared/const/game.ts'
-import { BOT_NAME, BOT_PERM_ID } from '@/shared/const/bot.ts'
+import { BOT_PERM_ID } from '@/shared/const/bot.ts'
 import { InvalidDeck } from '@/shared/types/errors.ts'
 import { PlayerOid } from '@/shared/types/model.ts'
 import { GameSpec, SpecError } from '@/client/engine/api.ts'
 import { EngineGone, EngineRefused } from '@/client/engine/host/errors.ts'
 import { EngineHost } from '@/client/engine/host/host.ts'
 import { savedEngineSeat } from '@/client/engine/host/seat.ts'
-import { engineCatalog } from '@/client/engine/host/server.ts'
+import { botNames } from '@/client/engine/botNames.ts'
 import { cardDisplayName } from '@/client/engine/labels.ts'
 import { Projection } from '@/client/engine/projection/projection.ts'
 import type { EnginePosition } from '@/client/engine/types.ts'
@@ -64,10 +64,10 @@ export async function setupEngineGame(): Promise<() => void> {
     }
 
     const selfCards = core.selfDeck.cards
-    const catalog = await engineCatalog()
 
     const nbSeats = ENGINE_NB_BOTS + 1
     const selfSeat = Math.floor(Math.random() * nbSeats)
+    const names = botNames(ENGINE_NB_BOTS)
     const spec: GameSpec = {
         time_limit: null,
         client: 'succubus-club',
@@ -87,15 +87,15 @@ export async function setupEngineGame(): Promise<() => void> {
                     },
                 }
             :   {
-                    name: `${BOT_NAME}${botOf(seat, selfSeat)}`,
+                    name: names[botOf(seat, selfSeat) - 1],
                     player: { type: 'bot', profile: ENGINE_BOT_PROFILE },
                 },
         ),
     }
 
-    let created: Awaited<ReturnType<typeof EngineHost.create>>
+    let host: EngineHost
     try {
-        created = await EngineHost.create(spec)
+        host = await EngineHost.create(spec)
     } catch (e) {
         const refusal = e instanceof EngineRefused ? e.refusal : null
         const message =
@@ -104,15 +104,11 @@ export async function setupEngineGame(): Promise<() => void> {
             :   null
         throw message ? new InvalidDeck(message, englishText(message)) : e
     }
-    const names = spec.seats.map((seat, i) => {
-        if (i == selfSeat) {
-            return seat.name
-        }
-        const title = catalog.find(deck => deck.name == created.dealt[i])?.title
-        return title ? `${seat.name} - ${title}` : seat.name
-    })
-    created.host.rememberNames(names)
-    return setupTable(created.host, names, selfSeat)
+    return setupTable(
+        host,
+        spec.seats.map(seat => seat.name),
+        selfSeat,
+    )
 }
 
 // Whether this tab holds a game the server still runs ( a page refreshed since )
@@ -144,9 +140,13 @@ export async function resumeEngineGame(): Promise<() => void> {
         host.close()
         throw new EngineGone()
     }
-    // The titled names are lost with the tab's storage only : the server knows the names the spec sent
-    const names = seat.names ?? joined.seats.map(s => s.name)
-    return setupTable(host, names, joined.seat, seat.positions)
+    // The server knows the names the spec sent
+    return setupTable(
+        host,
+        joined.seats.map(s => s.name),
+        joined.seat,
+        seat.positions,
+    )
 }
 
 // The table set to where the game was joined ( engineBegin ). What plays it is run once the game

@@ -89,7 +89,7 @@ The interface is offered in English (the reference), French, Spanish and Brazili
 - **Client**: `t(id, params)` from `@/client/i18n/index.ts` (ids are typed). A link or bold word inside a sentence uses `<I18nT keypath="..." scope="global">` with a named slot, like `Contribute.vue`.
 - **Shared code and server**: never write the text, build `msg(id, params)` (`@/shared/i18n/message.ts`) or throw a `MessageError`; the client translates with `translate()` / `tWithError()`.
 - **Length**: other languages are longer. In a fixed space (button, label, Phaser text) use `fittedFontSize` (`@/client/i18n/fit.ts`) or wrap, and check Spanish and Portuguese.
-- **Check**: `npm run i18n:check` must pass (same ids, parameters and forms as English, no unused id; `terms.*` is exempt).
+- **Check**: `npm run i18n:check` must pass (same ids, parameters and forms as English, no unused id; `terms.*` and `botNames.*` are exempt).
 
 ---
 *End of Document*

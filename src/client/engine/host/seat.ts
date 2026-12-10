@@ -3,13 +3,10 @@ import type { EnginePosition } from '@/client/engine/types.ts'
 // The seat of the game under way, kept for the tab : a page refreshed joins it again
 const SEAT_STORAGE_KEY = 'engine-seat'
 
-// The seats' names as the table shows them, the bots titled by the decks the server dealt them :
-// the server knows only the names the spec sent. The cards in play where the user left them : the
-// server knows no coordinates
+// The cards in play where the user left them : the server knows no coordinates
 export type Seat = {
     game: string
     token: string
-    names?: string[]
     positions?: EnginePosition[]
 }
 

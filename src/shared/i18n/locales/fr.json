@@ -1437,6 +1437,262 @@
             "causeVote": "par un vote"
         }
     },
+    "botNames": {
+        "adjectives": {
+            "dark": "sombre|sombre",
+            "creepy": "inquiétant|inquiétante",
+            "tenebrous": "ténébreux|ténébreuse",
+            "gloomy": "lugubre|lugubre",
+            "sinister": "sinistre|sinistre",
+            "shadowy": "obscur|obscure",
+            "nocturnal": "nocturne|nocturne",
+            "pallid": "pâle|pâle",
+            "wicked": "pervers|perverse",
+            "ghastly": "blafard|blafarde",
+            "macabre": "macabre|macabre",
+            "spectral": "spectral|spectrale",
+            "lurking": "rôdeur|rôdeuse",
+            "sullen": "morose|morose",
+            "cursed": "maudit|maudite",
+            "eerie": "surnaturel|surnaturelle",
+            "hollow": "creux|creuse",
+            "crimson": "cramoisi|cramoisie",
+            "restless": "agité|agitée",
+            "sly": "sournois|sournoise",
+            "grim": "funeste|funeste",
+            "dreary": "morne|morne",
+            "haunted": "hanté|hantée",
+            "gaunt": "décharné|décharnée",
+            "bloodless": "exsangue|exsangue",
+            "brooding": "taciturne|taciturne",
+            "ashen": "cendré|cendrée",
+            "sable": "noirâtre|noirâtre",
+            "baleful": "néfaste|néfaste",
+            "malevolent": "malveillant|malveillante",
+            "fell": "cruel|cruelle",
+            "forlorn": "délaissé|délaissée",
+            "morbid": "morbide|morbide",
+            "moonlit": "lunaire|lunaire",
+            "dusky": "crépusculaire|crépusculaire",
+            "midnight": "de minuit|de minuit",
+            "veiled": "voilé|voilée",
+            "silent": "silencieux|silencieuse",
+            "feral": "sauvage|sauvage",
+            "sanguine": "sanguinaire|sanguinaire",
+            "decayed": "putréfié|putréfiée",
+            "ominous": "menaçant|menaçante",
+            "wretched": "misérable|misérable",
+            "vengeful": "vengeur|vengeresse",
+            "hungry": "affamé|affamée",
+            "withered": "flétri|flétrie",
+            "black": "noir|noire",
+            "cunning": "rusé|rusée",
+            "ravenous": "vorace|vorace",
+            "unholy": "impie|impie"
+        },
+        "animals": {
+            "bat": {
+                "name": "Chauve-souris {adjective}",
+                "gender": "f"
+            },
+            "rat": {
+                "name": "Rat {adjective}",
+                "gender": "m"
+            },
+            "cat": {
+                "name": "Chat {adjective}",
+                "gender": "m"
+            },
+            "raven": {
+                "name": "Corbeau {adjective}",
+                "gender": "m"
+            },
+            "wolf": {
+                "name": "Loup {adjective}",
+                "gender": "m"
+            },
+            "spider": {
+                "name": "Araignée {adjective}",
+                "gender": "f"
+            },
+            "owl": {
+                "name": "Chouette {adjective}",
+                "gender": "f"
+            },
+            "crow": {
+                "name": "Corneille {adjective}",
+                "gender": "f"
+            },
+            "viper": {
+                "name": "Vipère {adjective}",
+                "gender": "f"
+            },
+            "toad": {
+                "name": "Crapaud {adjective}",
+                "gender": "m"
+            },
+            "moth": {
+                "name": "Phalène {adjective}",
+                "gender": "f"
+            },
+            "jackal": {
+                "name": "Chacal {adjective}",
+                "gender": "m"
+            },
+            "hound": {
+                "name": "Limier {adjective}",
+                "gender": "m"
+            },
+            "scorpion": {
+                "name": "Scorpion {adjective}",
+                "gender": "m"
+            },
+            "vulture": {
+                "name": "Vautour {adjective}",
+                "gender": "m"
+            },
+            "hyena": {
+                "name": "Hyène {adjective}",
+                "gender": "f"
+            },
+            "fox": {
+                "name": "Renard {adjective}",
+                "gender": "m"
+            },
+            "leech": {
+                "name": "Sangsue {adjective}",
+                "gender": "f"
+            },
+            "centipede": {
+                "name": "Mille-pattes {adjective}",
+                "gender": "m"
+            },
+            "stoat": {
+                "name": "Hermine {adjective}",
+                "gender": "f"
+            },
+            "cobra": {
+                "name": "Cobra {adjective}",
+                "gender": "m"
+            },
+            "badger": {
+                "name": "Blaireau {adjective}",
+                "gender": "m"
+            },
+            "lizard": {
+                "name": "Lézard {adjective}",
+                "gender": "m"
+            },
+            "newt": {
+                "name": "Triton {adjective}",
+                "gender": "m"
+            },
+            "beetle": {
+                "name": "Scarabée {adjective}",
+                "gender": "m"
+            },
+            "wasp": {
+                "name": "Guêpe {adjective}",
+                "gender": "f"
+            },
+            "magpie": {
+                "name": "Pie {adjective}",
+                "gender": "f"
+            },
+            "panther": {
+                "name": "Panthère {adjective}",
+                "gender": "f"
+            },
+            "lynx": {
+                "name": "Lynx {adjective}",
+                "gender": "m"
+            },
+            "boar": {
+                "name": "Sanglier {adjective}",
+                "gender": "m"
+            },
+            "serpent": {
+                "name": "Serpent {adjective}",
+                "gender": "m"
+            },
+            "mole": {
+                "name": "Taupe {adjective}",
+                "gender": "f"
+            },
+            "weasel": {
+                "name": "Belette {adjective}",
+                "gender": "f"
+            },
+            "ferret": {
+                "name": "Furet {adjective}",
+                "gender": "m"
+            },
+            "cockroach": {
+                "name": "Cafard {adjective}",
+                "gender": "m"
+            },
+            "tick": {
+                "name": "Tique {adjective}",
+                "gender": "f"
+            },
+            "hawk": {
+                "name": "Épervier {adjective}",
+                "gender": "m"
+            },
+            "falcon": {
+                "name": "Faucon {adjective}",
+                "gender": "m"
+            },
+            "lamprey": {
+                "name": "Lamproie {adjective}",
+                "gender": "f"
+            },
+            "salamander": {
+                "name": "Salamandre {adjective}",
+                "gender": "f"
+            },
+            "mantis": {
+                "name": "Mante {adjective}",
+                "gender": "f"
+            },
+            "slug": {
+                "name": "Limace {adjective}",
+                "gender": "f"
+            },
+            "stag": {
+                "name": "Cerf {adjective}",
+                "gender": "m"
+            },
+            "bear": {
+                "name": "Ours {adjective}",
+                "gender": "m"
+            },
+            "hornet": {
+                "name": "Frelon {adjective}",
+                "gender": "m"
+            },
+            "rook": {
+                "name": "Freux {adjective}",
+                "gender": "m"
+            },
+            "leopard": {
+                "name": "Léopard {adjective}",
+                "gender": "m"
+            },
+            "cricket": {
+                "name": "Grillon {adjective}",
+                "gender": "m"
+            },
+            "tarantula": {
+                "name": "Tarentule {adjective}",
+                "gender": "f"
+            },
+            "mastiff": {
+                "name": "Dogue {adjective}",
+                "gender": "m"
+            }
+        }
+    },
     "terms": {
         "phase": {
             "unlock": "Redressement",

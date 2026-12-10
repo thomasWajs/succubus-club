@@ -49,7 +49,7 @@ export class EngineHost {
 
     private constructor(
         private game: string,
-        private token: string,
+        token: string,
         ws: WebSocket,
         options?: LinkOptions,
     ) {
@@ -71,9 +71,8 @@ export class EngineHost {
         )
     }
 
-    // A game created on the server, the user's seat joined ( the table as it was dealt ), and each
-    // seat's deck the server dealt ( by its catalog name, null for a deck sent )
-    static async create(spec: GameSpec): Promise<{ host: EngineHost; dealt: (string | null)[] }> {
+    // A game created on the server, the user's seat joined ( the table as it was dealt )
+    static async create(spec: GameSpec): Promise<EngineHost> {
         const res = await fetch(`${ENGINE_SERVER}/games`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
@@ -114,16 +113,11 @@ export class EngineHost {
         saveSeat({ game: created.game, token })
         try {
             await host.seated()
-            return { host, dealt: created.dealt }
+            return host
         } catch (failure) {
             forgetSeat(created.game)
             throw failure
         }
-    }
-
-    // The seats' names as the table shows them, kept for a refresh ( see Seat )
-    rememberNames(names: string[]) {
-        saveSeat({ game: this.game, token: this.token, names })
     }
 
     // Where the cards in play are, kept for a refresh ( see Seat )

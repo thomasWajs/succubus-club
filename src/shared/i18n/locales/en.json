@@ -1437,6 +1437,262 @@
             "causeVote": "by a vote"
         }
     },
+    "botNames": {
+        "adjectives": {
+            "dark": "Dark|Dark",
+            "creepy": "Creepy|Creepy",
+            "tenebrous": "Tenebrous|Tenebrous",
+            "gloomy": "Gloomy|Gloomy",
+            "sinister": "Sinister|Sinister",
+            "shadowy": "Shadowy|Shadowy",
+            "nocturnal": "Nocturnal|Nocturnal",
+            "pallid": "Pallid|Pallid",
+            "wicked": "Wicked|Wicked",
+            "ghastly": "Ghastly|Ghastly",
+            "macabre": "Macabre|Macabre",
+            "spectral": "Spectral|Spectral",
+            "lurking": "Lurking|Lurking",
+            "sullen": "Sullen|Sullen",
+            "cursed": "Cursed|Cursed",
+            "eerie": "Eerie|Eerie",
+            "hollow": "Hollow|Hollow",
+            "crimson": "Crimson|Crimson",
+            "restless": "Restless|Restless",
+            "sly": "Sly|Sly",
+            "grim": "Grim|Grim",
+            "dreary": "Dreary|Dreary",
+            "haunted": "Haunted|Haunted",
+            "gaunt": "Gaunt|Gaunt",
+            "bloodless": "Bloodless|Bloodless",
+            "brooding": "Brooding|Brooding",
+            "ashen": "Ashen|Ashen",
+            "sable": "Sable|Sable",
+            "baleful": "Baleful|Baleful",
+            "malevolent": "Malevolent|Malevolent",
+            "fell": "Fell|Fell",
+            "forlorn": "Forlorn|Forlorn",
+            "morbid": "Morbid|Morbid",
+            "moonlit": "Moonlit|Moonlit",
+            "dusky": "Dusky|Dusky",
+            "midnight": "Midnight|Midnight",
+            "veiled": "Veiled|Veiled",
+            "silent": "Silent|Silent",
+            "feral": "Feral|Feral",
+            "sanguine": "Sanguine|Sanguine",
+            "decayed": "Decayed|Decayed",
+            "ominous": "Ominous|Ominous",
+            "wretched": "Wretched|Wretched",
+            "vengeful": "Vengeful|Vengeful",
+            "hungry": "Hungry|Hungry",
+            "withered": "Withered|Withered",
+            "black": "Black|Black",
+            "cunning": "Cunning|Cunning",
+            "ravenous": "Ravenous|Ravenous",
+            "unholy": "Unholy|Unholy"
+        },
+        "animals": {
+            "bat": {
+                "name": "{adjective} Bat",
+                "gender": "m"
+            },
+            "rat": {
+                "name": "{adjective} Rat",
+                "gender": "m"
+            },
+            "cat": {
+                "name": "{adjective} Cat",
+                "gender": "m"
+            },
+            "raven": {
+                "name": "{adjective} Raven",
+                "gender": "m"
+            },
+            "wolf": {
+                "name": "{adjective} Wolf",
+                "gender": "m"
+            },
+            "spider": {
+                "name": "{adjective} Spider",
+                "gender": "m"
+            },
+            "owl": {
+                "name": "{adjective} Owl",
+                "gender": "m"
+            },
+            "crow": {
+                "name": "{adjective} Crow",
+                "gender": "m"
+            },
+            "viper": {
+                "name": "{adjective} Viper",
+                "gender": "m"
+            },
+            "toad": {
+                "name": "{adjective} Toad",
+                "gender": "m"
+            },
+            "moth": {
+                "name": "{adjective} Moth",
+                "gender": "m"
+            },
+            "jackal": {
+                "name": "{adjective} Jackal",
+                "gender": "m"
+            },
+            "hound": {
+                "name": "{adjective} Hound",
+                "gender": "m"
+            },
+            "scorpion": {
+                "name": "{adjective} Scorpion",
+                "gender": "m"
+            },
+            "vulture": {
+                "name": "{adjective} Vulture",
+                "gender": "m"
+            },
+            "hyena": {
+                "name": "{adjective} Hyena",
+                "gender": "m"
+            },
+            "fox": {
+                "name": "{adjective} Fox",
+                "gender": "m"
+            },
+            "leech": {
+                "name": "{adjective} Leech",
+                "gender": "m"
+            },
+            "centipede": {
+                "name": "{adjective} Centipede",
+                "gender": "m"
+            },
+            "stoat": {
+                "name": "{adjective} Stoat",
+                "gender": "m"
+            },
+            "cobra": {
+                "name": "{adjective} Cobra",
+                "gender": "m"
+            },
+            "badger": {
+                "name": "{adjective} Badger",
+                "gender": "m"
+            },
+            "lizard": {
+                "name": "{adjective} Lizard",
+                "gender": "m"
+            },
+            "newt": {
+                "name": "{adjective} Newt",
+                "gender": "m"
+            },
+            "beetle": {
+                "name": "{adjective} Beetle",
+                "gender": "m"
+            },
+            "wasp": {
+                "name": "{adjective} Wasp",
+                "gender": "m"
+            },
+            "magpie": {
+                "name": "{adjective} Magpie",
+                "gender": "m"
+            },
+            "panther": {
+                "name": "{adjective} Panther",
+                "gender": "m"
+            },
+            "lynx": {
+                "name": "{adjective} Lynx",
+                "gender": "m"
+            },
+            "boar": {
+                "name": "{adjective} Boar",
+                "gender": "m"
+            },
+            "serpent": {
+                "name": "{adjective} Serpent",
+                "gender": "m"
+            },
+            "mole": {
+                "name": "{adjective} Mole",
+                "gender": "m"
+            },
+            "weasel": {
+                "name": "{adjective} Weasel",
+                "gender": "m"
+            },
+            "ferret": {
+                "name": "{adjective} Ferret",
+                "gender": "m"
+            },
+            "cockroach": {
+                "name": "{adjective} Cockroach",
+                "gender": "m"
+            },
+            "tick": {
+                "name": "{adjective} Tick",
+                "gender": "m"
+            },
+            "hawk": {
+                "name": "{adjective} Hawk",
+                "gender": "m"
+            },
+            "falcon": {
+                "name": "{adjective} Falcon",
+                "gender": "m"
+            },
+            "lamprey": {
+                "name": "{adjective} Lamprey",
+                "gender": "m"
+            },
+            "salamander": {
+                "name": "{adjective} Salamander",
+                "gender": "m"
+            },
+            "mantis": {
+                "name": "{adjective} Mantis",
+                "gender": "m"
+            },
+            "slug": {
+                "name": "{adjective} Slug",
+                "gender": "m"
+            },
+            "stag": {
+                "name": "{adjective} Stag",
+                "gender": "m"
+            },
+            "bear": {
+                "name": "{adjective} Bear",
+                "gender": "m"
+            },
+            "hornet": {
+                "name": "{adjective} Hornet",
+                "gender": "m"
+            },
+            "rook": {
+                "name": "{adjective} Rook",
+                "gender": "m"
+            },
+            "leopard": {
+                "name": "{adjective} Leopard",
+                "gender": "m"
+            },
+            "cricket": {
+                "name": "{adjective} Cricket",
+                "gender": "m"
+            },
+            "tarantula": {
+                "name": "{adjective} Tarantula",
+                "gender": "m"
+            },
+            "mastiff": {
+                "name": "{adjective} Mastiff",
+                "gender": "m"
+            }
+        }
+    },
     "terms": {
         "phase": {
             "unlock": "Unlock",

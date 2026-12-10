@@ -102,9 +102,10 @@ for (const language of UI_LANGUAGES) {
 const code = SOURCE_DIRS.flatMap(sourceFiles)
     .map(file => readFileSync(file, 'utf8'))
     .join('\n')
-// The terms are looked up from data ( see src/client/i18n/terms.ts ) : not found by their id
+// The terms are looked up from data ( see src/client/i18n/terms.ts ), and so are the words of the
+// bots' names ( see src/client/engine/botNames.ts ) : not found by their id
 for (const id of english.keys()) {
-    if (id.startsWith('terms.')) {
+    if (id.startsWith('terms.') || id.startsWith('botNames.')) {
         continue
     }
     if (!code.includes(`'${id}'`) && !code.includes(`"${id}"`)) {
