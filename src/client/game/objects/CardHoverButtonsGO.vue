@@ -1,43 +1,42 @@
 <template>
     <template v-if="show">
-        <!-- Change blood, on both sides of the blood counter -->
-        <template v-if="showBloodButtons">
-            <!-- Burn Blood -->
-            <ButtonGO
-                ref="burnBloodButton"
-                name="burnBloodButton"
-                :x="positions.burnBlood.x"
-                :y="positions.burnBlood.y"
-                :width="OVERLAY_BUTTON_SIZE"
-                :height="OVERLAY_BUTTON_SIZE"
-                :scale="scale"
-                :rotation="rotation"
-                text="-"
-                @pointerover="emit('pointerover', $event)"
-                @pointerout="emit('pointerout', $event)"
-                @click="onClick($event, commands.BurnBlood.cardAction)"
-            />
-
-            <!-- Gain Blood -->
-            <ButtonGO
-                ref="gainBloodButton"
-                name="gainBloodButton"
-                :x="positions.gainBlood.x"
-                :y="positions.gainBlood.y"
-                :width="OVERLAY_BUTTON_SIZE"
-                :height="OVERLAY_BUTTON_SIZE"
-                :scale="scale"
-                :rotation="rotation"
-                text="+"
-                @pointerover="emit('pointerover', $event)"
-                @pointerout="emit('pointerout', $event)"
-                @click="onClick($event, commands.GainBlood.cardAction)"
-            />
-        </template>
-
-        <!-- Ash Heap -->
+        <!-- Burn Blood, left of the blood counter -->
         <ButtonGO
-            v-if="card.isIn.controlled && !card.isMinion()"
+            v-if="showBurnBlood"
+            ref="burnBloodButton"
+            name="burnBloodButton"
+            :x="positions.burnBlood.x"
+            :y="positions.burnBlood.y"
+            :width="OVERLAY_BUTTON_SIZE"
+            :height="OVERLAY_BUTTON_SIZE"
+            :scale="scale"
+            :rotation="rotation"
+            text="-"
+            @pointerover="emit('pointerover', $event)"
+            @pointerout="emit('pointerout', $event)"
+            @click="onClick($event, commands.BurnBlood.cardAction)"
+        />
+
+        <!-- Gain Blood, right of it -->
+        <ButtonGO
+            v-if="showGainBlood"
+            ref="gainBloodButton"
+            name="gainBloodButton"
+            :x="positions.gainBlood.x"
+            :y="positions.gainBlood.y"
+            :width="OVERLAY_BUTTON_SIZE"
+            :height="OVERLAY_BUTTON_SIZE"
+            :scale="scale"
+            :rotation="rotation"
+            text="+"
+            @pointerover="emit('pointerover', $event)"
+            @pointerout="emit('pointerout', $event)"
+            @click="onClick($event, commands.GainBlood.cardAction)"
+        />
+
+        <!-- Ash Heap : not with the rules engine, a card in play is burned by its own choice -->
+        <ButtonGO
+            v-if="card.isIn.controlled && !card.isMinion() && !gameState.isEngine"
             ref="ashHeapButton"
             name="ashHeapButton"
             :x="positions.ashHeap.x"
@@ -100,6 +99,7 @@ import { OVERLAY_BUTTON_SIZE } from '@/shared/const/game.ts'
 import { Card } from '@/shared/model/Card.ts'
 import { Point2D } from '@/shared/types/model.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
+import { useGameStateStore } from '@/client/store/gameState.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { useCommands } from '@/client/game/composables/useCommands.ts'
 import {
@@ -121,8 +121,9 @@ const {
     // The button centers ( see useCardOverlays )
     positions: Record<'burnBlood' | 'gainBlood' | 'ashHeap' | 'influence' | 'retro', Point2D>
     show: boolean
-    // Along with the blood counter
-    showBloodButtons: boolean
+    // Beside the blood counter
+    showBurnBlood: boolean
+    showGainBlood: boolean
     scale?: number
     rotation?: number
 }>()
@@ -135,6 +136,7 @@ const emit = defineEmits<{
 }>()
 
 const players = usePlayersStore()
+const gameState = useGameStateStore()
 const gameBus = useGameBusStore()
 const commands = useCommands()
 

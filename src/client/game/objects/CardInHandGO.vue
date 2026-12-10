@@ -42,7 +42,7 @@
     />
 
     <!-- Hovered buttons -->
-    <template v-if="showOverlayButtons && !dragAttrs.isDragging">
+    <template v-if="showOverlayButtons && !dragAttrs.isDragging && canPlay">
         <!-- Play -->
         <ButtonGO
             ref="playButton"
@@ -60,7 +60,10 @@
 
     <!-- Discard -->
     <ButtonGO
-        v-if="(showOverlayButtons || engineOffered.burnForVote) && !dragAttrs.isDragging"
+        v-if="
+            ((showOverlayButtons && canDiscard) || engineOffered.burnForVote) &&
+            !dragAttrs.isDragging
+        "
         ref="discardButton"
         name="discardButton"
         :x="overlays.ashHeap.x"
@@ -77,7 +80,10 @@
 
     <!-- Move to Bottom of Library -->
     <ButtonGO
-        v-if="(showOverlayButtons || engineOffered.bottom) && !dragAttrs.isDragging"
+        v-if="
+            ((showOverlayButtons && canMoveToBottom) || engineOffered.bottom) &&
+            !dragAttrs.isDragging
+        "
         ref="moveToBottomButton"
         name="moveToBottomButton"
         :x="overlays.moveToBottom.x"
@@ -134,6 +140,7 @@ import { useCardTexture } from '@/client/game/composables/useCardTexture.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import { useCardGlow } from '@/client/game/composables/useCardGlow.ts'
 import { engineHandOffers } from '@/client/engine/session.ts'
+import { engineCanDiscard, engineCanMoveToBottom, engineCanPlay } from '@/client/engine/dispatch.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 
 const { card, handWidth, interactive } = defineProps<{
@@ -370,6 +377,20 @@ const showGlowEffect = computed(() => !dragAttrs.isDragging && showGlow.value)
  */
 
 const engineOffered = computed(() => engineHandOffers(card))
+
+// A button is there only when the engine would take its move ( the Play one with the same minion
+// as the click's )
+const canPlay = computed(() => {
+    if (!gameState.isEngine) {
+        return true
+    }
+    const minion = primedMinion.value
+    return engineCanPlay(card, minion && card.isType.anyAction ? minion : undefined)
+})
+
+const canDiscard = computed(() => !gameState.isEngine || engineCanDiscard(card))
+
+const canMoveToBottom = computed(() => !gameState.isEngine || engineCanMoveToBottom(card))
 
 /**
  * Expose/Emit

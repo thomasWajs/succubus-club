@@ -31,7 +31,7 @@
         />
 
         <CommandContextMenuButton
-            v-if="firstCard.isIn.controlled"
+            v-if="firstCard.isIn.controlled && !gameState.isEngine"
             :command="commands.InvertLock"
             :closeOnClick="true"
         />
@@ -39,7 +39,7 @@
         <ContextMenuButton
             v-if="firstCard.isIn.controlled"
             :closeOnClick="true"
-            :disabled="!singleMinion || !minionCanAttemptBlock(gameState, singleMinion)"
+            :disabled="blockDisabled"
             :cardAction="
                 () =>
                     singleMinion ?
@@ -53,13 +53,13 @@
         </ContextMenuButton>
 
         <CommandContextMenuButton
-            v-if="firstCard.isIn.controlled"
+            v-if="firstCard.isIn.controlled && !gameState.isEngine"
             :closeOnClick="true"
             :command="commands.TakeControl"
         />
 
         <ContextMenuButton
-            v-if="firstCard.isIn.library || firstCard.isIn.crypt"
+            v-if="(firstCard.isIn.library || firstCard.isIn.crypt) && !gameState.isEngine"
             :closeOnClick="true"
             :cardAction="
                 (card: Card) => (card == firstCard ? shuffleCardRegion(card.region) : undefined)
@@ -69,7 +69,7 @@
         </ContextMenuButton>
 
         <CommandContextMenuButton
-            v-if="firstCard.isIn.library || firstCard.isIn.crypt"
+            v-if="(firstCard.isIn.library || firstCard.isIn.crypt) && !gameState.isEngine"
             :closeOnClick="true"
             :command="commands.QuickReveal"
         >
@@ -81,14 +81,14 @@
         </CommandContextMenuButton>
 
         <SubmenuContextMenuButton
-            v-if="firstCard.isIn.controlled"
+            v-if="firstCard.isIn.controlled && !gameState.isEngine"
             :submenuComponent="CountersSubmenu"
         >
             {{ t('contextMenu.counters') }}
         </SubmenuContextMenuButton>
 
         <SubmenuContextMenuButton
-            v-if="firstCard.isIn.controlled"
+            v-if="firstCard.isIn.controlled && !gameState.isEngine"
             :disabled="!singleCard"
             :submenuComponent="MarkersSubmenu"
         >
@@ -96,7 +96,7 @@
         </SubmenuContextMenuButton>
 
         <SubmenuContextMenuButton
-            v-if="firstCard.isIn.controlled"
+            v-if="firstCard.isIn.controlled && !gameState.isEngine"
             :disabled="!singleMinion"
             :submenuComponent="AttributesSubmenu"
         >
@@ -104,7 +104,7 @@
         </SubmenuContextMenuButton>
 
         <SubmenuContextMenuButton
-            v-if="firstCard.isIn.controlled"
+            v-if="firstCard.isIn.controlled && !gameState.isEngine"
             :submenuComponent="InfrequentMenuButtons"
         >
             {{ t('contextMenu.more') }}
@@ -135,6 +135,7 @@ import { getShuffleSelection } from '@/client/utils.ts'
 import { t } from '@/client/i18n/index.ts'
 import { term } from '@/client/i18n/terms.ts'
 import { useCanvasShield } from '@/client/game/composables/useCanvasShield.ts'
+import { engineCanBlock } from '@/client/engine/session.ts'
 
 const { onMouseDown, onMouseUp } = useCanvasShield()
 
@@ -142,6 +143,13 @@ const gameState = useGameStateStore()
 const gameBus = useGameBusStore()
 const commands = useCommands()
 const { firstCard, singleCard, singleMinion } = useSelection(() => gameBus.contextMenu.cards)
+
+// Attempting a block : with the rules engine, when it lets this minion block
+const blockDisabled = computed(() =>
+    gameState.isEngine ?
+        !singleMinion.value || !engineCanBlock(singleMinion.value)
+    :   !singleMinion.value || !minionCanAttemptBlock(gameState, singleMinion.value),
+)
 
 // "Blood" for vampires, "Life" for allies, "Blood / Life" for a mixed selection
 const bloodLabel = computed(() => {

@@ -113,7 +113,7 @@ export function useStackTopCard(options: {
                     gameMutations.drawCrypt.actSelf({ player: stackOwner })
                 }
             }
-        } else if (pointer.rightButtonDown()) {
+        } else if (pointer.rightButtonDown() && !gameState.isEngine) {
             gameBus.selectedCards = [topCard]
             gameBus.contextMenu.cards = [topCard]
             gameBus.contextMenu.show = true

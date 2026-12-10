@@ -49,6 +49,7 @@
                 <span
                     v-else
                     class="phase-box"
+                    :class="{ clickable: !gameState.isEngine }"
                     @click="!gameState.isEngine && gameMutations.goToTurnPhase.actSelf({ index })"
                 >
                     {{ t(PHASE_SHORT_IDS[phase]) }}
@@ -179,11 +180,11 @@ const controlsEnabled = computed(() => players.isPlayer && !gameState.isEngine)
             color: var(--ui-label-text);
             box-sizing: border-box;
 
-            &:not(.active) {
+            &.clickable {
                 cursor: pointer;
             }
 
-            &:not(.active):hover {
+            &.clickable:hover {
                 color: light-dark(black, $dusk-grey-9);
                 background: light-dark($pearl-grey, $dusk-grey-5);
             }

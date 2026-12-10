@@ -37,8 +37,8 @@ export function useCardOverlays(
     displaySize: ComputedRef<{ width: number; height: number }>,
     scale: ComputedRef<number>,
     ownerFacingRotation: ComputedRef<number>,
-    // The counters move aside to make room for the hovered buttons
-    showOverlay: ComputedRef<boolean>,
+    // The blood counter moves aside to make room for the hovered change blood buttons
+    showBloodButtons: ComputedRef<boolean>,
 ) {
     function rotateAroundCardCenter(point: Point2D): Point2D {
         return rotateAroundPivot(
@@ -53,7 +53,7 @@ export function useCardOverlays(
         const { width, height } = displaySize.value
         const counterRadius = (COUNTER_RADIUS + COUNTER_OUTLINE_THICKNESS) * scale.value
         const overOffset =
-            showOverlay.value ? counterRadius * COUNTER_HOVER_OFFSET_MULTIPLIER + 3 : 0
+            showBloodButtons.value ? counterRadius * COUNTER_HOVER_OFFSET_MULTIPLIER + 3 : 0
         const baseBloodX = card.x - counterRadius - overOffset
         const changeBloodOffset =
             (COUNTER_RADIUS + COUNTER_OUTLINE_THICKNESS + 1) *

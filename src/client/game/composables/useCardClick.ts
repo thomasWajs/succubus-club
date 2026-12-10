@@ -13,6 +13,7 @@ import {
     validateTargetDeclaration,
 } from '@/client/game/declaration.ts'
 import { engineOnPointerDown } from '@/client/engine/cardClick.ts'
+import { engineMenuOpens } from '@/client/engine/menu.ts'
 import Pointer = Phaser.Input.Pointer
 
 const DOUBLE_CLICK_DELAY = 300
@@ -45,7 +46,8 @@ export function useCardClick(cardRef: Ref<Card>, invertLockOnDoubleClick: boolea
             }
         }
 
-        if (invertLockOnDoubleClick) {
+        // Not with the rules engine, which locks and unlocks by itself
+        if (invertLockOnDoubleClick && !gameState.isEngine) {
             const clickDelay = scene.time.now - lastClickTime
             lastClickTime = scene.time.now
             if (clickDelay < DOUBLE_CLICK_DELAY) {
@@ -68,6 +70,11 @@ export function useCardClick(cardRef: Ref<Card>, invertLockOnDoubleClick: boolea
             gameBus.selectedCards = [card]
         }
         // else, the context menu apply to all the selection, including this card
+
+        // With the rules engine, no menu when it would have no entry
+        if (gameState.isEngine && !engineMenuOpens(gameBus.selectedCards)) {
+            return
+        }
 
         // In both cases, set the context menu cards
         gameBus.contextMenu.cards = [...gameBus.selectedCards]

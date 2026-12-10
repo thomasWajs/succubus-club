@@ -24,7 +24,7 @@ import { Player } from '@/shared/model/Player.ts'
 import { AnyCardRegion, CardOid } from '@/shared/types/model.ts'
 import { useCoreStore } from '@/client/store/core.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
-import { onCardLabel } from '@/client/engine/optionKinds.ts'
+import { abilityBlood, onCardLabel } from '@/client/engine/optionKinds.ts'
 import { forgetCardNames } from '@/client/engine/cardNames.ts'
 
 export type EngineSession = {
@@ -224,6 +224,65 @@ const handOffers = computed(() => {
 export function engineHandOffers(card: Card): { burnForVote: boolean; bottom: boolean } {
     const { burnForVote, bottom } = handOffers.value
     return { burnForVote: burnForVote.has(card.oid), bottom: bottom.has(card.oid) }
+}
+
+// The cards an ability moves blood onto, or off ( a Blood Doll on a vampire ) : read once for every
+// card in play, as matchGesture reads them for a change of blood
+const bloodMovers = computed(() => {
+    const onto = new Set<CardOid>()
+    const off = new Set<CardOid>()
+    for (const option of useEngineStore().pending?.options ?? []) {
+        const blood = abilityBlood(option)
+        if (blood) {
+            const cards = blood > 0 ? onto : off
+            for (const card of engineOptionCards(option)) {
+                cards.add(card.oid)
+            }
+        }
+    }
+    return { onto, off }
+})
+
+// Whether the + ( amount > 0 ) or - of this card would be taken : an ability moves blood that way
+// on it. Not on an uncontrolled vampire : its influence and retro buttons are its own
+export function engineCanChangeBlood(card: Card, amount: number): boolean {
+    const { onto, off } = bloodMovers.value
+    return !card.isIn.uncontrolled && (amount > 0 ? onto : off).has(card.oid)
+}
+
+// The uncontrolled vampires the engine lets bring blood to ( a transfer ) or out ( influence_out )
+const influenceable = computed(() => {
+    const vampires = new Set<CardOid>()
+    for (const option of useEngineStore().pending?.options ?? []) {
+        const vampire =
+            option.kind == 'transfer' || option.kind == 'influence_out' ?
+                engineRoles(option).card
+            :   undefined
+        if (vampire) {
+            vampires.add(vampire.oid)
+        }
+    }
+    return vampires
+})
+
+export function engineCanInfluence(card: Card): boolean {
+    return influenceable.value.has(card.oid)
+}
+
+// The minions the engine lets block now : read once for every card, as for the change of blood
+const blockers = computed(() => {
+    const minions = new Set<CardOid>()
+    for (const option of useEngineStore().pending?.options ?? []) {
+        const [minion] = option.kind == 'declare_block' ? engineOptionCards(option) : []
+        if (minion) {
+            minions.add(minion.oid)
+        }
+    }
+    return minions
+})
+
+export function engineCanBlock(card: Card): boolean {
+    return blockers.value.has(card.oid)
 }
 
 export function engineZoneRegion(zone: ZoneRef | null | undefined): AnyCardRegion | undefined {

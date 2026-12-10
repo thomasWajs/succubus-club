@@ -5,7 +5,7 @@ import { useGameBusStore } from '@/client/store/bus.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { TurnSequence } from '@/shared/const/model.ts'
-import { Card, CounterColor } from '@/shared/model/Card.ts'
+import { Card, CounterColor, LibraryCard } from '@/shared/model/Card.ts'
 import { resetCamera } from '@/client/game/camera.ts'
 import { useHistoryStore } from '@/client/store/history.ts'
 import { useCoreStore } from '@/client/store/core.ts'
@@ -16,7 +16,14 @@ import { GRID_SIZE } from '@/shared/const/game.ts'
 import { t } from '@/client/i18n/index.ts'
 import { term } from '@/client/i18n/terms.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
-import { engineGetPassOption, enginePass, engineUndoStep } from '@/client/engine/session.ts'
+import { engineCanDiscard, engineCanMoveToBottom } from '@/client/engine/dispatch.ts'
+import {
+    engineCanChangeBlood,
+    engineCanInfluence,
+    engineGetPassOption,
+    enginePass,
+    engineUndoStep,
+} from '@/client/engine/session.ts'
 import KeyCodes = Phaser.Input.Keyboard.KeyCodes
 
 const KEYCODE_EQUALS_PLUS_FIREFOX = 61
@@ -92,6 +99,28 @@ function createCommands(): Commands {
             },
             ...command,
         })
+    }
+
+    // Blood of the selected cards, + (amount > 0) or -. With the rules engine, only a card whose
+    // ability moves blood that way can have it moved
+    function isBloodDisabled(amount: number) {
+        return (
+            !gameBus.selectedCards.length ||
+            (gameState.isEngine &&
+                !gameBus.selectedCards.some(card => engineCanChangeBlood(card, amount)))
+        )
+    }
+
+    // A move of the selected cards out of the hand. With the rules engine, only a card of the hand
+    // that the decision lets move that way
+    function isHandMoveDisabled(engineCan: (card: LibraryCard) => boolean) {
+        return (
+            !gameBus.selectedCards.length ||
+            (gameState.isEngine &&
+                !gameBus.selectedCards.some(
+                    card => card.isIn.hand && card instanceof LibraryCard && engineCan(card),
+                ))
+        )
     }
 
     // Gain (amount > 0) or burn (amount < 0) a counter of the given color.
@@ -298,6 +327,7 @@ function createCommands(): Commands {
                 KEYCODE_PLUS,
                 KEYCODE_EQUALS_PLUS_FIREFOX,
             ],
+            isDisabled: () => isBloodDisabled(1),
             cardAction: (card: Card) => {
                 gameMutations.changeBlood.actSelf({
                     card,
@@ -316,6 +346,7 @@ function createCommands(): Commands {
                 KEYCODE_MINUS_FIREFOX,
                 KeyCodes.SIX,
             ],
+            isDisabled: () => isBloodDisabled(-1),
             cardAction: (card: Card) => {
                 gameMutations.changeBlood.actSelf({
                     card,
@@ -377,7 +408,10 @@ function createCommands(): Commands {
             repr: 'I',
             keyCodes: [KeyCodes.I],
             isDisabled: () => {
-                return gameBus.selectedCards.filter(card => card.isIn.uncontrolled).length == 0
+                return !gameBus.selectedCards.some(
+                    card =>
+                        card.isIn.uncontrolled && (!gameState.isEngine || engineCanInfluence(card)),
+                )
             },
             cardAction: (card: Card) => {
                 if (card.canBeInfluenced() && card.controller == players.selfPlayer) {
@@ -436,6 +470,8 @@ function createCommands(): Commands {
             label: () => t('commands.invertLock'),
             repr: 'L',
             keyCodes: [KeyCodes.L],
+            // With the rules engine, the engine locks and unlocks
+            isDisabled: () => gameState.isEngine || !gameBus.selectedCards.length,
             cardAction: (card: Card) => {
                 gameMutations.setLock.actSelf({
                     card,
@@ -462,6 +498,7 @@ function createCommands(): Commands {
             label: () => t('commands.unlockAll'),
             repr: 'U',
             keyCodes: [KeyCodes.U],
+            isDisabled: () => gameState.isEngine,
             trigger: () => {
                 if (!players.selfPlayer) {
                     return
@@ -517,6 +554,8 @@ function createCommands(): Commands {
             label: () => t('commands.moveToAshHeap'),
             repr: 'A',
             keyCodes: [KeyCodes.A],
+            // With the rules engine, only a card of the hand the decision lets discard
+            isDisabled: () => isHandMoveDisabled(engineCanDiscard),
             cardAction: (card: Card) => {
                 if (!card.isIn.ashHeap && !card.isIn.removed) {
                     gameMutations.moveCardToRegion.actSelf({
@@ -534,6 +573,7 @@ function createCommands(): Commands {
             label: () => t('commands.moveToLibBottom'),
             repr: 'Q',
             keyCodes: [KeyCodes.Q],
+            isDisabled: () => isHandMoveDisabled(engineCanMoveToBottom),
             cardAction: (card: Card) => {
                 if (players.selfPlayer && !card.isCrypt) {
                     gameMutations.moveToBottom.actSelf({

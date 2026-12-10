@@ -5,14 +5,14 @@
 
 import { Invalid, VALID, Validity } from '@/shared/types/state.ts'
 import { AnyGameMutation, GameMutationName } from '@/shared/state/gameMutations.ts'
-import { LibraryCard } from '@/shared/model/Card.ts'
+import { Card, LibraryCard } from '@/shared/model/Card.ts'
 import { LibraryCardType } from '@/shared/const/model.ts'
 import { AnyCardRegion } from '@/shared/types/model.ts'
 import { msg } from '@/shared/i18n/message.ts'
-import type { OptionView, Window } from '@/client/engine/api.ts'
+import type { OptionKind, OptionView, Window } from '@/client/engine/api.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
-import { matchGesture } from '@/client/engine/gestures.ts'
+import { handOptions, matchGesture } from '@/client/engine/gestures.ts'
 import { engineNarrowStaging } from '@/client/engine/interaction.ts'
 import { engineWindowMessage } from '@/client/engine/labels.ts'
 import {
@@ -22,32 +22,28 @@ import {
     engineSession,
 } from '@/client/engine/session.ts'
 
-// The phases a move of the user passes, to make the move in the one that follows
+// The phases a move of the user passes, to make the move in the one that follows : the move of a
+// card out of the hand, thrown away or not
 const AUTO_PASSES: {
     from: Window
     to: Window
-    moves: (gameMutation: AnyGameMutation) => boolean
+    moves: (card: LibraryCard, discarded: boolean) => boolean
 }[] = [
     {
         from: 'unlock_abilities',
         to: 'master_phase',
-        moves: gameMutation => fromHand(gameMutation)?.type == LibraryCardType.Master,
+        moves: card => card.type == LibraryCardType.Master,
     },
     {
         from: 'influence_transfers',
         to: 'discard_phase',
-        moves: gameMutation => {
-            const card = fromHand(gameMutation)
-            return (
-                !!card &&
-                (card.type == LibraryCardType.Event ||
-                    gameMutation.name == 'discard' ||
-                    !!(gameMutation.params as { toCardRegion?: AnyCardRegion }).toCardRegion?.is
-                        .ashHeap)
-            )
-        },
+        moves: (card, discarded) => card.type == LibraryCardType.Event || discarded,
     },
 ]
+
+function autoPass(card: LibraryCard, discarded: boolean, window: Window) {
+    return AUTO_PASSES.find(a => a.from == window && a.moves(card, discarded))
+}
 
 // Options that are one and the same choice, whichever is taken : all alike but their index
 function alike(a: OptionView, b: OptionView): boolean {
@@ -83,6 +79,45 @@ export function engineGesture(gameMutation: AnyGameMutation): Validity | null {
         rememberDrop(gameMutation)
     }
     return validity
+}
+
+// Whether a move of this card of the hand would be taken : the decision offers an option of these
+// kinds about it ( with the minion `by`, for an action card ), or the move is one that passes the
+// phase first ( `discarded` tells if it throws the card away : null for a move that never does,
+// as the move to the bottom of the library is not one of FROM_HAND )
+function canMoveFromHand(
+    card: LibraryCard,
+    kinds: OptionKind[],
+    discarded: boolean | null,
+    by?: Card,
+): boolean {
+    const session = engineSession()
+    const pending = useEngineStore().pending
+    if (!session || !pending) {
+        return false
+    }
+    if (handOptions(session.projection, pending.options, card, kinds, by).length > 0) {
+        return true
+    }
+    return (
+        !by &&
+        discarded !== null &&
+        !!engineGetPassOption() &&
+        !!autoPass(card, discarded, pending.window)
+    )
+}
+
+// The buttons of a card of the hand : the move each makes, with no spot given ( see decideGesture )
+export function engineCanPlay(card: LibraryCard, by?: Card): boolean {
+    return canMoveFromHand(card, ['play'], false, by)
+}
+
+export function engineCanDiscard(card: LibraryCard): boolean {
+    return canMoveFromHand(card, ['discard', 'burn_for_vote'], true)
+}
+
+export function engineCanMoveToBottom(card: LibraryCard): boolean {
+    return canMoveFromHand(card, ['bottom'], null)
 }
 
 // A card played or brought out by dropping it somewhere in play, if the move is that : the card
@@ -126,7 +161,11 @@ function decideGesture(gameMutation: AnyGameMutation): Validity {
     const matches = matchGesture(session.projection, pending.options, gameMutation)
 
     if (matches.length == 0) {
-        const auto = AUTO_PASSES.find(a => a.from == pending.window && a.moves(gameMutation))
+        const card = fromHand(gameMutation)
+        const discarded =
+            gameMutation.name == 'discard' ||
+            !!(gameMutation.params as { toCardRegion?: AnyCardRegion }).toCardRegion?.is.ashHeap
+        const auto = card && autoPass(card, discarded, pending.window)
         const pass = engineGetPassOption()
         if (auto && pass) {
             session.deferred = { gameMutation, window: auto.to }

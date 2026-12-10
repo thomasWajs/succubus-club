@@ -8,6 +8,8 @@
             :value="value"
             :decreaseKey="burn.repr"
             :increaseKey="gain.repr"
+            :disableDecrease="burn.isDisabled()"
+            :disableIncrease="gain.isDisabled()"
             @change="onChange"
         />
     </div>
@@ -19,7 +21,7 @@
  * applies the matching command to every card of the context menu, and the
  * shortcut of each command is printed in its button.
  *
- * The menu stays open so several nudges land in a row.
+ * The menu stays open so several nudges land in a row. A button is disabled with its command.
  *
  * `color` tints the label and the value ; the buttons keep their own colors.
  */

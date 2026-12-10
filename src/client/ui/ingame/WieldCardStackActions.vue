@@ -26,7 +26,7 @@
         />
 
         <button
-            v-if="players.isPlayer"
+            v-if="players.isPlayer && !gameState.isEngine"
             class="game-button shuffle-button"
             @click="shuffleCardRegion(cardRegion)"
         >
@@ -75,7 +75,7 @@
             </div>
         </div>
 
-        <div v-else-if="players.isPlayer">
+        <div v-else-if="players.isPlayer && !gameState.isEngine">
             {{
                 t('wieldStack.revealTo', {
                     what:

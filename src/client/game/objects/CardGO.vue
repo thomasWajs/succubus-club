@@ -130,7 +130,8 @@
         :card="card"
         :positions="overlays"
         :show="showOverlay"
-        :showBloodButtons="showBloodCounter"
+        :showBurnBlood="showBurnBlood"
+        :showGainBlood="showGainBlood"
         :scale="scale"
         :rotation="ownerFacingRotation"
         @pointerover="onPointerOver"
@@ -261,6 +262,7 @@ import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { useCardGlow } from '@/client/game/composables/useCardGlow.ts'
 import { engineClaims, engineHighlight } from '@/client/engine/interaction.ts'
+import { engineCanChangeBlood } from '@/client/engine/session.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 
 const { card, regionName } = defineProps<{
@@ -446,13 +448,23 @@ const showOverlay = computed(() => {
     )
 })
 
+// The change blood buttons ( - / + ) beside the counter. With the rules engine, blood is moved by
+// its own choices ( a cost, the influence and retro buttons ) : a button is there only for an
+// ability moving blood that way on the card
+const showBurnBlood = computed(
+    () => showBloodCounter.value && (!gameState.isEngine || engineCanChangeBlood(card, -1)),
+)
+const showGainBlood = computed(
+    () => showBloodCounter.value && (!gameState.isEngine || engineCanChangeBlood(card, 1)),
+)
+
 const { overlays } = useCardOverlays(
     toRef(() => card),
     cardAttrs,
     displaySize,
     scale,
     ownerFacingRotation,
-    showOverlay,
+    computed(() => showOverlay.value && (showBurnBlood.value || showGainBlood.value)),
 )
 
 /**

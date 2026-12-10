@@ -57,7 +57,11 @@
     <!-- Hovered buttons, stacked vertically over the bottom of the card -->
     <template
         v-if="
-            cardRegion.is.ashHeap && players.isPlayer && showOverlayButtons && !dragAttrs.isDragging
+            cardRegion.is.ashHeap &&
+            players.isPlayer &&
+            showOverlayButtons &&
+            !dragAttrs.isDragging &&
+            !gameState.isEngine
         "
     >
         <!-- Move To Library -->
@@ -128,7 +132,8 @@
             !cardRegion.is.removed &&
             players.isPlayer &&
             showOverlayButtons &&
-            !dragAttrs.isDragging
+            !dragAttrs.isDragging &&
+            !gameState.isEngine
         "
     >
         <!-- Move To Ash Heap -->

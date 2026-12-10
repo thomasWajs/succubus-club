@@ -148,6 +148,27 @@ export function optionNaming(option: OptionView): OptionNaming | undefined {
 }
 
 /**
+ * The blood an ability moves onto ( + ) or off ( - ) the vampire it is on, 0 for none : told by the
+ * option, or by the effects of the ability on its host ( Vessel's ). A cost paid in blood is not
+ * one : it has its own button on the card.
+ */
+export function abilityBlood(option: OptionView): number {
+    if (option.blood) {
+        return option.blood
+    }
+    if (option.kind != 'use_ability') {
+        return 0
+    }
+    return (option.effects ?? []).reduce(
+        (sum, effect) =>
+            effect.kind == 'blood' && effect.on == 'host' && !effect.cost && !effect.x ?
+                sum + (effect.n ?? 0)
+            :   sum,
+        0,
+    )
+}
+
+/**
  * The label of the button on the card an option is about, or null when the option is not answered
  * there.
  */

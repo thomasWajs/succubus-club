@@ -2,7 +2,7 @@
  * The user's moves, read as decisions for the rules engine ( GameType.Engine ).
  *
  * The engine offers options ; the user acts on the table as usual ( drag a
- * card, influence a vampire, lock a minion, declare an action or a block,
+ * card, influence a vampire, declare an action or a block,
  * go to the next phase ). Each move is matched to the options it can mean :
  * a single one is taken ; several are put forward in the decision panel,
  * which also holds the options no move expresses ( a value for X, a vote... ).
@@ -17,6 +17,7 @@ import { MinionAction, MinionActionType, NO_BLOCK } from '@/shared/types/state.t
 import type { ActionKind, OptionKind, OptionView } from '@/client/engine/api.ts'
 import type { Projection } from '@/client/engine/projection/projection.ts'
 import { getCardRectangle } from '@/client/game/utils.ts'
+import { abilityBlood } from '@/client/engine/optionKinds.ts'
 
 // What an option names, as cards on the table
 type Named = {
@@ -76,6 +77,29 @@ function cardAt(region: AnyCardRegion, x: number, y: number, except: Card): Card
         .find(card => card.oid != except.oid && getCardRectangle(card).contains(x, y))
 }
 
+// The options to play this card of the hand ( or a copy alike )
+function playsOf(projection: Projection, all: Named[], card: Card): Named[] {
+    return all.filter(n => n.option.kind == 'play' && isMoved(projection, n.card, card))
+}
+
+/**
+ * The options of these kinds offered about this card of the hand ( or a copy alike ), with the
+ * minion `by` when given ( the one an action card is played by ).
+ */
+export function handOptions(
+    projection: Projection,
+    options: OptionView[],
+    card: Card,
+    kinds: OptionKind[],
+    by?: Card,
+): OptionView[] {
+    return options
+        .map(option => named(projection, option))
+        .filter(n => kinds.includes(n.option.kind) && isMoved(projection, n.card, card))
+        .filter(n => !by || sameCard(n.actor, by) || sameCard(n.minion, by))
+        .map(n => n.option)
+}
+
 function playedFromHand(
     projection: Projection,
     all: Named[],
@@ -83,7 +107,7 @@ function playedFromHand(
     params: Record<string, unknown>,
     to: AnyCardRegion,
 ): Named[] {
-    let plays = all.filter(n => n.option.kind == 'play' && isMoved(projection, n.card, card))
+    let plays = playsOf(projection, all, card)
     if (plays.length <= 1) {
         return plays
     }
@@ -178,13 +202,10 @@ export function matchGesture(
                     found = kind('influence_out').filter(n => sameCard(n.card, card))
                 }
             } else if (card) {
-                found = all.filter(n => names(n, card))
-                // Blood moved onto or off a vampire : the ability moving it that way, if any
-                // ( a Blood Doll on it )
-                const moving = found.filter(
-                    n => n.option.blood != null && n.option.blood * amount > 0,
-                )
-                found = moving.length > 0 ? moving : found
+                // Blood moved onto or off a vampire : the ability moving it that way ( a Blood Doll
+                // on it ), and none other. Its other blood moves have their own control ( a cost
+                // is a button on the card )
+                found = all.filter(n => abilityBlood(n.option) * amount > 0 && names(n, card))
             }
             break
         }
@@ -211,10 +232,9 @@ export function matchGesture(
             } else if (to.is.ashHeap) {
                 found = kind('burn_in_play', 'yield_contest').filter(n => sameCard(n.card, card))
             }
-            // Any other move of a card : whatever is offered about it ( or a copy alike )
-            if (found.length == 0) {
-                found = all.filter(n => names(n, card) || moved(n))
-            }
+            // Any other move of a card is none the engine understands : each move is matched to
+            // its own kind of option or to none, never to another one that is offered about the
+            // card
             break
         }
 
@@ -230,25 +250,6 @@ export function matchGesture(
         case 'goToTurnPhase':
         case 'goToTurn':
             found = kind('pass')
-            break
-
-        // Locking a minion : it acts, or blocks ; locking a card : it is used
-        case 'setLock':
-            if (card) {
-                // A card in play locked : its ability ( a location, a master card )
-                // ( not a Blood Doll's blood, moved by changing the vampire's blood )
-                found = all.filter(
-                    n =>
-                        n.option.blood == null &&
-                        (sameCard(n.minion, card) ||
-                            sameCard(n.actor, card) ||
-                            sameCard(n.card, card)),
-                )
-                const acts = found.filter(
-                    n => n.option.kind == 'take_action' || n.option.kind == 'declare_block',
-                )
-                found = acts.length > 0 ? acts : found
-            }
             break
 
         case 'ACTION_declareAction':
@@ -304,7 +305,7 @@ export function matchGesture(
             found = params.withdraws ? kind('withdraw_from_game') : []
             break
 
-        // Any other move is none the engine understands ( a marker, a flip, a counter... ) :
+        // Any other move is none the engine understands ( a lock, a marker, a flip, a counter... ) :
         // it answers nothing, whatever the card it is about is offered
         default:
             break

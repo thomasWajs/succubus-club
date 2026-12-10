@@ -2,6 +2,7 @@
     <button
         v-if="!readOnly"
         class="game-button small"
+        :disabled="disableDecrease"
         @click="emit('change', -1)"
     >
         <kbd v-if="decreaseKey">{{ decreaseKey }}</kbd>
@@ -11,6 +12,7 @@
     <button
         v-if="!readOnly"
         class="game-button small"
+        :disabled="disableIncrease"
         @click="emit('change', +1)"
     >
         +1
@@ -35,6 +37,8 @@ defineProps<{
     decreaseKey?: string
     increaseKey?: string
     readOnly?: boolean
+    disableDecrease?: boolean
+    disableIncrease?: boolean
 }>()
 
 /**
