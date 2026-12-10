@@ -4,7 +4,7 @@ import { Projection } from '@/client/engine/projection/projection.ts'
 import { engineWindowMessage } from '@/client/engine/labels.ts'
 import { I18NMessageError, msg } from '@/shared/i18n/message.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
-import type { EngineAnswer, EngineOut } from '@/client/engine/types.ts'
+import type { EngineAnswer, EnginePosition, EngineOut } from '@/client/engine/types.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { useHistoryStore } from '@/client/store/history.ts'
 import { useCoreStore } from '@/client/store/core.ts'
@@ -84,14 +84,57 @@ function consume(current: EngineSession, out: EngineOut) {
     }
 }
 
-// What the server sent back for an answer : the user's own step is taken in at once, anything else
-// ( a decision sent again, the end ) is given back to the loop
+type EngineDecidedStep = Extract<EngineOut, { type: 'decided' }>
+
+// A step that plays a card from the hand. The card goes to limbo first, then the step after says
+// where it ends : in play ( a location, an action ), or the ash heap at once ( a master, a combat
+// card, a reaction ). So that a card discarded as it is played is never shown in play, such a
+// step is held until the next one comes, and both are taken in together
+function playsFromHand(out: EngineOut): boolean {
+    return (
+        out.type == 'decided' &&
+        !out.replayed &&
+        out.events.some(
+            event =>
+                event.kind == 'card_moves' && event.from.zone == 'hand' && event.to.zone == 'limbo',
+        )
+    )
+}
+
+// The step held is taken in, now that the one after it is known
+function releaseHeld(current: EngineSession): EngineDecidedStep | null {
+    const held = current.held
+    current.held = null
+    if (held?.type == 'decided') {
+        consume(current, held)
+        return held
+    }
+    return null
+}
+
+// What the server sent back for an answer : the user's own step is taken in at once ( held, if it
+// plays a card from the hand ), anything else ( a decision sent again, the end ) is given back to
+// the loop
 function answered(current: EngineSession, out: EngineOut): EngineOut | null {
     if (out.type == 'decided') {
-        consume(current, out)
+        if (playsFromHand(out) && !current.held) {
+            current.held = out
+        } else {
+            consume(current, out)
+        }
         return null
     }
     return out
+}
+
+// The turn told, then a pause to let the user see what a bot did
+async function settle(current: EngineSession, out: EngineDecidedStep, pause: number) {
+    useEngineStore().status = msg('engine.state.turn', {
+        player: current.projection.player(out.seat).name,
+        window: engineWindowMessage(out.window),
+    })
+    showSearch(current)
+    await sleep(pause)
 }
 
 function tell(out: EngineOut) {
@@ -144,10 +187,15 @@ function narrate(current: EngineSession, out: EngineOut) {
 // How long the replay runs before the page gets a frame ( the loading screen's animation )
 const REPLAY_SLICE = 25
 
-// The game started, the table set to where it was joined, which every step after it is logged from
-export function engineBegin(host: EngineHost, projection: Projection) {
+// The game started, the table set to where it was joined, which every step after it is logged from.
+// `restore` : where the cards in play were, for a game taken back
+export function engineBegin(
+    host: EngineHost,
+    projection: Projection,
+    restore: EnginePosition[] | null = null,
+) {
     useEngineStore().looked = null
-    engineStartSession(host, projection)
+    engineStartSession(host, projection, restore)
     const joined = host.joinedView
     engineWhileProjecting(() => {
         if (joined) {
@@ -176,6 +224,11 @@ async function replay(current: EngineSession) {
             }
             consume(current, out)
         }
+        // The replay places the cards by the layout : the user's own arrangement comes back after it
+        if (current.restore) {
+            current.projection.restorePositions(current.restore)
+            current.restore = null
+        }
     } finally {
         // Not for a game left meanwhile : the next one sets its own table
         if (engineSession() === current) {
@@ -191,6 +244,7 @@ type EngineDecisionOut = Extract<EngineOut, { type: 'decision' }>
 async function ask(current: EngineSession, out: EngineDecisionOut): Promise<EngineAnswer> {
     const engine = useEngineStore()
     const { projection } = current
+    projection.cancelPreviews()
     engine.status = null
     engine.staging = null
     // The cards played by decisions an undo took back
@@ -282,7 +336,7 @@ export async function runEngine() {
     if (!current) {
         return
     }
-    const { host, projection } = current
+    const { host } = current
     engine.rejoining = false
     host.onConnection = lost => {
         if (engineSession() === current) {
@@ -302,7 +356,19 @@ export async function runEngine() {
             if (engineSession() !== current) {
                 return
             }
+            const held = releaseHeld(current)
+            // A step of a bot playing a card is held too, until the next
+            if (playsFromHand(out)) {
+                current.held = out
+                if (held && held.seat != held.view.viewer) {
+                    await settle(current, held, BOT_DECISION_PAUSE)
+                }
+                continue
+            }
             consume(current, out)
+            if (held && held.seat != held.view.viewer) {
+                await settle(current, held, BOT_DECISION_PAUSE)
+            }
 
             // The run before a decision : the table moves, the decision follows
             if (out.type == 'ran') {
@@ -316,12 +382,11 @@ export async function runEngine() {
             }
 
             if (out.type == 'decided') {
-                engine.status = msg('engine.state.turn', {
-                    player: projection.player(out.seat).name,
-                    window: engineWindowMessage(out.window),
-                })
-                showSearch(current)
-                await sleep(out.choice.kind == 'pass' ? BOT_PASS_PAUSE : BOT_DECISION_PAUSE)
+                await settle(
+                    current,
+                    out,
+                    out.choice.kind == 'pass' ? BOT_PASS_PAUSE : BOT_DECISION_PAUSE,
+                )
                 continue
             }
 

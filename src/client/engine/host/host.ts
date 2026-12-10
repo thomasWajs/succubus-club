@@ -16,7 +16,7 @@ import type {
     SpecError,
     TableView,
 } from '@/client/engine/api.ts'
-import type { EngineOut } from '@/client/engine/types.ts'
+import type { EngineOut, EnginePosition } from '@/client/engine/types.ts'
 import {
     EngineGone,
     EngineRefused,
@@ -24,7 +24,7 @@ import {
     EngineUnreachable,
 } from '@/client/engine/host/errors.ts'
 import { EngineLink, gameGone, openSocket, type LinkOptions } from '@/client/engine/host/link.ts'
-import { forgetSeat, saveSeat, type Seat } from '@/client/engine/host/seat.ts'
+import { forgetSeat, saveSeat, saveSeatPositions, type Seat } from '@/client/engine/host/seat.ts'
 import { ENGINE_SERVER } from '@/client/engine/host/server.ts'
 import { Stepper } from '@/client/engine/host/stepper.ts'
 import { I18NMessageError, msg } from '@/shared/i18n/message.ts'
@@ -124,6 +124,11 @@ export class EngineHost {
     // The seats' names as the table shows them, kept for a refresh ( see Seat )
     rememberNames(names: string[]) {
         saveSeat({ game: this.game, token: this.token, names })
+    }
+
+    // Where the cards in play are, kept for a refresh ( see Seat )
+    rememberPositions(positions: EnginePosition[]) {
+        saveSeatPositions(this.game, positions)
     }
 
     // The tab's game joined again ( the page refreshed ) : the pending decision next, after the game

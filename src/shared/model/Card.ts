@@ -12,7 +12,7 @@ import {
 } from '@/shared/const/model.ts'
 import { CRYPT_CARD_IMPLEMENTATIONS } from '@/shared/cardImpl'
 import * as cardVisibility from '@/shared/state/cards/cardVisibility.ts'
-import { GRID_SIZE } from '@/shared/const/game.ts'
+import { GRID_SIZE, OVERLAP_SLIDE } from '@/shared/const/game.ts'
 import { KrcgId } from '@/shared/types/gateway.ts'
 import { AnyCardRegion, CardOid, GameId, ObjectId, PlayerOid } from '@/shared/types/model.ts'
 import {
@@ -208,8 +208,8 @@ export abstract class Card extends BaseModel implements PropertiesInPlay {
                 }
                 // In other regions, slide on the corner
                 else {
-                    x += 2 * GRID_SIZE
-                    y -= 2 * GRID_SIZE
+                    x += OVERLAP_SLIDE
+                    y -= OVERLAP_SLIDE
                 }
                 // Re-run the loop from the start
                 i = -1

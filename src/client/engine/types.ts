@@ -60,6 +60,10 @@ export type EngineTextSegment = { text: string; krcgId?: KrcgId; isCrypt?: boole
 // view leaves unnumbered ( a back ), which stays as long as the card stays there
 export type Copy = number | string
 
+// Where a card in play was, kept in the tab's storage for a page refresh : its copy, its region's
+// name and its coordinates
+export type EnginePosition = [copy: Copy, region: string, x: number, y: number]
+
 // What the table finds by the engine's numbers : a card by its copy, a Methuselah by its seat
 export type TableLookup = {
     card(copy: Copy | null | undefined): Card | undefined

@@ -18,6 +18,7 @@ import { savedEngineSeat } from '@/client/engine/host/seat.ts'
 import { engineCatalog } from '@/client/engine/host/server.ts'
 import { cardDisplayName } from '@/client/engine/labels.ts'
 import { Projection } from '@/client/engine/projection/projection.ts'
+import type { EnginePosition } from '@/client/engine/types.ts'
 import { engineBegin, runEngine } from '@/client/engine/driver.ts'
 
 const ENGINE_NB_BOTS = 3
@@ -145,13 +146,18 @@ export async function resumeEngineGame(): Promise<() => void> {
     }
     // The titled names are lost with the tab's storage only : the server knows the names the spec sent
     const names = seat.names ?? joined.seats.map(s => s.name)
-    return setupTable(host, names, joined.seat)
+    return setupTable(host, names, joined.seat, seat.positions)
 }
 
 // The table set to where the game was joined ( engineBegin ). What plays it is run once the game
 // screen shows : the steps a page refresh replays behind its loading screen, then the table shown
 // ( see runEngine )
-function setupTable(host: EngineHost, names: string[], selfSeat: number): () => void {
+function setupTable(
+    host: EngineHost,
+    names: string[],
+    selfSeat: number,
+    positions?: EnginePosition[],
+): () => void {
     const core = useCoreStore()
     const gameState = useGameStateStore()
 
@@ -176,7 +182,7 @@ function setupTable(host: EngineHost, names: string[], selfSeat: number): () => 
         return gameState.createPlayer(name, ORDERED_PLAYER_COLORS[bot], `${BOT_PERM_ID}${bot}`).oid
     })
     const projection = new Projection(gameState, playersOid)
-    engineBegin(host, projection)
+    engineBegin(host, projection, positions)
 
     return () => {
         runEngine()

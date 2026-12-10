@@ -17,7 +17,7 @@
 import { GameState } from '@/shared/state/gameState.ts'
 import { Player } from '@/shared/model/Player.ts'
 import { Card, CryptCard, LibraryCard } from '@/shared/model/Card.ts'
-import { CardOid, PlayerOid } from '@/shared/types/model.ts'
+import { AnyCardRegion, CardOid, PlayerOid } from '@/shared/types/model.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import { generateCardOid } from '@/shared/state/ids.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
@@ -36,12 +36,15 @@ import {
     Stack,
 } from '@/client/engine/projection/placements.ts'
 import { combatText } from '@/client/engine/projection/texts.ts'
-import type { Copy, EngineCombat, EngineRoles } from '@/client/engine/types.ts'
+import type { Copy, EngineCombat, EnginePosition, EngineRoles } from '@/client/engine/types.ts'
 import { optionNaming } from '@/client/engine/optionKinds.ts'
 import { nextTick } from 'vue'
 import type { Event, OptionView, SlotRef, TableView, Target, Zone } from '@/client/engine/api.ts'
 
 type EventOf<Kind extends Event['kind']> = Extract<Event, { kind: Kind }>
+
+// The places where a card goes to the spot the user dropped it at
+const DROPPED_SPOTS = [Spot.InPlay, Spot.Minion, Spot.Limbo]
 
 /**
  * The minion that plays the card of a step, when the choice names one ( "play X with Y" ), by the
@@ -142,6 +145,12 @@ export class Projection {
     private silent = new Set<Copy>()
     // The cards a stack moved by the events is remounted on
     private remounted = new Set<CardOid>()
+    // Where the user dropped the cards they play or bring out : the engine says where a card goes,
+    // never at which coordinates, so the card lands there when the engine moves it
+    private drops = new Map<CardOid, { x: number; y: number }>()
+    // The cards of the hand shown where the user dropped them while the choice about them is still
+    // to make, with their place in the hand
+    private previews = new Map<CardOid, number>()
 
     // playersOid : by engine seat. The players are always read through the
     // game state, to stay reactive.
@@ -262,6 +271,8 @@ export class Projection {
      * brought to the view
      */
     apply(view: TableView, before: Event[] = [], choice?: OptionView) {
+        // Back in the hand, where the engine has it : its own move of the card comes next
+        this.unpreview()
         // Read first : a card moved by an event is brought to where this view has it, as the event
         // comes. The lookups of the events stay on the previous view until they are told
         const read = readView(view, seat => this.player(seat))
@@ -655,8 +666,110 @@ export class Projection {
         }
     }
 
-    // Where a card arriving in a play region lands
+    /**
+     * Where the user put their cards
+     */
+
+    // The user dropped a card in play ( played it, brought it out ) at these coordinates. The engine
+    // takes one card for all those alike in a hand ( the first ), not always the one dragged : any
+    // of them may be the one it moves
+    drop(card: Card, x: number, y: number) {
+        for (const alike of this.alike(card)) {
+            this.drops.set(alike.oid, { x, y })
+        }
+    }
+
+    // A card dropped in play, whose choice ( which minion plays it, its level... ) is not made yet :
+    // it stays where it was dropped, as if played. Only the table shows it : nothing is logged
+    // or sent, and the card is put back in the hand before any step of the engine is applied
+    // ( see unpreview ). It is the copy the engine moves that is shown, not always the one dragged
+    preview(card: Card, to: AnyCardRegion, x: number, y: number) {
+        const viewer = this.viewerPlayer()
+        const shown = this.alike(card)[0]
+        if (!viewer || !shown.region.is.hand || this.previews.has(shown.oid)) {
+            return
+        }
+        this.previews.set(shown.oid, shown.region.cardsOid.indexOf(shown.oid))
+        gameMutations.moveCardToRegion
+            .createMutation(viewer, {
+                card: shown,
+                fromCardRegion: shown.region,
+                toCardRegion: to,
+                x,
+                y,
+            })
+            .apply()
+    }
+
+    // The cards shown by preview go back to their place in the hand
+    unpreview() {
+        const viewer = this.viewerPlayer()
+        const hand = viewer?.hand
+        for (const [oid, position] of this.previews) {
+            const card = this.gameState.cards[oid]
+            if (card && viewer && hand && card.region.oid != hand.oid) {
+                gameMutations.moveCardToRegion
+                    .createMutation(viewer, {
+                        card,
+                        fromCardRegion: card.region,
+                        toCardRegion: hand,
+                        position,
+                    })
+                    .apply()
+            }
+        }
+        this.previews.clear()
+    }
+
+    // The choice about a card dropped is given up : it is back in the hand, its drop forgotten
+    cancelPreviews() {
+        this.unpreview()
+        this.forgetDrops()
+    }
+
+    // A decision is asked : the drops whose move did not come are forgotten ( a choice narrowed then
+    // given up ). A card being played, in limbo, keeps its own until it lands
+    forgetDrops() {
+        for (const oid of [...this.drops.keys()]) {
+            const copy = this.cards.copyOf(oid)
+            if (copy === undefined || !this.spots.get(copy)?.startsWith(`${Spot.Limbo}:`)) {
+                this.drops.delete(oid)
+            }
+        }
+    }
+
+    // Where each card in play is, to put it back after a page refresh ( the engine does not know )
+    positions(): EnginePosition[] {
+        return [...this.cards].flatMap(([copy, oid]) => {
+            const card = this.gameState.cards[oid]
+            return card?.region.is.play ? [[copy, card.region.name, card.x, card.y]] : []
+        })
+    }
+
+    // The cards in play back where they were, those still in the region they were saved in
+    restorePositions(saved: EnginePosition[]) {
+        for (const [copy, region, x, y] of saved) {
+            const card = this.card(copy)
+            if (card?.region.is.play && card.region.name == region) {
+                card.x = x
+                card.y = y
+            }
+        }
+    }
+
+    // Where a card arriving in a play region lands : where the user dropped it, if it is put in
+    // play on its own ( not on a card, not sent to torpor ), else by the layout
     private position(card: Card, placement: Placement): { x: number; y: number } {
+        const drop = this.drops.get(card.oid)
+        if (drop) {
+            // Limbo is a stop on the way : the drop is kept for where the card ends
+            if (placement.spot != Spot.Limbo) {
+                this.drops.delete(card.oid)
+            }
+            if (DROPPED_SPOTS.includes(placement.spot)) {
+                return drop
+            }
+        }
         const layout: Layout = { card: copy => this.card(copy), placements: this.incoming }
         return placementPosition(layout, card, placement)
     }

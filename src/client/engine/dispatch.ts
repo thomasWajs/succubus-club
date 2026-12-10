@@ -79,7 +79,39 @@ export function engineGesture(gameMutation: AnyGameMutation): Validity | null {
     if (validity.message) {
         useEngineStore().tellNotice(validity.message)
     }
+    if (validity.isValid) {
+        rememberDrop(gameMutation)
+    }
     return validity
+}
+
+// A card played or brought out by dropping it somewhere in play, if the move is that : the card
+// and where. A move carrying no coordinates ( a card played with no spot given ) leaves the layout
+// to choose
+function droppedInPlay(gameMutation: AnyGameMutation) {
+    const { card } = gameMutation
+    const { x, y, toCardRegion } = gameMutation.params as {
+        x?: number
+        y?: number
+        toCardRegion?: AnyCardRegion
+    }
+    return (
+            gameMutation.name == 'moveCardToRegion' &&
+                card &&
+                x !== undefined &&
+                y !== undefined &&
+                toCardRegion?.is.play
+        ) ?
+            { card, x, y, to: toCardRegion }
+        :   undefined
+}
+
+// The engine moves the card, the projection puts it where the user dropped it
+function rememberDrop(gameMutation: AnyGameMutation) {
+    const dropped = droppedInPlay(gameMutation)
+    if (dropped) {
+        engineSession()?.projection.drop(dropped.card, dropped.x, dropped.y)
+    }
 }
 
 function decideGesture(gameMutation: AnyGameMutation): Validity {
@@ -131,5 +163,12 @@ function decideGesture(gameMutation: AnyGameMutation): Validity {
         return VALID
     }
     engineNarrowStaging(matches)
+    // The card stays where it was dropped while the user settles the rest ( cancelling brings it back )
+    const dropped = droppedInPlay(gameMutation)
+    if (dropped) {
+        // A card dropped before, its choice left : back in the hand
+        session.projection.unpreview()
+        session.projection.preview(dropped.card, dropped.to, dropped.x, dropped.y)
+    }
     return VALID
 }

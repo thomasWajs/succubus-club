@@ -34,6 +34,7 @@ import {
     engineChooseOption,
     engineOptionCards,
     engineRoles,
+    engineSession,
     engineTarget,
     engineZoneRegion,
 } from '@/client/engine/session.ts'
@@ -332,6 +333,19 @@ export function engineMinionMenuOptions(
     }
 }
 
+// The cards the engine offers to play this card of the hand on ( a master put on a minion ) : empty
+// when it is played on none, or can't be now
+export function engineDropTargets(card: Card): Card[] {
+    const targets: Card[] = []
+    for (const option of pendingOptions()) {
+        const { card: played, target } = engineRoles(option)
+        if (option.kind == 'play' && isAlike(played, card) && target instanceof Card) {
+            targets.push(target)
+        }
+    }
+    return targets
+}
+
 // The highlight of each card of the table, by oid
 const highlights = computed(() => {
     const map = new Map<string, EngineHighlight>()
@@ -423,10 +437,18 @@ export function engineNarrowStaging(options: OptionView[], confirm = false) {
         return
     }
     engine.staging = options.length > 0 ? options.map(option => option.index) : null
+    if (!engine.staging) {
+        engineSession()?.projection.cancelPreviews()
+    }
 }
 
+// The choice under way is given up : a card dropped on the table for it goes back to the hand
 export function engineCancelStaging() {
-    useEngineStore().staging = null
+    const engine = useEngineStore()
+    if (engine.staging) {
+        engine.staging = null
+        engineSession()?.projection.cancelPreviews()
+    }
 }
 
 /**

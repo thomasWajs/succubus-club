@@ -81,6 +81,8 @@ export const POOL_COST_FX_TEXT_STYLE = { ...CARD_COST_FX_TEXT_STYLE_BASE, color:
  */
 
 export const GRID_SIZE = 10 // 10 px
+// How far a card lands from the one it would sit exactly on: up and to the right
+export const OVERLAP_SLIDE = 2 * GRID_SIZE
 
 export const RIGHT_COLUMN_WIDTH = 342 // column 338px + border 4px = 342px
 export const WORLD_WIDTH = HD_WIDTH - RIGHT_COLUMN_WIDTH // 1578 px

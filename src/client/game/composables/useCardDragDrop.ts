@@ -28,6 +28,7 @@ import { AnyCardRegion } from '@/shared/types/model.ts'
 import { Snap } from '@/shared/utils.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import { declareActionCardFromHand, playCard } from '@/client/game/declaration.ts'
+import { engineDropTargets } from '@/client/engine/interaction.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { getFreeTableUICamera, getTabletopScene } from '@/client/game/camera.ts'
 import Pointer = Phaser.Input.Pointer
@@ -274,6 +275,10 @@ export function useCardDragDrop(
         if (card.isType.combat) {
             return card
         }
+        // With the rules engine, a master put on a minion : it offers the minions it can go on
+        if (gameState.isEngine && card.isType.master && engineDropTargets(card).length > 0) {
+            return card
+        }
         return null
     }
 
@@ -302,12 +307,18 @@ export function useCardDragDrop(
         // Declaring an action needs an unlocked minion ; playing an action
         // modifier, a reaction or a combat card can be done with a locked one.
         const requiresUnlocked = card instanceof LibraryCard && card.isType.anyAction
+        // A master put on a minion : only those the engine offers it on
+        const putOn =
+            gameState.isEngine && card instanceof LibraryCard && card.isType.master ?
+                engineDropTargets(card)
+            :   null
         // On the shared table, a flipped minion is in torpor ( there is no
         // separate Torpor region there ) and can't be acted through.
         const minions = cardRegion.cards.filter(
             (c): c is Minion =>
                 c.isMinion() &&
                 (!requiresUnlocked || !c.isLocked) &&
+                (!putOn || putOn.some(target => target.oid == c.oid)) &&
                 isSameTableController(cardRegion, c, card) &&
                 (!cardRegion.is.table || !c.isFlipped),
         )

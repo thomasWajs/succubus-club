@@ -13,6 +13,8 @@ import type {
     EngineAnswer,
     EngineCardOption,
     EngineDeferred,
+    EngineOut,
+    EnginePosition,
     EngineRepeat,
     EngineRoles,
 } from '@/client/engine/types.ts'
@@ -20,6 +22,7 @@ import { computed, ref, shallowRef } from 'vue'
 import { Card } from '@/shared/model/Card.ts'
 import { Player } from '@/shared/model/Player.ts'
 import { AnyCardRegion, CardOid } from '@/shared/types/model.ts'
+import { useCoreStore } from '@/client/store/core.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 import { onCardLabel } from '@/client/engine/optionKinds.ts'
 import { forgetCardNames } from '@/client/engine/cardNames.ts'
@@ -42,11 +45,17 @@ export type EngineSession = {
     // user decides again
     undos: number
     undoes: number | null
+    // Where the cards in play were before a page refresh, put back once the game is replayed
+    restore: EnginePosition[] | null
+    // A step that plays a card from the hand, not shown yet : see playsFromHand
+    held: EngineOut | null
 }
 
 // Which session is under way : a change of it is seen by what reads engineSession()
 const session = shallowRef<EngineSession | null>(null)
 let projecting = false
+// Stops keeping the cards' coordinates for a page refresh
+let unwatchPage: VoidFunction | null = null
 
 // Counts the changes of the projection, which Vue can't see ( the session itself is a ref ). What
 // the interface computes from it reads it through engineSession(), so it is computed again after
@@ -65,8 +74,27 @@ function closeSession(closed: EngineSession | null) {
     closed?.cancel?.()
 }
 
-// Starts a game, closing the one under way
-export function engineStartSession(host: EngineHost, projection: Projection): EngineSession {
+// The server knows no coordinates : the cards in play are kept in the tab as the page goes, to be put
+// back where the user left them when the game is joined again
+function watchPage(current: EngineSession) {
+    unwatchPage?.()
+    const save = () => {
+        // Not while the table is still being rebuilt : it would replace the positions it waits for
+        if (useCoreStore().gameStateIsReady) {
+            current.host.rememberPositions(current.projection.positions())
+        }
+    }
+    window.addEventListener('pagehide', save)
+    unwatchPage = () => window.removeEventListener('pagehide', save)
+}
+
+// Starts a game, closing the one under way. `restore` : where the cards in play were, for a game
+// taken back
+export function engineStartSession(
+    host: EngineHost,
+    projection: Projection,
+    restore: EnginePosition[] | null = null,
+): EngineSession {
     closeSession(session.value)
     const started: EngineSession = {
         host,
@@ -79,14 +107,19 @@ export function engineStartSession(host: EngineHost, projection: Projection): En
         decision: null,
         undos: 0,
         undoes: null,
+        restore,
+        held: null,
     }
     session.value = started
+    watchPage(started)
     forgetCardNames()
     return started
 }
 
 export function engineStopSession() {
     closeSession(session.value)
+    unwatchPage?.()
+    unwatchPage = null
     session.value = null
     forgetCardNames()
     useEngineStore().$reset()

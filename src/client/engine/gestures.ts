@@ -88,12 +88,13 @@ function playedFromHand(
         return plays
     }
     // Dropped onto a minion, or played with one ( SC's guess : the acting minion ) : the minion
-    // playing it, else its target. Where it is dropped comes first : that is the user's intent
+    // playing it, else its target. The minion it is played with comes first, the spot being next
+    // to it ; else where it is dropped : that is the user's intent
     const x = params.x as number | undefined
     const y = params.y as number | undefined
     const onto =
-        (x !== undefined && y !== undefined ? cardAt(to, x, y, card) : undefined) ??
-        (params.byMinion as Card | undefined)
+        (params.byMinion as Card | undefined) ??
+        (x !== undefined && y !== undefined ? cardAt(to, x, y, card) : undefined)
     if (onto) {
         const by = plays.filter(n => sameCard(n.actor, onto))
         const at = plays.filter(n => sameCard(n.target, onto))

@@ -3,12 +3,13 @@
  * the user may arrange them.
  */
 
-import { Card } from '@/shared/model/Card.ts'
+import { Card, LibraryCard } from '@/shared/model/Card.ts'
 import { AnyCardRegion } from '@/shared/types/model.ts'
 import {
     CARD_HEIGHT,
     CARD_WIDTH,
     GRID_SIZE,
+    OVERLAP_SLIDE,
     PLAY_AREA_WIDTH,
     PLAYER_BAR_HEIGHT,
     TORPOR_ZONE_Y,
@@ -32,7 +33,8 @@ const ROW_MARGIN = GRID_SIZE / 2
 const COLUMN_GAP = 4
 const LIMBO_ROW_Y = 10 * GRID_SIZE
 const CARD_SPACING_X = 9 * GRID_SIZE
-// A card on another rises above it, its name strip ( the card image's top 60 / 500 ) showing
+// A card of a pile of stored cards lies one name strip ( the card image's top 60 / 500 ) below
+// the one before
 const TITLE_RATIO = 60 / CARD_HEIGHT
 
 enum Row {
@@ -85,23 +87,37 @@ export function placementPosition(layout: Layout, card: Card, placement: Placeme
         case Spot.Minion:
             return rowPosition(card, region, [Row.Bottom, Row.Middle], false)
         case Spot.Limbo:
+            // A master mostly stays in play where the others go : it waits there, so that it
+            // does not cross the region to get there once played
+            if (card instanceof LibraryCard && card.isType.master) {
+                return rowPosition(card, region, [Row.Top, Row.Middle], true)
+            }
             return findFreePlayPosition(region, card, 24 * GRID_SIZE, LIMBO_ROW_Y)
         default:
             return rowPosition(card, region, [Row.Top, Row.Middle], true)
     }
 }
 
-// One name strip above the highest card already on the host, the first nearest it
+// The cards on a host go up and to the right, as SC slides a card dropped exactly on another :
+// the first level of the diagonal no card sits on ( those the user moved elsewhere don't count ).
+// Their name strips show, each level being above the one before
 function stackPosition(layout: Layout, card: Card, placement: Placement, host: Card): Point {
-    const title = CARD_HEIGHT * getCardScale(RegionCategory.Table, host.region) * TITLE_RATIO
-    const levels = [...layout.placements]
+    const scale = getCardScale(RegionCategory.Table, host.region)
+    // The diagonal stays in the play area, then climbs straight up
+    const maxX = Math.max(host.x, PLAY_AREA_WIDTH - CARD_WIDTH * scale)
+    const taken = [...layout.placements]
         .filter(([, other]) => other.host == placement.host && other.spot != Spot.Stored)
         .flatMap(([copy]) => layout.card(copy) ?? [])
         .filter(other => other.oid != card.oid && other.region.oid == host.region.oid)
-        // Those the user moved elsewhere don't count
-        .filter(other => other.x == host.x && other.y < host.y)
-        .map(other => other.y)
-    return { x: host.x, y: Math.min(host.y, ...levels) - title }
+    for (let level = 1; ; level++) {
+        const at = {
+            x: Math.min(host.x + level * OVERLAP_SLIDE, maxX),
+            y: host.y - level * OVERLAP_SLIDE,
+        }
+        if (!taken.some(other => other.x == at.x && other.y == at.y)) {
+            return at
+        }
+    }
 }
 
 // The cards stored on a minion ( Hukros ) or on a card on one ( Shilmulo Tarot's ) : a pile of

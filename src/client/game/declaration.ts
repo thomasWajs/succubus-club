@@ -130,13 +130,15 @@ export function playCard({
     // Played cards land on gameState.table instead, near the player's widget.
     const toCardRegion = gameState.isFreeTable && gameState.table ? gameState.table : player.ready
 
-    let x: number
-    let y: number
+    let x: number | undefined
+    let y: number | undefined
     if (movement?.x !== undefined && movement.y !== undefined) {
         // Explicit drop position chosen by the user : respect it.
         x = movement.x
         y = movement.y
-    } else {
+    } else if (!gameState.isEngine || byMinion) {
+        // ( With the rules engine, a card played with no spot nor minion has none : its layout
+        // places it. )
         // Auto placement near the acting minion ( or a default spot ), nudged
         // by findFreePlayPosition() to avoid sitting on top of cards already
         // in play. The default spot is the center of the player's own mat in
