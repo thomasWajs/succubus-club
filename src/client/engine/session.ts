@@ -74,8 +74,8 @@ function closeSession(closed: EngineSession | null) {
     closed?.cancel?.()
 }
 
-// The server knows no coordinates : the cards in play are kept in the tab as the page goes, to be put
-// back where the user left them when the game is joined again
+// The server knows no coordinates : the cards in play are kept in the browser as the page goes, to be
+// put back where the user left them when the game is joined again
 function watchPage(current: EngineSession) {
     unwatchPage?.()
     const save = () => {

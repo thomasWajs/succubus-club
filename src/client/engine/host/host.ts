@@ -24,7 +24,13 @@ import {
     EngineUnreachable,
 } from '@/client/engine/host/errors.ts'
 import { EngineLink, gameGone, openSocket, type LinkOptions } from '@/client/engine/host/link.ts'
-import { forgetSeat, saveSeat, saveSeatPositions, type Seat } from '@/client/engine/host/seat.ts'
+import {
+    claimSeat,
+    forgetSeat,
+    releaseSeat,
+    saveSeatPositions,
+    type Seat,
+} from '@/client/engine/host/seat.ts'
 import { ENGINE_SERVER } from '@/client/engine/host/server.ts'
 import { Stepper } from '@/client/engine/host/stepper.ts'
 import { I18NMessageError, msg } from '@/shared/i18n/message.ts'
@@ -110,7 +116,7 @@ export class EngineHost {
         const { token }: ClaimResponse = await claimRes.json()
         const ws = await openSocket(created.game)
         const host = new EngineHost(created.game, token, ws)
-        saveSeat({ game: created.game, token })
+        claimSeat({ game: created.game, token })
         try {
             await host.seated()
             return host
@@ -125,7 +131,7 @@ export class EngineHost {
         saveSeatPositions(this.game, positions)
     }
 
-    // The tab's game joined again ( the page refreshed ) : the pending decision next, after the game
+    // The game kept joined again ( the page refreshed, the browser reopened ) : the pending decision next, after the game
     // told again from its start when `replay` asks it ( see LinkOptions.fromStart ), else from the
     // table as it stands ; forgotten unless the server was out of reach ( a later refresh tries
     // again )
@@ -145,7 +151,10 @@ export class EngineHost {
             fromStart: replay,
         })
         try {
-            return { host, joined: await host.seated() }
+            const joined = await host.seated()
+            // Taken over from the tab that had it, which no longer writes it
+            claimSeat(seat)
+            return { host, joined }
         } catch (failure) {
             if (!(failure instanceof EngineUnreachable) && !(failure instanceof EngineTaken)) {
                 forgetSeat(seat.game)
@@ -187,7 +196,7 @@ export class EngineHost {
     // closed, never joined again
     close() {
         this.link.leave()
-        forgetSeat(this.game)
+        releaseSeat(this.game)
     }
 
     private fail(error: Error) {

@@ -153,6 +153,7 @@ import {
 import {
     abandonEngineGame,
     engineGameInProgress,
+    engineGameStillRuns,
     resumeEngineGame,
     setupEngineGame,
 } from '@/client/engine/setup.ts'
@@ -169,7 +170,7 @@ import TrainBotDisclaimer from '@/client/ui/components/TrainBotDisclaimer.vue'
 import EngineNotice from '@/client/ui/components/EngineNotice.vue'
 import PuppeteerModal from '@/client/ui/components/PuppeteerModal.vue'
 import IdleModal from '@/client/ui/components/IdleModal.vue'
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import * as logging from '@/client/logging.ts'
 import {
     isCrawler,
@@ -316,8 +317,15 @@ async function startPuppeteerGame() {
 
 // A start under way ( the dialogs, the server ) : another click on the button waits for it
 let engineStarting = false
-// A game a page refresh left running, told under the button
+// A game a page refresh or a closed browser left running, told under the button
 const engineInProgress = ref(engineGameInProgress())
+
+// The seat kept may be of a game the server ended since
+onMounted(async () => {
+    if (engineInProgress.value) {
+        engineInProgress.value = await engineGameStillRuns()
+    }
+})
 
 async function startEngineGame() {
     if (core.gameIsStarted) {
@@ -330,7 +338,7 @@ async function startEngineGame() {
     engineStarting = true
     try {
         // A game a page refresh left running : taken back, or given up for a new one
-        if (engineGameInProgress()) {
+        if (await engineGameStillRuns()) {
             const choice = await engineResumeRef.value?.ask()
             if (!choice) {
                 return

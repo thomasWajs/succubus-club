@@ -14,7 +14,8 @@ import { PlayerOid } from '@/shared/types/model.ts'
 import { GameSpec, SpecError } from '@/client/engine/api.ts'
 import { EngineGone, EngineRefused } from '@/client/engine/host/errors.ts'
 import { EngineHost } from '@/client/engine/host/host.ts'
-import { savedEngineSeat } from '@/client/engine/host/seat.ts'
+import { gameGone } from '@/client/engine/host/link.ts'
+import { forgetSeat, savedEngineSeat } from '@/client/engine/host/seat.ts'
 import { botNames } from '@/client/engine/botNames.ts'
 import { cardDisplayName } from '@/client/engine/labels.ts'
 import { Projection } from '@/client/engine/projection/projection.ts'
@@ -111,9 +112,24 @@ export async function setupEngineGame(): Promise<() => void> {
     )
 }
 
-// Whether this tab holds a game the server still runs ( a page refreshed since )
+// Whether the browser holds a seat kept ( a page refreshed or a browser closed since ) : a game
+// the server may have ended meanwhile, see engineGameStillRuns
 export function engineGameInProgress(): boolean {
     return savedEngineSeat() != null
+}
+
+// Whether the seat kept is of a game the server still runs : forgotten when it ended ( its idle
+// time passed, a restart ). Held while the server is out of reach
+export async function engineGameStillRuns(): Promise<boolean> {
+    const seat = savedEngineSeat()
+    if (!seat) {
+        return false
+    }
+    if (await gameGone(seat.game)) {
+        forgetSeat(seat.game)
+        return false
+    }
+    return true
 }
 
 // The game in progress given up : ended on the server

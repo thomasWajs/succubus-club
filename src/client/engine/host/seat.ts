@@ -1,6 +1,7 @@
 import type { EnginePosition } from '@/client/engine/types.ts'
 
-// The seat of the game under way, kept for the tab : a page refreshed joins it again
+// The seat of the game under way, kept for the browser : a page refreshed, or a browser reopened,
+// joins it again. The tabs share it, so one of them owns it at a time ( see StoredSeat )
 const SEAT_STORAGE_KEY = 'engine-seat'
 
 // The cards in play where the user left them : the server knows no coordinates
@@ -10,38 +11,69 @@ export type Seat = {
     positions?: EnginePosition[]
 }
 
-export function savedEngineSeat(): Seat | null {
+// The tab that joined the game last owns the seat : the others, taken over by it, no longer write
+// it ( a late save would put their old positions back, a game left would forget the seat the owner
+// plays ). The server has the seat play on one connection only, so the owner is the tab playing
+type StoredSeat = Seat & { owner?: string }
+
+// What tells this tab from the others, new at each page load
+const TAB = Math.random().toString(36).slice(2)
+
+function readSeat(): StoredSeat | null {
     try {
-        const saved = sessionStorage.getItem(SEAT_STORAGE_KEY)
-        return saved ? (JSON.parse(saved) as Seat) : null
+        const saved = localStorage.getItem(SEAT_STORAGE_KEY)
+        return saved ? (JSON.parse(saved) as StoredSeat) : null
     } catch {
         return null
     }
 }
 
-export function saveSeat(seat: Seat) {
+function writeSeat(seat: StoredSeat) {
     try {
-        sessionStorage.setItem(SEAT_STORAGE_KEY, JSON.stringify(seat))
+        localStorage.setItem(SEAT_STORAGE_KEY, JSON.stringify(seat))
     } catch {
         // No storage ( a private window ) : a refresh loses the game
     }
 }
 
-// Only a game still kept : a seat forgotten is not brought back
-export function saveSeatPositions(game: string, positions: EnginePosition[]) {
-    const seat = savedEngineSeat()
-    if (seat?.game == game) {
-        saveSeat({ ...seat, positions })
+function removeSeat() {
+    try {
+        localStorage.removeItem(SEAT_STORAGE_KEY)
+    } catch {
+        // No storage
     }
 }
 
-// Only this game's : another may have started since
+export function savedEngineSeat(): Seat | null {
+    const seat = readSeat()
+    return seat ? { game: seat.game, token: seat.token, positions: seat.positions } : null
+}
+
+// The seat joined by this tab : it owns it from now on
+export function claimSeat(seat: Seat) {
+    writeSeat({ ...seat, owner: TAB })
+}
+
+// Only by the owner, and for a game still kept : a seat forgotten is not brought back
+export function saveSeatPositions(game: string, positions: EnginePosition[]) {
+    const seat = readSeat()
+    if (seat?.game == game && seat.owner == TAB) {
+        writeSeat({ ...seat, positions })
+    }
+}
+
+// The game left by the tab playing it ( another may be playing it now )
+export function releaseSeat(game: string) {
+    const seat = readSeat()
+    if (seat?.game == game && seat.owner == TAB) {
+        removeSeat()
+    }
+}
+
+// The game over, gone or given up, which is so for every tab. Only this game's : another may have
+// started since
 export function forgetSeat(game: string) {
-    try {
-        if (savedEngineSeat()?.game == game) {
-            sessionStorage.removeItem(SEAT_STORAGE_KEY)
-        }
-    } catch {
-        // No storage
+    if (readSeat()?.game == game) {
+        removeSeat()
     }
 }

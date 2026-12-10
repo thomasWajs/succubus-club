@@ -35,7 +35,7 @@ export class EngineGone extends I18NMessageError {
     }
 }
 
-// The seat joined from another tab ( a duplicated tab shares its seat ) : the game plays there now,
+// The seat joined from another tab ( the tabs share the seat kept ) : the game plays there now,
 // never joined again from here ; a refresh takes it back
 export class EngineTaken extends I18NMessageError {
     constructor() {
