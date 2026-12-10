@@ -24,6 +24,9 @@ export enum AlertState {
     Success = 'success',
 }
 
+// The games that need a deck selected to start
+export type DeckGameKind = 'practice' | 'engine'
+
 export type AlertMessage = {
     message: string
     type: AlertState
@@ -41,6 +44,9 @@ export const useBusStore = defineStore('bus', {
         userPanelInitialTab: 'userProfile' as string,
         isDeckPanelOpen: false,
         deckPanelInitialTab: 'history' as string,
+        // A game waits for a deck : the deck panel offers to start it once one is loaded
+        // ( 'offered' ), then the page holding the game button starts it ( 'requested' )
+        gameAwaitingDeck: null as { kind: DeckGameKind; step: 'offered' | 'requested' } | null,
         isSavedGamesPanelOpen: false,
 
         isResyncing: false,
@@ -75,6 +81,29 @@ export const useBusStore = defineStore('bus', {
         },
         dismissAlert() {
             this.alert = null
+        },
+
+        // No deck selected : the deck panel lets the user pick one, and offers to start the game after
+        askDeckForGame(kind: DeckGameKind) {
+            this.gameAwaitingDeck = { kind, step: 'offered' }
+            this.isDeckPanelOpen = true
+        },
+        // The user took the offer : the deck panel closes and the game button's page starts the game
+        requestAwaitingGame() {
+            // A new object, not a mutation : the watchers of the game pages watch the reference
+            if (this.gameAwaitingDeck) {
+                this.gameAwaitingDeck = { kind: this.gameAwaitingDeck.kind, step: 'requested' }
+            }
+            this.isDeckPanelOpen = false
+        },
+        // True ( once ) when a game of this kind was requested
+        consumeRequestedGame(kind: DeckGameKind): boolean {
+            const awaiting = this.gameAwaitingDeck
+            if (awaiting?.step != 'requested' || awaiting.kind != kind) {
+                return false
+            }
+            this.gameAwaitingDeck = null
+            return true
         },
     },
 })

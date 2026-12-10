@@ -373,18 +373,28 @@
 
                         <div class="success-actions">
                             <button
+                                v-if="bus.gameAwaitingDeck?.step == 'offered'"
                                 class="action-btn success-close-btn"
-                                @click="viewDeck(core.selfDeck as DbDeck)"
+                                @click="bus.requestAwaitingGame()"
                             >
-                                {{ t('deckPanel.lookContent') }}
+                                {{ t('deckPanel.startGame') }}
                             </button>
 
-                            <button
-                                class="action-btn success-close-btn"
-                                @click="bus.isDeckPanelOpen = false"
-                            >
-                                {{ t('deckPanel.closePanel') }}
-                            </button>
+                            <template v-else>
+                                <button
+                                    class="action-btn success-close-btn"
+                                    @click="viewDeck(core.selfDeck as DbDeck)"
+                                >
+                                    {{ t('deckPanel.lookContent') }}
+                                </button>
+
+                                <button
+                                    class="action-btn success-close-btn"
+                                    @click="bus.isDeckPanelOpen = false"
+                                >
+                                    {{ t('deckPanel.closePanel') }}
+                                </button>
+                            </template>
                         </div>
                     </div>
                 </div>
@@ -394,7 +404,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useBusStore } from '@/client/store/bus.ts'
 import DeckViewer from '@/client/ui/components/DeckViewer.vue'
 import TopPanel from '@/client/ui/components/TopPanel.vue'
@@ -450,6 +460,18 @@ const tabs: Array<{ id: string; titleId: I18NMessageId }> = [
 ]
 
 const SUCCESS_TAB = 'success'
+
+/** Game waiting for a deck **/
+
+// The offer is for this opening of the panel only
+watch(
+    () => bus.isDeckPanelOpen,
+    isOpen => {
+        if (!isOpen && bus.gameAwaitingDeck?.step == 'offered') {
+            bus.gameAwaitingDeck = null
+        }
+    },
+)
 
 /** Deck Loading **/
 

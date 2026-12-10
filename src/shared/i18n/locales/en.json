@@ -133,6 +133,7 @@
         "validationWarnings": "Validation warnings:",
         "giveName": "Give your deck a name:",
         "enterDeckName": "Enter deck name...",
+        "startGame": "Start game",
         "lookContent": "Look Deck Content",
         "closePanel": "Close Panel",
         "loadingError": "Loading error",
@@ -300,6 +301,7 @@
         "fullscreenHint": "For a better experience, play in fullscreen mode",
         "noDeckSelected": "No Deck selected",
         "user": "User",
+        "discoverInterface": "Discover the interface",
         "playerAvailability": "Player Availability"
     },
     "userPanel": {
@@ -337,12 +339,11 @@
             "aboutPage": "About Page"
         },
         "joinLobby": "Join Multiplayer Lobby",
-        "startTraining": "Start A Training Game",
         "startPuppeteer": "Start a Puppeteer Game",
         "loadSavedGame": "Load a saved game",
         "darkPackLogo": "dark pack logo",
         "deckRequired": "You must select a deck before starting a game",
-        "startEngine": "Play against Bots (rules engine)",
+        "startEngine": "Play against Bots",
         "engineInProgress": "In progress",
         "engineResumeError": "An error occurred while joining the engine game again",
         "startError": "An error occurred while starting the game",
@@ -353,6 +354,7 @@
         "thrilled": "We're thrilled to have you join our V:TES community.",
         "firstTime": "This is your first time here, would you like to learn more about what we offer here at the Succubus Club ?",
         "learnMore": "Learn More",
+        "discoverInterface": "Discover the interface",
         "noThanks": "No Thanks"
     },
     "translationNotice": {
@@ -375,24 +377,23 @@
         "continue": "Continue Playing"
     },
     "trainBotDisclaimer": {
-        "title": "Training Bot Disclaimer",
-        "inDevelopment": "The training bot is currently in development and not ready for full use yet.",
-        "limits": "Please note that {combat} and other logic are incomplete or missing.",
+        "title": "Practice Bot Disclaimer",
+        "limits": "This practice bot is just an automaton: {combat}, and the rest of its logic is incomplete or missing.",
         "combat": "combat mechanics are not handled",
-        "purpose": "Use this training mode to practice basic game mechanics and deck building only.",
+        "purpose": "Use this mode to discover the interface and to practice basic game mechanics and deck building only.",
         "dontShowAgain": "Don't show again",
         "understood": "Understood"
     },
     "engineNotice": {
-        "title": "Playing against the rules engine",
-        "intro": "The game runs on the zero-vtes engine, at {site} : it enforces the rules and plays the bots. Your moves on the table are read as its decisions ; what the table can't express is offered in the central box.",
-        "recording": "Every game is {recorded}, to train and test the engine : the decks and every decision, without your name.",
-        "recorded": "recorded, anonymously, and kept for 2 years",
+        "title": "Play against Bots",
+        "intro": "Pull up a chair, the bots are waiting for you! The zero-vtes engine referees the table, so every move follows the rules. Play as you would on a real table: move your cards, and the engine takes care of the rest.",
+        "recording": "Your games help make the engine better: the decks and every decision are {recorded}, never your name.",
+        "recorded": "saved anonymously and kept for 2 years",
         "understood": "Understood"
     },
     "engineResume": {
         "title": "A game is in progress",
-        "body": "Your last game against the rules engine is still running. Continue it, or give it up and start a new one?",
+        "body": "Your last game against the bots is still running. Continue it, or give it up and start a new one?",
         "continue": "Continue it",
         "startNew": "Start a new game"
     },

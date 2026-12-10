@@ -53,7 +53,16 @@
 
             <div class="topbar-right">
                 <span
-                    v-if="showAvailabilityLink"
+                    v-if="showNavigationLinks"
+                    class="practice-button"
+                    :title="t('topBar.discoverInterface')"
+                    @click="startPracticeGame()"
+                >
+                    {{ t('topBar.discoverInterface') }}
+                </span>
+
+                <span
+                    v-if="showNavigationLinks"
                     class="availability-button"
                     :title="t('topBar.playerAvailability')"
                     @click="router.push({ name: ROUTES.PlayerAvailability })"
@@ -79,27 +88,81 @@
                 </div>
             </div>
         </div>
+
+        <TrainBotDisclaimer ref="trainBotDisclaimerRef" />
     </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useBusStore } from '@/client/store/bus.ts'
 import { useCoreStore } from '@/client/store/core.ts'
 import UserAvatar from '@/client/ui/components/UserAvatar.vue'
 import DeckIcon from '@/client/ui/components/DeckIcon.vue'
 import LanguageSwitcher from '@/client/ui/components/LanguageSwitcher.vue'
-import { t } from '@/client/i18n/index.ts'
+import TrainBotDisclaimer from '@/client/ui/components/TrainBotDisclaimer.vue'
+import { t, tWithError } from '@/client/i18n/index.ts'
 import router, { ROUTES } from '@/client/ui/router.ts'
 import { isMobileDevice } from '@/client/game/display.ts'
 import { HD_WIDTH, WORLD_HEIGHT } from '@/shared/const/game.ts'
+import { setupTrainGame, startGame } from '@/client/state/setup.ts'
+import { InvalidDeck } from '@/shared/types/errors.ts'
+import * as logging from '@/client/logging.ts'
 
 const core = useCoreStore()
 const bus = useBusStore()
 
-// Hide the availability link in the game room : navigating away from a room drops
+// Hide the links in the game room : navigating away from a room drops
 // the player out of it, so we don't offer that jump from there.
-const showAvailabilityLink = computed(() => router.currentRoute.value.name !== ROUTES.GameRoom)
+const showNavigationLinks = computed(() => router.currentRoute.value.name !== ROUTES.GameRoom)
+
+/**
+ * Practice game
+ */
+
+const trainBotDisclaimerRef = ref<InstanceType<typeof TrainBotDisclaimer> | null>(null)
+
+async function startPracticeGame() {
+    if (core.gameIsStarted) {
+        throw new Error(`Game is already started`)
+    }
+
+    // No deck yet ( a first visit ) : no error to show, the deck panel lets the user pick one
+    if (!core.selfDeck) {
+        bus.askDeckForGame('practice')
+        return
+    }
+
+    // Show disclaimer modal and wait for user to acknowledge
+    if (trainBotDisclaimerRef.value) {
+        await trainBotDisclaimerRef.value.showDisclaimer()
+    }
+
+    try {
+        setupTrainGame()
+        startGame()
+        // Trigger first bot turn manually
+        setTimeout(() => core.conductor?.runDecisionMaking(), 2000)
+    } catch (error) {
+        bus.alertError(tWithError('mainMenu.startError', error))
+        if (!(error instanceof InvalidDeck)) {
+            logging.captureException(error)
+        }
+    }
+}
+
+// The deck panel asks for the game once the deck it was opened for is loaded
+watch(
+    () => bus.gameAwaitingDeck,
+    () => {
+        if (bus.consumeRequestedGame('practice')) {
+            startPracticeGame()
+        }
+    },
+)
+
+// The welcome modal of the main menu starts the same game
+defineExpose({ startPracticeGame })
 
 /**
  * Full Screen handling
@@ -207,6 +270,7 @@ const showFullscreenHint = computed(() => {
 }
 
 .fullscreen-button,
+.practice-button,
 .availability-button,
 .about-link,
 .user-profile-display,

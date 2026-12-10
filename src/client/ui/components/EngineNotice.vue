@@ -6,15 +6,7 @@
     >
         <div class="modal-content">
             <h2>{{ t('engineNotice.title') }}</h2>
-            <I18nT
-                keypath="engineNotice.intro"
-                scope="global"
-                tag="p"
-            >
-                <template #site>
-                    <strong>engine.krcg.org</strong>
-                </template>
-            </I18nT>
+            <p>{{ t('engineNotice.intro') }}</p>
             <I18nT
                 keypath="engineNotice.recording"
                 scope="global"

@@ -133,6 +133,7 @@
         "validationWarnings": "Avisos de validação:",
         "giveName": "Dê um nome ao seu baralho:",
         "enterDeckName": "Digite o nome do baralho...",
+        "startGame": "Iniciar partida",
         "lookContent": "Ver o conteúdo do baralho",
         "closePanel": "Fechar o painel",
         "loadingError": "Erro de carregamento",
@@ -300,6 +301,7 @@
         "fullscreenHint": "Para uma experiência melhor, jogue em tela cheia",
         "noDeckSelected": "Nenhum baralho selecionado",
         "user": "Usuário",
+        "discoverInterface": "Descobrir a interface",
         "playerAvailability": "Disponibilidade dos jogadores"
     },
     "userPanel": {
@@ -337,12 +339,11 @@
             "aboutPage": "página Sobre"
         },
         "joinLobby": "Lobby multijogador",
-        "startTraining": "Partida de treino",
         "startPuppeteer": "Partida de Titereiro",
         "loadSavedGame": "Carregar uma partida salva",
         "darkPackLogo": "logotipo do Dark Pack",
         "deckRequired": "Você precisa selecionar um baralho antes de iniciar uma partida",
-        "startEngine": "Jogar contra bots (motor de regras)",
+        "startEngine": "Jogar contra bots",
         "engineInProgress": "Em andamento",
         "engineResumeError": "Ocorreu um erro ao voltar para a partida do motor",
         "startError": "Ocorreu um erro ao iniciar a partida",
@@ -353,6 +354,7 @@
         "thrilled": "Estamos muito felizes por você se juntar à nossa comunidade de V:TES.",
         "firstTime": "É a sua primeira vez aqui. Gostaria de saber mais sobre o que oferecemos no Succubus Club?",
         "learnMore": "Saber mais",
+        "discoverInterface": "Descobrir a interface",
         "noThanks": "Não, obrigado"
     },
     "translationNotice": {
@@ -375,24 +377,23 @@
         "continue": "Continuar jogando"
     },
     "trainBotDisclaimer": {
-        "title": "Aviso sobre o bot de treino",
-        "inDevelopment": "O bot de treino está em desenvolvimento e ainda não está pronto para uso completo.",
-        "limits": "Observe que {combat} e que outras partes da lógica estão incompletas ou ausentes.",
+        "title": "Aviso sobre o bot de prática",
+        "limits": "Este bot de prática é apenas um autômato: {combat}, e o restante da sua lógica está incompleto ou ausente.",
         "combat": "a mecânica de combate não é tratada",
-        "purpose": "Use este modo de treino apenas para praticar a mecânica básica do jogo e a montagem de baralhos.",
+        "purpose": "Use este modo apenas para descobrir a interface e praticar a mecânica básica do jogo e a montagem de baralhos.",
         "dontShowAgain": "Não mostrar novamente",
         "understood": "Entendi"
     },
     "engineNotice": {
-        "title": "Jogar contra o motor de regras",
-        "intro": "A partida roda no motor zero-vtes, em {site}: ele aplica as regras e joga os bots. Seus movimentos na mesa são lidos como decisões dele; o que a mesa não consegue expressar é oferecido na caixa central.",
-        "recording": "Toda partida é {recorded}, para treinar e testar o motor: os baralhos e cada decisão, sem o seu nome.",
-        "recorded": "gravada de forma anônima e mantida por 2 anos",
+        "title": "Jogar contra bots",
+        "intro": "Puxe uma cadeira, os bots estão esperando por você! O motor zero-vtes arbitra a mesa, então toda jogada segue as regras. Jogue como em uma mesa de verdade: mova suas cartas e o motor cuida do resto.",
+        "recording": "Suas partidas ajudam a melhorar o motor: os baralhos e cada decisão são {recorded}, nunca o seu nome.",
+        "recorded": "salvos de forma anônima e mantidos por 2 anos",
         "understood": "Entendi"
     },
     "engineResume": {
         "title": "Há uma partida em andamento",
-        "body": "Sua última partida contra o motor de regras ainda está em andamento. Continuar ou abandonar e começar uma nova?",
+        "body": "Sua última partida contra os bots ainda está em andamento. Continuar ou abandonar e começar uma nova?",
         "continue": "Continuar",
         "startNew": "Nova partida"
     },

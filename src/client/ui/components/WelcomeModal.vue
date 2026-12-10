@@ -9,16 +9,22 @@
             <p>{{ t('welcomeModal.firstTime') }}</p>
             <div class="modal-buttons">
                 <button
-                    class="about-button"
-                    @click="goToAbout"
+                    class="discover-button"
+                    @click="discoverInterface"
                 >
-                    {{ t('welcomeModal.learnMore') }}
+                    {{ t('welcomeModal.discoverInterface') }}
                 </button>
                 <button
                     class="close-button"
                     @click="closeModal"
                 >
                     {{ t('welcomeModal.noThanks') }}
+                </button>
+                <button
+                    class="learn-more-link"
+                    @click="goToAbout"
+                >
+                    {{ t('welcomeModal.learnMore') }}
                 </button>
             </div>
         </div>
@@ -31,6 +37,10 @@ import { useRouter } from 'vue-router'
 import { ROUTES } from '@/client/ui/router.ts'
 import { isMobileDevice } from '@/client/game/display.ts'
 import { t } from '@/client/i18n/index.ts'
+
+const emit = defineEmits<{
+    discoverInterface: []
+}>()
 
 const router = useRouter()
 const dialogRef = ref<HTMLDialogElement | null>(null)
@@ -60,6 +70,11 @@ function goToAbout() {
     router.push({ name: ROUTES.About })
 }
 
+function discoverInterface() {
+    markAsVisited()
+    emit('discoverInterface')
+}
+
 function closeModal() {
     markAsVisited()
 }
@@ -73,7 +88,7 @@ onMounted(() => {
 <style lang="scss" scoped>
 .welcome-modal {
     @include modal-dialog;
-    max-width: 500px;
+    max-width: 640px;
     width: 90%;
 }
 
@@ -94,13 +109,28 @@ onMounted(() => {
 
 .modal-buttons {
     @include modal-actions;
+    align-items: center;
 }
 
-.about-button {
+.discover-button {
     @include button-purple;
 }
 
 .close-button {
     @include button-dark-grey;
+}
+
+// Tertiary option : a button for the behavior, a link for the look
+.learn-more-link {
+    padding: 0;
+    border: none;
+    background: none;
+    color: $link-blue;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+        text-decoration: underline;
+    }
 }
 </style>

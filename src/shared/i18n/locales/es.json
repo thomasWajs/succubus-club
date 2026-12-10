@@ -133,6 +133,7 @@
         "validationWarnings": "Avisos de validación:",
         "giveName": "Ponle un nombre a tu mazo:",
         "enterDeckName": "Escribe el nombre del mazo...",
+        "startGame": "Iniciar partida",
         "lookContent": "Ver el contenido del mazo",
         "closePanel": "Cerrar el panel",
         "loadingError": "Error de carga",
@@ -300,6 +301,7 @@
         "fullscreenHint": "Para una mejor experiencia, juega en pantalla completa",
         "noDeckSelected": "Ningún mazo seleccionado",
         "user": "Usuario",
+        "discoverInterface": "Descubrir la interfaz",
         "playerAvailability": "Disponibilidad de jugadores"
     },
     "userPanel": {
@@ -337,12 +339,11 @@
             "aboutPage": "página Acerca de"
         },
         "joinLobby": "Lobby multijugador",
-        "startTraining": "Partida de entrenamiento",
         "startPuppeteer": "Partida de Titiritero",
         "loadSavedGame": "Cargar una partida guardada",
         "darkPackLogo": "logotipo de Dark Pack",
         "deckRequired": "Debes elegir un mazo antes de iniciar una partida",
-        "startEngine": "Jugar contra bots (motor de reglas)",
+        "startEngine": "Jugar contra bots",
         "engineInProgress": "En curso",
         "engineResumeError": "Ocurrió un error al volver a unirse a la partida del motor",
         "startError": "Ocurrió un error al iniciar la partida",
@@ -353,6 +354,7 @@
         "thrilled": "Estamos encantados de que te unas a nuestra comunidad de V:TES.",
         "firstTime": "Es tu primera vez aquí. ¿Te gustaría saber más sobre lo que ofrecemos en Succubus Club?",
         "learnMore": "Saber más",
+        "discoverInterface": "Descubrir la interfaz",
         "noThanks": "No, gracias"
     },
     "translationNotice": {
@@ -375,24 +377,23 @@
         "continue": "Seguir jugando"
     },
     "trainBotDisclaimer": {
-        "title": "Aviso sobre el bot de entrenamiento",
-        "inDevelopment": "El bot de entrenamiento está en desarrollo y todavía no está listo para un uso completo.",
-        "limits": "Ten en cuenta que {combat} y que otras partes de la lógica están incompletas o no existen.",
+        "title": "Aviso sobre el bot de práctica",
+        "limits": "Este bot de práctica es solo un autómata: {combat}, y el resto de su lógica está incompleta o no existe.",
         "combat": "no se gestiona la mecánica de combate",
-        "purpose": "Usa este modo de entrenamiento solo para practicar la mecánica básica del juego y la construcción de mazos.",
+        "purpose": "Usa este modo solo para descubrir la interfaz y practicar la mecánica básica del juego y la construcción de mazos.",
         "dontShowAgain": "No volver a mostrar",
         "understood": "Entendido"
     },
     "engineNotice": {
-        "title": "Jugar contra el motor de reglas",
-        "intro": "La partida funciona con el motor zero-vtes, en {site}: aplica las reglas y juega a los bots. Tus movimientos en la mesa se leen como sus decisiones; lo que la mesa no puede expresar se ofrece en el cuadro central.",
-        "recording": "Cada partida se {recorded}, para entrenar y probar el motor: los mazos y cada decisión, sin tu nombre.",
-        "recorded": "graba de forma anónima y se conserva 2 años",
+        "title": "Jugar contra bots",
+        "intro": "¡Acércate a la mesa, los bots te esperan! El motor zero-vtes arbitra la mesa, así que cada jugada sigue las reglas. Juega como en una mesa real: mueve tus cartas y el motor se encarga del resto.",
+        "recording": "Tus partidas ayudan a mejorar el motor: los mazos y cada decisión {recorded}, nunca tu nombre.",
+        "recorded": "se guardan de forma anónima y se conservan 2 años",
         "understood": "Entendido"
     },
     "engineResume": {
         "title": "Hay una partida en curso",
-        "body": "Tu última partida contra el motor de reglas sigue en marcha. ¿Continuarla, o abandonarla y empezar una nueva?",
+        "body": "Tu última partida contra los bots sigue en marcha. ¿Continuarla, o abandonarla y empezar una nueva?",
         "continue": "Continuarla",
         "startNew": "Nueva partida"
     },

@@ -1,5 +1,5 @@
 <template>
-    <TopBar />
+    <TopBar ref="topBarRef" />
 
     <div
         id="MainMenu"
@@ -79,20 +79,6 @@
 
             <button
                 class="main-menu-button"
-                @click="startTrainGame()"
-            >
-                {{ t('mainMenu.startTraining') }}
-            </button>
-
-            <button
-                class="main-menu-button"
-                @click="startPuppeteerGame()"
-            >
-                {{ t('mainMenu.startPuppeteer') }}
-            </button>
-
-            <button
-                class="main-menu-button"
                 @click="startEngineGame()"
             >
                 {{ t('mainMenu.startEngine') }}
@@ -102,6 +88,13 @@
                 >
                     {{ t('mainMenu.engineInProgress') }}
                 </span>
+            </button>
+
+            <button
+                class="main-menu-button"
+                @click="startPuppeteerGame()"
+            >
+                {{ t('mainMenu.startPuppeteer') }}
             </button>
 
             <button
@@ -135,8 +128,7 @@
 
     <IdleModal />
     <ChangelogModal />
-    <WelcomeModal />
-    <TrainBotDisclaimer ref="trainBotDisclaimerRef" />
+    <WelcomeModal @discover-interface="topBarRef?.startPracticeGame()" />
     <EngineNotice ref="engineNoticeRef" />
     <EngineResume ref="engineResumeRef" />
     <PuppeteerModal ref="puppeteerModalRef" />
@@ -144,12 +136,7 @@
 
 <script setup lang="ts">
 import { useCoreStore } from '@/client/store/core.ts'
-import {
-    setupFreeTableGame,
-    setupPuppeteerGame,
-    setupTrainGame,
-    startGame,
-} from '@/client/state/setup.ts'
+import { setupFreeTableGame, setupPuppeteerGame, startGame } from '@/client/state/setup.ts'
 import {
     abandonEngineGame,
     engineGameInProgress,
@@ -166,11 +153,10 @@ import { useBusStore } from '@/client/store/bus.ts'
 import { ROUTES } from '@/client/ui/router.ts'
 import WelcomeModal from '@/client/ui/components/WelcomeModal.vue'
 import ChangelogModal from '@/client/ui/components/ChangelogModal.vue'
-import TrainBotDisclaimer from '@/client/ui/components/TrainBotDisclaimer.vue'
 import EngineNotice from '@/client/ui/components/EngineNotice.vue'
 import PuppeteerModal from '@/client/ui/components/PuppeteerModal.vue'
 import IdleModal from '@/client/ui/components/IdleModal.vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import * as logging from '@/client/logging.ts'
 import {
     isCrawler,
@@ -188,7 +174,7 @@ import { t, translate, tWithError } from '@/client/i18n/index.ts'
 const core = useCoreStore()
 const bus = useBusStore()
 const router = useRouter()
-const trainBotDisclaimerRef = ref<InstanceType<typeof TrainBotDisclaimer> | null>(null)
+const topBarRef = ref<InstanceType<typeof TopBar> | null>(null)
 const engineNoticeRef = ref<InstanceType<typeof EngineNotice> | null>(null)
 const engineResumeRef = ref<InstanceType<typeof EngineResume> | null>(null)
 const puppeteerModalRef = ref<InstanceType<typeof PuppeteerModal> | null>(null)
@@ -239,34 +225,6 @@ const isAnniversary = computed(() => {
 // The router joins the lobby on the way
 function goToLobby() {
     router.push({ name: ROUTES.Lobby })
-}
-
-async function startTrainGame() {
-    if (core.gameIsStarted) {
-        throw new Error(`Game is already started`)
-    }
-
-    if (!core.selfDeck) {
-        bus.alertWarning(t('mainMenu.deckRequired'))
-        return
-    }
-
-    // Show disclaimer modal and wait for user to acknowledge
-    if (trainBotDisclaimerRef.value) {
-        await trainBotDisclaimerRef.value.showDisclaimer()
-    }
-
-    try {
-        setupTrainGame()
-        startGame()
-        // Trigger first bot turn manually
-        setTimeout(() => core.conductor?.runDecisionMaking(), 2000)
-    } catch (error) {
-        bus.alertError(tWithError('mainMenu.startError', error))
-        if (!(error instanceof InvalidDeck)) {
-            logging.captureException(error)
-        }
-    }
 }
 
 async function startDevFreeTableGame() {
@@ -350,7 +308,7 @@ async function startEngineGame() {
         }
 
         if (!core.selfDeck) {
-            bus.alertWarning(t('mainMenu.deckRequired'))
+            bus.askDeckForGame('engine')
             return
         }
 
@@ -391,6 +349,20 @@ async function resumeEngine() {
 }
 
 /**
+ *  Games waiting for a deck
+ */
+
+// The deck panel asks for the game once the deck it was opened for is loaded
+watch(
+    () => bus.gameAwaitingDeck,
+    () => {
+        if (bus.consumeRequestedGame('engine')) {
+            startEngineGame()
+        }
+    },
+)
+
+/**
  *  WebGL Message
  */
 
@@ -417,7 +389,7 @@ const showSmallScreenBanner = computed(() => !showMobileMessage && screenTooSmal
 
 if (import.meta.env.VITE_FAST_TRACK_TRAIN_GAME) {
     waitUntil(() => core.resourcesAreReady, 500).then(() => {
-        startTrainGame()
+        topBarRef.value?.startPracticeGame()
     })
 }
 </script>

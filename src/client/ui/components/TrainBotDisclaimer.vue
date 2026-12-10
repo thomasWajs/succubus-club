@@ -5,7 +5,6 @@
     >
         <div class="modal-content">
             <h2>{{ t('trainBotDisclaimer.title') }}</h2>
-            <p>{{ t('trainBotDisclaimer.inDevelopment') }}</p>
             <I18nT
                 keypath="trainBotDisclaimer.limits"
                 scope="global"

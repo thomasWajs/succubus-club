@@ -133,6 +133,7 @@
         "validationWarnings": "Avertissements de validation :",
         "giveName": "Donnez un nom à votre deck :",
         "enterDeckName": "Saisissez le nom du deck...",
+        "startGame": "Lancer la partie",
         "lookContent": "Voir le contenu du deck",
         "closePanel": "Fermer le panneau",
         "loadingError": "Erreur de chargement",
@@ -300,6 +301,7 @@
         "fullscreenHint": "Pour une meilleure expérience, jouez en plein écran",
         "noDeckSelected": "Aucun deck choisi",
         "user": "Utilisateur",
+        "discoverInterface": "Découvrir l'interface",
         "playerAvailability": "Disponibilité des joueurs"
     },
     "userPanel": {
@@ -337,12 +339,11 @@
             "aboutPage": "page À propos"
         },
         "joinLobby": "Lobby multijoueur",
-        "startTraining": "Partie d'entraînement",
         "startPuppeteer": "Mode Marionnettiste",
         "loadSavedGame": "Charger une partie sauvegardée",
         "darkPackLogo": "logo du Dark Pack",
         "deckRequired": "Vous devez choisir un deck avant de lancer une partie",
-        "startEngine": "Jouer contre des bots (moteur de règles)",
+        "startEngine": "Jouer contre des bots",
         "engineInProgress": "En cours",
         "engineResumeError": "Une erreur s'est produite en rejoignant à nouveau la partie du moteur",
         "startError": "Une erreur s'est produite au démarrage de la partie",
@@ -353,6 +354,7 @@
         "thrilled": "Nous sommes ravis de vous accueillir dans notre communauté V:TES.",
         "firstTime": "C'est votre première visite : voulez-vous en savoir plus sur ce que nous proposons au Succubus Club ?",
         "learnMore": "En savoir plus",
+        "discoverInterface": "Découvrir l'interface",
         "noThanks": "Non merci"
     },
     "translationNotice": {
@@ -375,24 +377,23 @@
         "continue": "Continuer à jouer"
     },
     "trainBotDisclaimer": {
-        "title": "Avertissement sur le bot d'entraînement",
-        "inDevelopment": "Le bot d'entraînement est en cours de développement et n'est pas encore prêt pour un usage complet.",
-        "limits": "Veuillez noter que {combat} et d'autres logiques sont incomplètes ou absentes.",
+        "title": "Avertissement sur le bot d'essai",
+        "limits": "Ce bot d'essai n'est qu'un simple automate : {combat}, et le reste de sa logique est incomplet ou absent.",
         "combat": "les mécanismes de combat ne sont pas gérés",
-        "purpose": "Utilisez ce mode d'entraînement uniquement pour vous exercer aux mécanismes de base du jeu et à la construction de deck.",
+        "purpose": "Utilisez ce mode uniquement pour découvrir l'interface et vous exercer aux mécanismes de base du jeu et à la construction de deck.",
         "dontShowAgain": "Ne plus afficher",
         "understood": "Compris"
     },
     "engineNotice": {
-        "title": "Jouer contre le moteur de règles",
-        "intro": "La partie tourne sur le moteur zero-vtes, sur {site} : il applique les règles et joue les bots. Vos coups sur la table sont lus comme ses décisions ; ce que la table ne peut pas exprimer est proposé dans la boîte centrale.",
-        "recording": "Chaque partie est {recorded}, pour entraîner et tester le moteur : les decks et chaque décision, sans votre nom.",
-        "recorded": "enregistrée, de façon anonyme, et conservée 2 ans",
+        "title": "Jouer contre des bots",
+        "intro": "Tirez une chaise, les bots vous attendent ! Le moteur zero-vtes arbitre la table : chaque coup respecte les règles. Jouez comme à une vraie table : déplacez vos cartes, le moteur s'occupe du reste.",
+        "recording": "Vos parties aident à améliorer le moteur : les decks et chaque décision sont {recorded}, jamais votre nom.",
+        "recorded": "enregistrés de façon anonyme et conservés 2 ans",
         "understood": "Compris"
     },
     "engineResume": {
         "title": "Une partie est en cours",
-        "body": "Votre dernière partie contre le moteur de règles est toujours en cours. La reprendre, ou l'abandonner et en commencer une nouvelle ?",
+        "body": "Votre dernière partie contre les bots est toujours en cours. La reprendre, ou l'abandonner et en commencer une nouvelle ?",
         "continue": "La reprendre",
         "startNew": "Nouvelle partie"
     },
