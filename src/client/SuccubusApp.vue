@@ -19,7 +19,7 @@
 import { computed } from 'vue'
 import Alert from '@/client/ui/components/Alert.vue'
 import DeckPanel from '@/client/ui/components/DeckPanel.vue'
-import UserPanel from '@/client/ui/components/UserPanel.vue'
+import UserPanel from '@/client/ui/components/userPanel/UserPanel.vue'
 import SavedGamesPanel from '@/client/ui/components/SavedGamesPanel.vue'
 import UpdateModal from '@/client/ui/components/UpdateModal.vue'
 import TranslationNoticeModal from '@/client/ui/components/TranslationNoticeModal.vue'

@@ -14,7 +14,6 @@ import { startTargetDeclaration } from '@/client/game/declaration.ts'
 import { undoLastAction } from '@/client/state/gameMutations.ts'
 import { GRID_SIZE } from '@/shared/const/game.ts'
 import { t } from '@/client/i18n/index.ts'
-import { term } from '@/client/i18n/terms.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 import { engineCanDiscard, engineCanMoveToBottom } from '@/client/engine/dispatch.ts'
 import {
@@ -30,6 +29,9 @@ const KEYCODE_EQUALS_PLUS_FIREFOX = 61
 const KEYCODE_PLUS = 171
 const KEYCODE_MINUS_FIREFOX = 173
 
+// The sections of the key bindings. 'engine' commands only exist in a rules engine game.
+export type CommandGroup = 'turn' | 'game' | 'table' | 'engine'
+
 export type Command = {
     name: string // The technical name
     label?: () => string // Verbose label for users, in the language of the interface
@@ -37,6 +39,8 @@ export type Command = {
     defaultRepr: string // The default repr
     keyCodes: number[] // Array of Phaser.Input.Keyboard.KeyCodes
     alt?: boolean // Only triggers while Alt is held (and never triggers with Alt otherwise)
+    group?: CommandGroup // Its section in the key bindings : needed for a command with a label
+    usedInEngine?: boolean // Acts on a decision of the rules engine
     isDisabled: () => boolean
     trigger: VoidFunction
     cardAction: (card: Card) => void
@@ -134,6 +138,7 @@ function createCommands(): Commands {
         const colorName = color.charAt(0).toUpperCase() + color.slice(1)
         return createCardCommand({
             name: `${verb}${colorName}Counter`,
+            group: 'game',
             label: () =>
                 t(amount > 0 ? 'commands.gainCounter' : 'commands.burnCounter', {
                     color: t(`contextMenu.counterColor.${color}`),
@@ -171,24 +176,10 @@ function createCommands(): Commands {
         })
     }
 
-    function createGoToPhaseCommand(keyCodes: number[], index: number) {
-        return createCommand({
-            name: `GoToPhase-${TurnSequence[index]}`,
-            label: () => t('commands.goToPhase', { phase: term('phase', TurnSequence[index]) }),
-            repr: index.toString(),
-            keyCodes,
-            isDisabled: () => {
-                return gameState.isEngine || gameState.turnPhaseIndex == index
-            },
-            trigger: () => {
-                gameMutations.goToTurnPhase.actSelf({ index })
-            },
-        })
-    }
-
     return reactive({
         AdvanceTurn: createCommand({
             name: 'AdvanceTurn',
+            group: 'turn',
             label: () => t('commands.advanceTurn'),
             repr: '↵',
             keyCodes: [KeyCodes.ENTER],
@@ -215,30 +206,26 @@ function createCommands(): Commands {
 
         AdvanceTurnPhase: createCommand({
             name: 'AdvanceTurnPhase',
+            group: 'turn',
             label: () => t('commands.nextPhase'),
             repr: '→',
             keyCodes: [KeyCodes.RIGHT, KeyCodes.SPACE],
             isDisabled: () => {
-                if (gameState.isEngine) {
-                    return !engineGetPassOption()
-                } else {
-                    return (
-                        gameState.turnPhaseIndex >= TurnSequence.length - 1 ||
-                        !!gameState.action ||
-                        !!gameState.combat
-                    )
-                }
+                return (
+                    gameState.isEngine ||
+                    gameState.turnPhaseIndex >= TurnSequence.length - 1 ||
+                    !!gameState.action ||
+                    !!gameState.combat
+                )
             },
             trigger: () => {
-                if (gameState.isEngine) {
-                    enginePass()
-                } else {
-                    gameMutations.goToTurnPhase.actSelf({ index: gameState.turnPhaseIndex + 1 })
-                }
+                gameMutations.goToTurnPhase.actSelf({ index: gameState.turnPhaseIndex + 1 })
             },
         }),
+
         BackTurnPhase: createCommand({
             name: 'BackTurnPhase',
+            group: 'turn',
             label: () => t('commands.previousPhase'),
             repr: '←',
             keyCodes: [KeyCodes.LEFT],
@@ -255,70 +242,26 @@ function createCommands(): Commands {
             },
         }),
 
-        GoToUnlock: createGoToPhaseCommand([KeyCodes.ONE], 0),
-        GoToMaster: createGoToPhaseCommand([KeyCodes.TWO], 1),
-        GoToMinion: createGoToPhaseCommand([KeyCodes.THREE], 2),
-        GoToInfluence: createGoToPhaseCommand([KeyCodes.FOUR], 3),
-        GoToDiscard: createGoToPhaseCommand([KeyCodes.FIVE], 4),
-
-        MoveCardUp: createMoveCommand(0, -GRID_SIZE, {
-            name: 'MoveCardUp',
-            label: () => t('commands.moveCardUp'),
-            repr: 'Numpad8',
-            keyCodes: [KeyCodes.NUMPAD_EIGHT],
-        }),
-        MoveCardDown: createMoveCommand(0, GRID_SIZE, {
-            name: 'MoveCardDown',
-            label: () => t('commands.moveCardDown'),
-            repr: 'Numpad2',
-            keyCodes: [KeyCodes.NUMPAD_TWO],
-        }),
-        MoveCardLeft: createMoveCommand(-GRID_SIZE, 0, {
-            name: 'MoveCardLeft',
-            label: () => t('commands.moveCardLeft'),
-            repr: 'Numpad4',
-            keyCodes: [KeyCodes.NUMPAD_FOUR],
-        }),
-        MoveCardRight: createMoveCommand(GRID_SIZE, 0, {
-            name: 'MoveCardRight',
-            label: () => t('commands.moveCardRight'),
-            repr: 'Numpad6',
-            keyCodes: [KeyCodes.NUMPAD_SIX],
-        }),
-
-        DrawCrypt: createCommand({
-            name: 'DrawCrypt',
-            label: () => t('commands.drawCrypt'),
-            repr: 'C',
-            keyCodes: [KeyCodes.C],
-            isDisabled: () => {
-                return players.selfPlayer?.crypt.isEmpty ?? true
-            },
+        UnlockAll: createCommand({
+            name: 'UnlockAll',
+            group: 'game',
+            label: () => t('commands.unlockAll'),
+            repr: 'U',
+            keyCodes: [KeyCodes.U],
+            isDisabled: () => gameState.isEngine,
             trigger: () => {
                 if (!players.selfPlayer) {
                     return
                 }
-                gameMutations.drawCrypt.actSelf({ player: players.selfPlayer })
-            },
-        }),
-        DrawLib: createCommand({
-            name: 'DrawLib',
-            label: () => t('commands.drawLibrary'),
-            repr: 'D',
-            keyCodes: [KeyCodes.D],
-            isDisabled: () => {
-                return players.selfPlayer?.library.isEmpty ?? true
-            },
-            trigger: () => {
-                if (!players.selfPlayer) {
-                    return
-                }
-                gameMutations.drawLibrary.actSelf({ player: players.selfPlayer })
+                gameMutations.unlockAll.actSelf({
+                    player: players.selfPlayer,
+                })
             },
         }),
 
         GainBlood: createCardCommand({
             name: 'GainBlood',
+            group: 'game',
             label: () => t('commands.gainBlood'),
             repr: '+',
             keyCodes: [
@@ -327,6 +270,7 @@ function createCommands(): Commands {
                 KEYCODE_PLUS,
                 KEYCODE_EQUALS_PLUS_FIREFOX,
             ],
+            usedInEngine: true,
             isDisabled: () => isBloodDisabled(1),
             cardAction: (card: Card) => {
                 gameMutations.changeBlood.actSelf({
@@ -337,6 +281,7 @@ function createCommands(): Commands {
         }),
         BurnBlood: createCardCommand({
             name: 'BurnBlood',
+            group: 'game',
             label: () => t('commands.burnBlood'),
             repr: '-',
             // Six is for azerty keyboards, because I'm French 🙃
@@ -346,6 +291,7 @@ function createCommands(): Commands {
                 KEYCODE_MINUS_FIREFOX,
                 KeyCodes.SIX,
             ],
+            usedInEngine: true,
             isDisabled: () => isBloodDisabled(-1),
             cardAction: (card: Card) => {
                 gameMutations.changeBlood.actSelf({
@@ -359,6 +305,7 @@ function createCommands(): Commands {
         // the plus sign already requires Shift.
         GainPool: createCommand({
             name: 'GainPool',
+            group: 'game',
             label: () => t('commands.gainPool'),
             repr: 'Alt +',
             alt: true,
@@ -377,6 +324,7 @@ function createCommands(): Commands {
         }),
         BurnPool: createCommand({
             name: 'BurnPool',
+            group: 'game',
             label: () => t('commands.burnPool'),
             repr: 'Alt -',
             alt: true,
@@ -394,19 +342,13 @@ function createCommands(): Commands {
             },
         }),
 
-        GainGreenCounter: createCounterCommand('green', 1, 'G'),
-        BurnGreenCounter: createCounterCommand('green', -1, 'H'),
-
-        GainOrangeCounter: createCounterCommand('orange', 1, 'B'),
-        BurnOrangeCounter: createCounterCommand('orange', -1, 'N'),
-
-        GainPurpleCounter: createCounterCommand('purple', 1, 'J'),
-        BurnPurpleCounter: createCounterCommand('purple', -1, 'K'),
         Influence: createCardCommand({
             name: 'Influence',
+            group: 'game',
             label: () => t('commands.influence'),
             repr: 'I',
             keyCodes: [KeyCodes.I],
+            usedInEngine: true,
             isDisabled: () => {
                 return !gameBus.selectedCards.some(
                     card =>
@@ -425,6 +367,7 @@ function createCommands(): Commands {
         // The inverse of Influence : blood back to the pool
         Retro: createCardCommand({
             name: 'Retro',
+            group: 'game',
             label: () => t('commands.retro'),
             isDisabled: () => {
                 return (
@@ -446,8 +389,42 @@ function createCommands(): Commands {
             },
         }),
 
+        DrawLib: createCommand({
+            name: 'DrawLib',
+            group: 'game',
+            label: () => t('commands.drawLibrary'),
+            repr: 'D',
+            keyCodes: [KeyCodes.D],
+            isDisabled: () => {
+                return players.selfPlayer?.library.isEmpty ?? true
+            },
+            trigger: () => {
+                if (!players.selfPlayer) {
+                    return
+                }
+                gameMutations.drawLibrary.actSelf({ player: players.selfPlayer })
+            },
+        }),
+        DrawCrypt: createCommand({
+            name: 'DrawCrypt',
+            group: 'game',
+            label: () => t('commands.drawCrypt'),
+            repr: 'C',
+            keyCodes: [KeyCodes.C],
+            isDisabled: () => {
+                return players.selfPlayer?.crypt.isEmpty ?? true
+            },
+            trigger: () => {
+                if (!players.selfPlayer) {
+                    return
+                }
+                gameMutations.drawCrypt.actSelf({ player: players.selfPlayer })
+            },
+        }),
+
         TakeControl: createCardCommand({
             name: 'TakeControl',
+            group: 'game',
             label: () => t('commands.takeControl'),
             isDisabled: () => {
                 return (
@@ -467,6 +444,7 @@ function createCommands(): Commands {
 
         InvertLock: createCardCommand({
             name: 'InvertLock',
+            group: 'game',
             label: () => t('commands.invertLock'),
             repr: 'L',
             keyCodes: [KeyCodes.L],
@@ -482,6 +460,7 @@ function createCommands(): Commands {
 
         Flip: createCardCommand({
             name: 'Flip',
+            group: 'game',
             label: () => t('commands.flip'),
             repr: 'F',
             keyCodes: [KeyCodes.F],
@@ -493,24 +472,9 @@ function createCommands(): Commands {
             },
         }),
 
-        UnlockAll: createCommand({
-            name: 'UnlockAll',
-            label: () => t('commands.unlockAll'),
-            repr: 'U',
-            keyCodes: [KeyCodes.U],
-            isDisabled: () => gameState.isEngine,
-            trigger: () => {
-                if (!players.selfPlayer) {
-                    return
-                }
-                gameMutations.unlockAll.actSelf({
-                    player: players.selfPlayer,
-                })
-            },
-        }),
-
         DiscardAtRandom: createCommand({
             name: 'DiscardAtRandom',
+            group: 'game',
             label: () => t('commands.discardAtRandom'),
             repr: 'R',
             keyCodes: [KeyCodes.R],
@@ -527,33 +491,13 @@ function createCommands(): Commands {
             },
         }),
 
-        // Named "Cancel" in the saved key bindings
-        Cancel: createCommand({
-            name: 'Cancel',
-            label: () => t('commands.undo'),
-            repr: '⟵',
-            keyCodes: [KeyCodes.BACKSPACE],
-            isDisabled: () => {
-                if (gameState.isEngine) {
-                    return !useEngineStore().pending?.undo
-                } else {
-                    return !useHistoryStore().nextCancellableMutation
-                }
-            },
-            trigger: () => {
-                if (gameState.isEngine) {
-                    engineUndoStep()
-                } else {
-                    undoLastAction()
-                }
-            },
-        }),
-
         MoveToAshHeap: createCardCommand({
             name: 'MoveToAshHeap',
+            group: 'game',
             label: () => t('commands.moveToAshHeap'),
             repr: 'A',
             keyCodes: [KeyCodes.A],
+            usedInEngine: true,
             // With the rules engine, only a card of the hand the decision lets discard
             isDisabled: () => isHandMoveDisabled(engineCanDiscard),
             cardAction: (card: Card) => {
@@ -570,9 +514,11 @@ function createCommands(): Commands {
 
         MoveToLibBottom: createCardCommand({
             name: 'MoveToLibBottom',
+            group: 'game',
             label: () => t('commands.moveToLibBottom'),
             repr: 'Q',
             keyCodes: [KeyCodes.Q],
+            usedInEngine: true,
             isDisabled: () => isHandMoveDisabled(engineCanMoveToBottom),
             cardAction: (card: Card) => {
                 if (players.selfPlayer && !card.isCrypt) {
@@ -586,6 +532,7 @@ function createCommands(): Commands {
 
         RemoveFromGame: createCardCommand({
             name: 'RemoveFromGame',
+            group: 'game',
             label: () => t('commands.removeFromGame'),
             repr: 'END',
             keyCodes: [KeyCodes.END],
@@ -598,6 +545,159 @@ function createCommands(): Commands {
                         position: 0,
                     })
                 }
+            },
+        }),
+
+        GainGreenCounter: createCounterCommand('green', 1, 'G'),
+        BurnGreenCounter: createCounterCommand('green', -1, 'H'),
+
+        GainOrangeCounter: createCounterCommand('orange', 1, 'B'),
+        BurnOrangeCounter: createCounterCommand('orange', -1, 'N'),
+
+        GainPurpleCounter: createCounterCommand('purple', 1, 'J'),
+        BurnPurpleCounter: createCounterCommand('purple', -1, 'K'),
+
+        // Named "Cancel" in the saved key bindings
+        Cancel: createCommand({
+            name: 'Cancel',
+            group: 'game',
+            label: () => t('commands.undo'),
+            repr: '⟵',
+            keyCodes: [KeyCodes.BACKSPACE],
+            usedInEngine: true,
+            isDisabled: () => {
+                if (gameState.isEngine) {
+                    return !useEngineStore().pending?.undo
+                } else {
+                    return !useHistoryStore().nextCancellableMutation
+                }
+            },
+            trigger: () => {
+                if (gameState.isEngine) {
+                    engineUndoStep()
+                } else {
+                    undoLastAction()
+                }
+            },
+        }),
+
+        DeclareTarget: createCardCommand({
+            name: 'DeclareTarget',
+            group: 'table',
+            label: () => t('commands.declareTarget'),
+            repr: 'T',
+            keyCodes: [KeyCodes.T],
+            // The engine ignores the declared targets : no arrows in an engine game
+            isDisabled: () => {
+                return gameState.isEngine || gameBus.selectedCards.length > 1
+            },
+            cardAction: startTargetDeclaration,
+        }),
+
+        ClearDeclaredTargets: createCommand({
+            name: 'ClearDeclaredTargets',
+            group: 'table',
+            label: () => t('commands.clearTargets'),
+            repr: 'X',
+            keyCodes: [KeyCodes.X],
+            isDisabled: () => {
+                return gameState.isEngine || gameState.targetDeclarations.length == 0
+            },
+            trigger: () => {
+                gameMutations.UI_changeTargetDeclaration.actSelf({ targetDeclarations: [] })
+            },
+        }),
+
+        DecreaseScale: createCommand({
+            trigger: () => {
+                if (!players.selfPlayer) {
+                    return
+                }
+                gameMutations.UI_changeScale.actSelf({
+                    player: players.selfPlayer,
+                    scale: players.selfPlayer.scale - 0.1,
+                })
+            },
+        }),
+
+        PingCard: createCardCommand({
+            name: 'PingCard',
+            group: 'table',
+            label: () => t('commands.pingCard'),
+            repr: 'P',
+            keyCodes: [KeyCodes.P],
+            cardAction: (card: Card) => {
+                gameMutations.UI_pingCard.actSelf({
+                    card,
+                })
+            },
+        }),
+
+        ZoomCard: createCommand({
+            name: 'ZoomCard',
+            group: 'table',
+            label: () => t('commands.zoomCard'),
+            repr: 'Z',
+            keyCodes: [KeyCodes.Z],
+            onKeyDown: () => {
+                gameBus.zoomHoveredCard = true
+            },
+            onKeyUp: () => {
+                gameBus.zoomHoveredCard = false
+            },
+        }),
+
+        MoveCardUp: createMoveCommand(0, -GRID_SIZE, {
+            name: 'MoveCardUp',
+            group: 'table',
+            label: () => t('commands.moveCardUp'),
+            repr: 'Numpad8',
+            keyCodes: [KeyCodes.NUMPAD_EIGHT],
+        }),
+        MoveCardDown: createMoveCommand(0, GRID_SIZE, {
+            name: 'MoveCardDown',
+            group: 'table',
+            label: () => t('commands.moveCardDown'),
+            repr: 'Numpad2',
+            keyCodes: [KeyCodes.NUMPAD_TWO],
+        }),
+        MoveCardLeft: createMoveCommand(-GRID_SIZE, 0, {
+            name: 'MoveCardLeft',
+            group: 'table',
+            label: () => t('commands.moveCardLeft'),
+            repr: 'Numpad4',
+            keyCodes: [KeyCodes.NUMPAD_FOUR],
+        }),
+        MoveCardRight: createMoveCommand(GRID_SIZE, 0, {
+            name: 'MoveCardRight',
+            group: 'table',
+            label: () => t('commands.moveCardRight'),
+            repr: 'Numpad6',
+            keyCodes: [KeyCodes.NUMPAD_SIX],
+        }),
+
+        FocusMode: createCommand({
+            name: 'FocusMode',
+            group: 'table',
+            label: () => t('commands.focusMode'),
+            repr: 'F8',
+            keyCodes: [KeyCodes.F8],
+            trigger: () => {
+                gameBus.toggleFocusMode()
+            },
+        }),
+
+        // The rules engine game : pass (or decline) the pending decision
+        EnginePass: createCommand({
+            name: 'EnginePass',
+            label: () => t('engine.pass'),
+            repr: 'Space',
+            keyCodes: [KeyCodes.SPACE],
+            group: 'engine',
+            usedInEngine: true,
+            isDisabled: () => !gameState.isEngine || !engineGetPassOption(),
+            trigger: () => {
+                enginePass()
             },
         }),
 
@@ -627,53 +727,6 @@ function createCommands(): Commands {
             },
         }),
 
-        DeclareTarget: createCardCommand({
-            name: 'DeclareTarget',
-            label: () => t('commands.declareTarget'),
-            repr: 'T',
-            keyCodes: [KeyCodes.T],
-            // The engine ignores the declared targets : no arrows in an engine game
-            isDisabled: () => {
-                return gameState.isEngine || gameBus.selectedCards.length > 1
-            },
-            cardAction: startTargetDeclaration,
-        }),
-
-        ClearDeclaredTargets: createCommand({
-            name: 'ClearDeclaredTargets',
-            label: () => t('commands.clearTargets'),
-            repr: 'X',
-            keyCodes: [KeyCodes.X],
-            isDisabled: () => {
-                return gameState.isEngine || gameState.targetDeclarations.length == 0
-            },
-            trigger: () => {
-                gameMutations.UI_changeTargetDeclaration.actSelf({ targetDeclarations: [] })
-            },
-        }),
-
-        DecreaseScale: createCommand({
-            trigger: () => {
-                if (!players.selfPlayer) {
-                    return
-                }
-                gameMutations.UI_changeScale.actSelf({
-                    player: players.selfPlayer,
-                    scale: players.selfPlayer.scale - 0.1,
-                })
-            },
-        }),
-
-        FocusMode: createCommand({
-            name: 'FocusMode',
-            label: () => t('commands.focusMode'),
-            repr: 'F8',
-            keyCodes: [KeyCodes.F8],
-            trigger: () => {
-                gameBus.toggleFocusMode()
-            },
-        }),
-
         IncreaseScale: createCommand({
             trigger: () => {
                 if (!players.selfPlayer) {
@@ -683,31 +736,6 @@ function createCommands(): Commands {
                     player: players.selfPlayer,
                     scale: players.selfPlayer.scale + 0.1,
                 })
-            },
-        }),
-
-        PingCard: createCardCommand({
-            name: 'PingCard',
-            label: () => t('commands.pingCard'),
-            repr: 'P',
-            keyCodes: [KeyCodes.P],
-            cardAction: (card: Card) => {
-                gameMutations.UI_pingCard.actSelf({
-                    card,
-                })
-            },
-        }),
-
-        ZoomCard: createCommand({
-            name: 'ZoomCard',
-            label: () => t('commands.zoomCard'),
-            repr: 'Z',
-            keyCodes: [KeyCodes.Z],
-            onKeyDown: () => {
-                gameBus.zoomHoveredCard = true
-            },
-            onKeyUp: () => {
-                gameBus.zoomHoveredCard = false
             },
         }),
     })

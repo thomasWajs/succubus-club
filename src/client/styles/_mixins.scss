@@ -333,6 +333,24 @@ $column-tab-underline: 2px;
     transition: all 0.3s ease;
 }
 
+// A title set between two lines that span the container
+@mixin titled-separator($color) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: $color;
+    font-size: 13px;
+    letter-spacing: 2px;
+
+    &::before,
+    &::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background-color: $color;
+    }
+}
+
 @mixin inline-message {
     @include flex-center;
 

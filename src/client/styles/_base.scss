@@ -78,6 +78,36 @@ kbd {
     letter-spacing: 0.5px;
 }
 
+// The title of a setting of the user panel, with its save feedback next to it
+.label-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.preference-label {
+    font-size: 17px;
+}
+
+// The outcome of a change in a settings panel, shown next to it
+.save-feedback {
+    font-size: 12px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
+
+    &.success {
+        color: $vibrant-emerald;
+        background-color: rgba($vibrant-emerald, 0.2);
+    }
+
+    &.alert {
+        color: $warm-coral;
+        background-color: rgba($warm-coral, 0.2);
+    }
+}
+
 select {
     background: $ash-grey;
     color: white;

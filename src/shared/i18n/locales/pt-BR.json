@@ -316,7 +316,13 @@
         "experimental": "EXPERIMENTAL",
         "keyBindings": {
             "default": "Padrão",
-            "custom": "Personalizados"
+            "custom": "Personalizados",
+            "groups": {
+                "turn": "TURNO",
+                "game": "JOGO",
+                "table": "MESA",
+                "engine": "PARTIDA COM MOTOR DE REGRAS"
+            }
         },
         "background": {
             "customize": "Personalize o fundo da mesa:",

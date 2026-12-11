@@ -113,7 +113,7 @@
                 <CommandButton
                     v-if="gameState.isEngine"
                     class="unlock-all-button"
-                    :command="commands.AdvanceTurnPhase"
+                    :command="commands.EnginePass"
                     :title="passOption?.text ?? undefined"
                 >
                     {{ engine.pending?.decline ? t('engine.declineBlock') : t('engine.pass') }}

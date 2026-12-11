@@ -316,7 +316,13 @@
         "experimental": "EXPERIMENTAL",
         "keyBindings": {
             "default": "Default",
-            "custom": "Custom"
+            "custom": "Custom",
+            "groups": {
+                "turn": "TURN",
+                "game": "GAME",
+                "table": "TABLE",
+                "engine": "RULES ENGINE GAME"
+            }
         },
         "background": {
             "customize": "Customize tabletop background :",
