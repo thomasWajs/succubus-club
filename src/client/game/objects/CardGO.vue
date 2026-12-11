@@ -261,7 +261,7 @@ import { useCardTexture } from '@/client/game/composables/useCardTexture.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { useCardGlow } from '@/client/game/composables/useCardGlow.ts'
-import { engineClaims, engineHighlight } from '@/client/engine/interaction.ts'
+import { engineHighlight } from '@/client/engine/interaction.ts'
 import { engineCanChangeBlood } from '@/client/engine/session.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 
@@ -614,7 +614,6 @@ const engineChoosing = computed(() => {
     return highlight == 'candidate' || highlight == 'staged'
 })
 
-const engineClaimed = computed(() => gameState.isEngine && engineClaims(card))
 // Runs after the image took its texture and scale, which Phaser does not report: the card turned
 // face up or down ( the frame changes, and Phaser resets the hit area's size, not its origin )
 // or resized ( the padding is in screen pixels )
@@ -624,7 +623,6 @@ watchEffect(
         if (!img?.input || !gameState.isEngine) {
             return
         }
-        img.scene.input.setDraggable(img, !engineClaimed.value)
         const { textureName, frameName } = displayedTexture.value
         const pad =
             engineCandidate.value ?

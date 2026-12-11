@@ -9,15 +9,17 @@ import {
 import { useGameBusStore } from '@/client/store/bus.ts'
 import Pointer = Phaser.Input.Pointer
 
-const CLICK_SLOP = 6
-
 let pressed: Card | null = null
+let pressedScene: Phaser.Scene | null = null
 const listening = new WeakSet<Phaser.Scene>()
 
+// A press that moved far enough to start a drag is a drag, not a click
 function release(up: Pointer) {
     const card = pressed
+    const scene = pressedScene
     pressed = null
-    if (card && up.getDistance() < CLICK_SLOP) {
+    pressedScene = null
+    if (card && scene && up.getDistance() < scene.input.dragDistanceThreshold) {
         engineCardClick(card)
     }
 }
@@ -29,6 +31,7 @@ function pressCard(scene: Phaser.Scene, card: Card) {
         scene.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, release)
     }
     pressed = card
+    pressedScene = scene
 }
 
 // Returns true if the engine took over the click
