@@ -3,8 +3,15 @@
         v-for="(piece, i) in segments"
         :key="i"
     >
+        <DisciplineIcon
+            v-if="piece.use"
+            class="engine-text-icon"
+            :discipline="piece.use.discipline"
+            :level="piece.use.level"
+        />
+        <!-- Not in a button, where a name is not a link to the card -->
         <span
-            v-if="piece.krcgId"
+            v-else-if="piece.krcgId && !plain"
             class="engine-card-name"
             :class="piece.isCrypt ? 'cryptCard' : 'libraryCard'"
             @mouseenter="hover(piece.krcgId)"
@@ -21,10 +28,12 @@
 import { computed } from 'vue'
 import { cardSegments, cardWithId } from '@/client/engine/cardNames.ts'
 import { hoverEngineCard, pinEngineCard } from '@/client/engine/cardCloseUp.ts'
+import DisciplineIcon from '@/client/ui/components/DisciplineIcon.vue'
 import type { EngineTextSegment } from '@/client/engine/types.ts'
 import { KrcgId } from '@/shared/types/gateway.ts'
 
-const props = defineProps<{ text?: string; pieces?: EngineTextSegment[] }>()
+// `plain` : the card names are not styled, nor open the card ( the text of a button )
+const props = defineProps<{ text?: string; pieces?: EngineTextSegment[]; plain?: boolean }>()
 
 const segments = computed<EngineTextSegment[]>(() => props.pieces ?? cardSegments(props.text ?? ''))
 
@@ -53,5 +62,10 @@ function pin(krcgId: KrcgId) {
     &.libraryCard {
         color: var(--ui-library-card);
     }
+}
+
+// Apart from the text, and from each other
+.engine-text-icon {
+    margin-left: 0.25em;
 }
 </style>

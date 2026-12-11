@@ -5,7 +5,15 @@ import {
     PLAY_AREA_WIDTH,
     TORPOR_ZONE_Y,
 } from '@/shared/const/game.ts'
-import { ANY_PLAYER, Invalid, MinionActionType, VALID, Validity } from '@/shared/types/state.ts'
+import {
+    ANY_PLAYER,
+    DisciplineUse,
+    Invalid,
+    MinionActionType,
+    VALID,
+    Validity,
+} from '@/shared/types/state.ts'
+import { disciplineUsesImg } from '@/shared/disciplineIcons.ts'
 import {
     MutationSyncMode,
     SerializedCard,
@@ -324,6 +332,8 @@ interface MoveCardToRegionParams extends CardMovement {
     // Minion the card is played with, when it isn't declared as an action ( a
     // played action modifier, reaction or combat card ). Log only.
     byMinion?: Minion
+    // The Disciplines ( and levels ) the minion plays it with. Log only, like byMinion.
+    disciplines?: DisciplineUse[]
 }
 
 export class MoveCardToRegion extends GameMutation<MoveCardToRegionParams> {
@@ -413,6 +423,7 @@ export class MoveCardToRegion extends GameMutation<MoveCardToRegionParams> {
                 return msg('log.playBy', {
                     minion: logCard(byMinion),
                     card: CARD_LOG_PLACEHOLDER,
+                    usage: disciplineUsesImg(this.params.disciplines ?? []),
                 })
             }
             if (this.params.toCardRegion.is.ashHeap) {

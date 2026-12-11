@@ -1297,7 +1297,7 @@
         "discardAtRandom": "Descarta aleatoriamente {card}",
         "reorder": "Reordena {card} em {region}",
         "play": "Joga {card}",
-        "playBy": "{minion} joga {card}",
+        "playBy": "{minion} joga {card}{usage}",
         "move": "Move {card} de {from} para {to}",
         "moveBottom": "Move {card} para a base de {region}",
         "playFaceDown": "Joga {card} virada para baixo",

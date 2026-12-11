@@ -16,6 +16,7 @@ import type { Card } from '@/shared/model/Card.ts'
 import type { Player } from '@/shared/model/Player.ts'
 import type { AnyGameMutation } from '@/shared/state/gameMutations.ts'
 import type { KrcgId } from '@/shared/types/gateway.ts'
+import type { DisciplineUse } from '@/shared/types/state.ts'
 
 // The decision the user is asked, as the engine store holds it
 export type EngineDecision = {
@@ -53,8 +54,14 @@ export type EngineCombatSideView = {
 export type EngineChip = { kind: EngineChipKind; n: number; name: string }
 export type EngineChipKind = 'hostage' | 'nightmare' | 'torture' | 'effect' | 'vandal'
 
-// A piece of a text, a card name or not : the name has the card's identity
-export type EngineTextSegment = { text: string; krcgId?: KrcgId; isCrypt?: boolean }
+// A piece of a text : a card name ( it has the card's identity ), a Discipline marker ( [obf] inferior,
+// [OBF] superior : `use` is the icon to show ), or plain text
+export type EngineTextSegment = {
+    text: string
+    krcgId?: KrcgId
+    isCrypt?: boolean
+    use?: DisciplineUse
+}
 
 // How the table numbers a card : the engine's copy number, or the key of the place of a card the
 // view leaves unnumbered ( a back ), which stays as long as the card stays there

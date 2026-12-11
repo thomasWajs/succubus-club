@@ -87,7 +87,10 @@
                     class="game-button"
                     @click="choose(option)"
                 >
-                    {{ option.text }}
+                    <EngineText
+                        :text="option.text ?? ''"
+                        plain
+                    />
                 </button>
             </div>
             <div
@@ -129,7 +132,10 @@
                     class="game-button"
                     @click="choose(xValues[xAt])"
                 >
-                    {{ xValues[xAt]?.text }}
+                    <EngineText
+                        :text="xValues[xAt]?.text ?? ''"
+                        plain
+                    />
                 </button>
             </div>
         </CentralPanel>
@@ -193,7 +199,10 @@
                     @mouseenter="hoverEngineCard(engineOptionCards(option)[0])"
                     @mouseleave="hoverEngineCard(null)"
                 >
-                    {{ option.text }}
+                    <EngineText
+                        :text="option.text ?? ''"
+                        plain
+                    />
                 </button>
                 <button
                     v-for="choice in pending.combat ? cards : []"
@@ -203,7 +212,10 @@
                     @mouseenter="hoverEngineCard(choice.card)"
                     @mouseleave="hoverEngineCard(null)"
                 >
-                    {{ choice.label }}
+                    <EngineText
+                        :text="choice.label"
+                        plain
+                    />
                 </button>
             </div>
             <div
@@ -228,7 +240,10 @@
                     @mouseenter="hoverEngineCard(choice.card)"
                     @mouseleave="hoverEngineCard(null)"
                 >
-                    {{ choice.label }}
+                    <EngineText
+                        :text="choice.label"
+                        plain
+                    />
                 </button>
             </div>
         </CentralPanel>
@@ -258,7 +273,10 @@
                     @mouseenter="hoverEngineCard(engineOptionCards(option)[0])"
                     @mouseleave="hoverEngineCard(null)"
                 >
-                    {{ option.text }}
+                    <EngineText
+                        :text="option.text ?? ''"
+                        plain
+                    />
                 </button>
             </div>
         </CentralPanel>

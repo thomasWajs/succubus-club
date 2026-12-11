@@ -38,6 +38,8 @@ import {
 import { combatText } from '@/client/engine/projection/texts.ts'
 import type { Copy, EngineCombat, EnginePosition, EngineRoles } from '@/client/engine/types.ts'
 import { optionNaming } from '@/client/engine/optionKinds.ts'
+import { engineModeAsDisciplineUses } from '@/client/engine/labels.ts'
+import type { DisciplineUse } from '@/shared/types/state.ts'
 import { nextTick } from 'vue'
 import type { Event, OptionView, SlotRef, TableView, Target, Zone } from '@/client/engine/api.ts'
 
@@ -137,6 +139,8 @@ export class Projection {
     private narration: TableNarration
     // The minion playing the card a step plays, by the copy of the card
     private playedBy = new Map<Copy, Copy>()
+    // The Disciplines the card a step plays is played with
+    private playedWith: DisciplineUse[] = []
     // Where each copy is in the view of the step : the last view, once the events are told
     private incoming = new Map<Copy, Placement>()
     // The last move of the step for each copy : the one that brings the card where the view has it
@@ -280,6 +284,7 @@ export class Projection {
         this.incoming = placements
         this.viewer = read.viewer
         this.playedBy = minionsPlaying(before, choice)
+        this.playedWith = choice?.kind == 'play' ? engineModeAsDisciplineUses(choice.mode) : []
         this.lastMoves = lastMoves(before)
         this.silent = silentMoves(before)
         if (choice?.kind == 'influence_out' && choice.slot) {
@@ -659,6 +664,7 @@ export class Projection {
                     fromCardRegion: card.region,
                     toCardRegion: to,
                     byMinion: byMinion?.isMinion() ? byMinion : undefined,
+                    disciplines: byMinion?.isMinion() ? this.playedWith : undefined,
                     ...movement,
                 }),
                 this.silent.has(copy),

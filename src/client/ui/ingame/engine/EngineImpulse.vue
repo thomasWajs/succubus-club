@@ -17,7 +17,10 @@
             class="game-button"
             @click="engineChooseOption(option.index)"
         >
-            {{ option.text }}
+            <EngineText
+                :text="option.text ?? ''"
+                plain
+            />
         </button>
     </div>
 </template>
@@ -27,6 +30,7 @@ import { playerNameRgba } from '@/client/colors.ts'
 import { t } from '@/client/i18n/index.ts'
 import { engineChooseOption } from '@/client/engine/session.ts'
 import { engineActionButtons } from '@/client/engine/interaction.ts'
+import EngineText from '@/client/ui/ingame/engine/EngineText.vue'
 import { Player } from '@/shared/model/Player.ts'
 
 defineProps<{

@@ -144,6 +144,11 @@ function engineActor(option: OptionView): string | undefined {
         flex-shrink: 0;
         scroll-snap-align: end;
         cursor: default;
+
+        // Apart from the text, and from each other
+        .discipline-icon {
+            margin-left: 0.25em;
+        }
     }
 }
 </style>

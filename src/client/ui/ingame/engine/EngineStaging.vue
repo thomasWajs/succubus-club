@@ -27,7 +27,11 @@
                     />
                     {{ levelName(choice) }}
                 </span>
-                <template v-else>{{ choice.label }}</template>
+                <EngineText
+                    v-else
+                    :text="choice.label"
+                    plain
+                />
             </button>
 
             <button
@@ -60,7 +64,10 @@
                 @mouseenter="hoverEngineCard(engineOptionCards(option)[0])"
                 @mouseleave="hoverEngineCard(null)"
             >
-                {{ option.text }}
+                <EngineText
+                    :text="option.text ?? ''"
+                    plain
+                />
             </button>
         </div>
     </CentralPanel>

@@ -486,6 +486,11 @@ function onLogLineClick(event: MouseEvent) {
         font-weight: 600;
     }
 
+    // The Disciplines of a play or an action : apart from the text, and from each other
+    :deep(.discipline-icon) {
+        margin-left: 0.25em;
+    }
+
     :deep(.hidden) {
         color: light-dark($royal-purple, $dusk-grey-8);
         font-style: italic;
