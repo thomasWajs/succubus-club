@@ -141,10 +141,12 @@ def download_vdb_missing_images(
     local_image_dir=LOCAL_CARD_IMAGE_DIR,
     download_url=DOWNLOAD_CARDS_IMAGE_URL,
     api_url=CARDS_IMAGE_API_URL,
+    excluded_images=(),
 ):
     """Download all card images from VDB that are missing or outdated locally.
 
-    English by default ; a language gives its own folders ( see CARD_LANGUAGES ).
+    English by default ; a language gives its own folders ( see CARD_LANGUAGES ), and the images
+    it excludes ( names without extension ) are not downloaded.
     """
     print("Checking for missing card images...")
     print(f"Local directory: {os.path.abspath(local_image_dir)}")
@@ -171,6 +173,7 @@ def download_vdb_missing_images(
             item['path']: item['sha']
             for item in tree_data.get('tree', [])
             if item['type'] == 'blob' and item['path'].endswith(CARD_IMAGE_EXTENSION)
+            and item['path'][:-len(CARD_IMAGE_EXTENSION)] not in excluded_images
         }
 
         print(f"Found {len(remote_files)} {CARD_IMAGE_EXTENSION} files on remote repository")

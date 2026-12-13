@@ -59,11 +59,18 @@ def cards_image_api_url(vdb_folder):
 # the local folder of its images ( the same as the client's CARD_IMAGE_FOLDERS ). The language
 # code is the one of the interface ( src/client/i18n/languages.ts ), it names the files :
 # cardbase.<code>.json and atlas/<code>/. A language is added here once its cards are wanted.
+# `excluded_images` are the images VDB has wrong ( showing another card ) : they are neither
+# downloaded nor used, the card stays in English until VDB fixes it.
 CARD_LANGUAGES = {
     "fr": {"vdb": "fr-FR", "folder": "fr-FR"},
     "es": {"vdb": "es-ES", "folder": "es-ES"},
     # The VDB folder is named pt-PT but holds Brazilian Portuguese
-    "pt-BR": {"vdb": "pt-PT", "folder": "pt-BR"},
+    "pt-BR": {
+        "vdb": "pt-PT",
+        "folder": "pt-BR",
+        # harass is a copy of ambush, brunhildeg3 is the art of the advanced Brunhilde
+        "excluded_images": {"harass", "brunhildeg3"},
+    },
 }
 
 OUTPUT_LANGUAGE_CARDBASE_PATH = ASSETS_DIR + "/cardbase.{language}.json"
@@ -81,6 +88,13 @@ def language_cardbase_files(language):
 
 def language_images_dir(language):
     return ASSETS_DIR + "/cards/" + CARD_LANGUAGES[language]["folder"]
+
+
+def language_excluded_images(language):
+    """Names ( without extension ) of the images of a language that must not be used"""
+    return CARD_LANGUAGES[language].get("excluded_images", set())
+
+
 DISCIPLINE_IMAGE_API_URL = \
     "https://api.github.com/repos/smeea/vdb/contents/frontend/public/images/disciplines?ref=master"
 

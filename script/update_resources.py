@@ -4,8 +4,8 @@ import sys
 
 from script.const import RESOURCES_DIR, PRECON_FILE_NAME, ASSETS_DIR, SETS_AND_PRECONS_FILE_NAME, \
     PRECON_SPECIAL_SET_KEYS, PRECON_MIN_LIBRARY_SIZE, PRECON_MAX_LIBRARY_SIZE, PRECON_MIN_CRYPT_SIZE, \
-    CARD_LANGUAGES, language_cardbase_files, language_images_dir, cards_image_download_url, \
-    cards_image_api_url
+    CARD_LANGUAGES, language_cardbase_files, language_images_dir, language_excluded_images, \
+    cards_image_download_url, cards_image_api_url
 from script.download_vdb_resources import download_vdb_resource_files, download_vdb_missing_images
 from script.generate_resource_files import generate_resource_files, generate_language_files
 
@@ -76,6 +76,7 @@ def update_language_resources(language):
         language_images_dir(language),
         cards_image_download_url(vdb),
         cards_image_api_url(vdb),
+        language_excluded_images(language),
     )
     generate_language_files(language)
 

@@ -14,7 +14,8 @@ from const import ATLAS_QUALITY, CARD_IMAGE_EXTENSION, CARD_WIDTH, CARD_HEIGHT, 
     LOCAL_DISCIPLINE_IMAGE_DIR, OUTPUT_DISCIPLINE_SPRITE_PATH, DISCIPLINE_CODE_BY_NAME
 from script.const import FREQUENT_CARDS_ATLAS_SIZE, RECENT_CARDS_ATLAS_SIZE, TWD_DECKS_PATH, \
     TWD_DATE_CUTOFF, NB_ATLAS_FILE, RECENT_CARDS_DATE_CUTOFF, SETS_AND_PRECONS_PATH, CARD_LANGUAGES, \
-    OUTPUT_LANGUAGE_CARDBASE_PATH, OUTPUT_LANGUAGE_ATLAS_DIR, RESOURCES_DIR, language_images_dir
+    OUTPUT_LANGUAGE_CARDBASE_PATH, OUTPUT_LANGUAGE_ATLAS_DIR, RESOURCES_DIR, language_images_dir, \
+    language_excluded_images
 
 
 def is_crypt(card_dict):
@@ -212,6 +213,7 @@ def generate_language_cardbase(language):
         for file_name in os.listdir(images_dir)
         if file_name.endswith(CARD_IMAGE_EXTENSION)
     } if os.path.isdir(images_dir) else set()
+    local_images -= set(language_excluded_images(language))
     english_images = {card['imageName'] for card in cardbase.values()}
     images = sorted(local_images & english_images)
 
@@ -235,6 +237,7 @@ def generate_language_atlases(language):
     no lookup : it loads the atlases of the language instead of the English ones.
     """
     images_dir = language_images_dir(language)
+    excluded = language_excluded_images(language)
     output_dir = OUTPUT_LANGUAGE_ATLAS_DIR.format(language=language)
     os.makedirs(output_dir, exist_ok=True)
     english_atlases = sorted(glob.glob(f'{OUTPUT_ATLAS_DIR}/*.json'))
@@ -256,7 +259,7 @@ def generate_language_atlases(language):
         translated = 0
         for image_name, frame in frames.items():
             localized_path = f'{images_dir}/{image_name}{CARD_IMAGE_EXTENSION}'
-            if os.path.exists(localized_path):
+            if image_name not in excluded and os.path.exists(localized_path):
                 source_path = localized_path
                 translated += 1
             else:
