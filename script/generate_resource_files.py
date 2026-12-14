@@ -108,6 +108,21 @@ def generate_atlas_files(cards, cardbase, output_name):
 _SVG_RE = re.compile(r'<svg\b([^>]*)>(.*)</svg>', re.DOTALL)
 _VIEWBOX_RE = re.compile(r'viewBox="([^"]*)"')
 _ROOT_FILL_RE = re.compile(r'\sfill="([^"]*)"')
+_FIRST_PATH_RE = re.compile(r'^\s*<path\b[^>]*/>')
+
+
+def keep_stroke_on_tile_only(inner):
+    """Wrap everything after the first path of an icon in <g stroke="none">.
+
+    The first path is the tile ( square or diamond ) and the rest is the glyph.
+    The client strokes the icons from CSS to outline the tile ; the stroke is
+    inherited, so without this the glyph paths would be outlined too. Icons
+    never stroked anything themselves, so their look is unchanged.
+    """
+    first = _FIRST_PATH_RE.match(inner)
+    if not first or first.end() == len(inner):
+        return inner
+    return f'{inner[:first.end()]}<g stroke="none">{inner[first.end():]}</g>'
 
 
 def get_discipline_symbol_id(base_name):
@@ -143,7 +158,7 @@ def generate_discipline_sprite():
         match = _SVG_RE.search(content)
         if not match:
             continue
-        attributes, inner = match.group(1), match.group(2).strip()
+        attributes, inner = match.group(1), keep_stroke_on_tile_only(match.group(2).strip())
 
         viewbox_match = _VIEWBOX_RE.search(attributes)
         viewbox = f' viewBox="{viewbox_match.group(1)}"' if viewbox_match else ''
@@ -153,7 +168,9 @@ def generate_discipline_sprite():
         fill = f' fill="{fill_match.group(1)}"' if fill_match else ''
 
         symbol_id = get_discipline_symbol_id(base_name)
-        symbols.append(f'<symbol id="{symbol_id}"{viewbox}{fill}>{inner}</symbol>')
+        # overflow="visible" : a diamond touches the edges of its viewBox, and the
+        # outline the client strokes around the tile would be clipped at its tips.
+        symbols.append(f'<symbol id="{symbol_id}"{viewbox}{fill} overflow="visible">{inner}</symbol>')
 
     sprite = (
         '<svg xmlns="http://www.w3.org/2000/svg" style="display:none">'

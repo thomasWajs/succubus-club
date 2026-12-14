@@ -24,5 +24,14 @@ const id = computed(() => disciplineSpriteId(props.discipline, props.level))
     height: 1.1em;
     width: 1.1em;
     vertical-align: middle;
+
+    // Outline of the tile ( square or diamond ), painted under the fill so only
+    // its outer half shows. The sprite strokes nothing but the tile, and lets it
+    // overflow its viewBox ( see generate_resource_files.py ). The width is in
+    // viewBox units ( about 300 across ), so 20 is roughly one pixel on screen.
+    stroke: var(--ui-discipline-outline);
+    stroke-width: 20px;
+    paint-order: stroke;
+    overflow: visible;
 }
 </style>

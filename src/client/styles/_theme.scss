@@ -60,6 +60,9 @@
     --ui-contrast-text: #{themed(white, $dusk-grey-9)};
     --ui-chrome-text-muted: #{themed($pearl-grey, $dusk-grey-8)};
 
+    // Outline of the discipline icons, whose black tiles melt into the dark surfaces
+    --ui-discipline-outline: #{themed(transparent, $dusk-grey-9)};
+
     // Card names ( logs, action infos )
     --ui-crypt-card: #{themed($crypt-orange, $sand-beige)};
     --ui-library-card: #{themed($library-green, $sage-green)};
