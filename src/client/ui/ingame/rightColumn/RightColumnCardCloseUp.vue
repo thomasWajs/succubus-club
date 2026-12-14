@@ -24,6 +24,8 @@
             </div>
 
             <div class="bar-buttons">
+                <DisplayMenu />
+
                 <button
                     class="bar-button"
                     :title="themeButtonTitle"
@@ -122,6 +124,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useBusStore, useGameBusStore } from '@/client/store/bus.ts'
+import DisplayMenu from '@/client/ui/ingame/rightColumn/DisplayMenu.vue'
 import GameMenu from '@/client/ui/ingame/rightColumn/GameMenu.vue'
 import RulingText from '@/client/ui/ingame/rightColumn/RulingText.vue'
 import Icon from '@/client/ui/components/Icon.vue'
@@ -239,8 +242,9 @@ watch(
         flex-shrink: 0;
     }
 
-    // Theme, preferences and menu
+    // Display, theme, preferences and menu. The display menu panel opens under this group
     .bar-buttons {
+        position: relative;
         display: flex;
         flex-shrink: 0;
         gap: 4px;

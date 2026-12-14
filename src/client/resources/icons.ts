@@ -26,6 +26,7 @@ const ICON_NAMES = [
     'locked',
     'manual',
     'menu',
+    'monitor-cog',
     'mouse',
     'ousted',
     'pin',
