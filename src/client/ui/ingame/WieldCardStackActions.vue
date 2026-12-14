@@ -8,6 +8,14 @@
             <span>{{ term('region', cardRegion.name) }}</span>
         </div>
 
+        <input
+            v-if="players.isPlayer"
+            v-model="gameBus.wieldCardStack.searchString"
+            class="search-input"
+            :placeholder="t('wieldStack.search')"
+            @keydown.stop
+        />
+
         <button
             v-if="engineSearchPass"
             class="game-button search-pass"
@@ -17,13 +25,13 @@
             {{ t('engine.pass') }}
         </button>
 
-        <input
-            v-if="players.isPlayer"
-            v-model="gameBus.wieldCardStack.searchString"
-            class="search-input"
-            :placeholder="t('wieldStack.search')"
-            @keydown.stop
-        />
+        <button
+            v-if="engineSearchPass && engine.pending?.undo"
+            class="game-button is-danger search-cancel"
+            @click="engineCancel"
+        >
+            {{ t('common.cancel') }}
+        </button>
 
         <button
             v-if="players.isPlayer && !gameState.isEngine"
@@ -126,7 +134,8 @@ import { AnyCardRegion } from '@/shared/types/model.ts'
 import { shuffleCardRegion } from '@/client/state/gameMutations.ts'
 import { getShuffleSelection } from '@/client/utils.ts'
 import { engineSearchedRegions } from '@/client/engine/interaction.ts'
-import { engineGetPassOption, enginePass } from '@/client/engine/session.ts'
+import { engineGetPassOption, enginePass, engineUndoStep } from '@/client/engine/session.ts'
+import { useEngineStore } from '@/client/store/engine.ts'
 
 const { cardRegion } = defineProps<{
     cardRegion: AnyCardRegion
@@ -136,6 +145,7 @@ const { cardRegion } = defineProps<{
 const gameState = useGameStateStore()
 const players = usePlayersStore()
 const gameBus = useGameBusStore()
+const engine = useEngineStore()
 
 const mode = ref<'reveal' | 'control'>('reveal')
 
@@ -173,6 +183,14 @@ const engineSearchPass = computed(() =>
         engineGetPassOption()
     :   undefined,
 )
+
+// Undo the step that led to the search, and close the stack
+function engineCancel() {
+    engineUndoStep()
+    gameBus.wieldCardStack.show = false
+    gameBus.wieldCardStack.cardRegion = null
+    gameBus.wieldCardStack.searchString = ''
+}
 </script>
 
 <style scoped lang="scss">
@@ -206,7 +224,8 @@ const engineSearchPass = computed(() =>
 }
 
 .shuffle-button,
-.search-pass {
+.search-pass,
+.search-cancel {
     margin: 5px 0;
 }
 
