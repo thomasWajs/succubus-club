@@ -66,7 +66,10 @@
             </PopupMenu>
         </div>
 
-        <!-- Right-anchored controls, aligned under the phases block -->
+        <!-- Engine games : what is asked of the player, and the figures that matter for it -->
+        <EngineHeader v-if="gameState.isEngine" />
+
+        <!-- Right-anchored controls -->
         <div class="right-controls">
             <template v-if="players.isPlayer">
                 <CommandButton
@@ -102,6 +105,7 @@ import { useCommands } from '@/client/game/composables/useCommands.ts'
 import CommandButton from '@/client/ui/ingame/CommandButton.vue'
 import PopupMenu from '@/client/ui/components/PopupMenu.vue'
 import CardsWithEffect from '@/client/ui/ingame/topArea/CardsWithEffect.vue'
+import EngineHeader from '@/client/ui/ingame/engine/EngineHeader.vue'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import { rollRandomResult } from '@/client/state/gameMutations.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
@@ -152,12 +156,10 @@ function reachTimeLimit() {
 .right-controls {
     display: flex;
     align-items: stretch;
+    gap: 5px;
     // Anchor the group to the right so it stays in place even when
     // .game-mutations is hidden (non-player view).
     margin-left: auto;
-    // Match the fixed width of .phases (2 nav buttons + 5 phase boxes) : Unlock All
-    // lines up with its left edge, the cards indicator with its right edge.
-    width: $right-controls-width;
 
     .unlock-all-button {
         // Fits the label of every language
@@ -165,17 +167,12 @@ function reachTimeLimit() {
         padding-left: 2px;
         padding-right: 2px;
     }
-
-    .cards-with-effect {
-        // On the right even when Unlock All is hidden (non-player view)
-        margin-left: auto;
-    }
 }
 
+// Every block of this bar is as wide as its content : hiding a control leaves no hole
 .game-mutations {
     display: flex;
-    width: $game-mutations-width;
-    justify-content: space-between;
+    gap: 5px;
 
     .popup-menu-trigger,
     .cancel-button {

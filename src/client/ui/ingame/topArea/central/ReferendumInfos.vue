@@ -346,9 +346,6 @@ function castAllVotes(side: VoteSide) {
 <style lang="scss">
 $referendum-tab-width: 128px;
 $referendum-tab-height: 22px;
-// The tab is centered in the gap left between the two ends of the game controls
-// bar : the gap's center is half the difference of their widths off the middle
-$referendum-tab-offset: ($game-mutations-width - $right-controls-width) * 0.5;
 
 .central-panel.referendum-infos {
     // The central box is short, so this panel stays deliberately dense
@@ -365,7 +362,7 @@ $referendum-tab-offset: ($game-mutations-width - $right-controls-width) * 0.5;
         position: absolute;
         bottom: 100%;
         // 1px : the panel's border sits between its border box and padding box
-        left: calc(50% + 1px + #{$referendum-tab-offset} - #{$referendum-tab-width} / 2);
+        left: calc(50% + 1px - #{$referendum-tab-width} / 2);
         box-sizing: border-box;
         width: $referendum-tab-width;
         height: $referendum-tab-height;

@@ -1189,7 +1189,8 @@
             "transfersLeft": "{count} transfer left | {count} transfers left",
             "mustHunt": "{minions} must hunt first | {minions} must hunt first",
             "rejoining": "Connection lost : joining the game again…",
-            "yourDecision": "Your decision : {window}"
+            "yourDecision": "Your decision : {window}",
+            "yourDecisionNow": "Your decision"
         },
         "played": {
             "title": "Played during the action",

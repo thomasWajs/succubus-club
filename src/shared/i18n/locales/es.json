@@ -1189,7 +1189,8 @@
             "transfersLeft": "{count} transferencia restante | {count} transferencias restantes",
             "mustHunt": "{minions} debe cazar primero | {minions} deben cazar primero",
             "rejoining": "Conexión perdida: volviendo a la partida…",
-            "yourDecision": "Tu decisión: {window}"
+            "yourDecision": "Tu decisión: {window}",
+            "yourDecisionNow": "Tu decisión"
         },
         "played": {
             "title": "Jugado durante la acción",

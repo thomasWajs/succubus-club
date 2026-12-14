@@ -1,6 +1,5 @@
 <template>
     <div class="central-box engine-central">
-        <EngineHeader />
         <EngineStaging />
         <EngineChoices />
 
@@ -61,7 +60,6 @@ import { usePlayersStore } from '@/client/state/players.ts'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
 import ActionInfos from '@/client/ui/ingame/topArea/central/ActionInfos.vue'
 import ReferendumInfos from '@/client/ui/ingame/topArea/central/ReferendumInfos.vue'
-import EngineHeader from '@/client/ui/ingame/engine/EngineHeader.vue'
 import EngineStaging from '@/client/ui/ingame/engine/EngineStaging.vue'
 import EngineChoices from '@/client/ui/ingame/engine/EngineChoices.vue'
 import EnginePlayed from '@/client/ui/ingame/engine/EnginePlayed.vue'

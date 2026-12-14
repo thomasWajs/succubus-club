@@ -104,16 +104,15 @@ const controlsEnabled = computed(() => players.isPlayer && !gameState.isEngine)
     font-weight: bold;
     font-size: 14px;
 
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
+    // The turn on the left, the phases on the right, the timer ( when there is one ) between them
+    display: flex;
     align-items: center;
-    justify-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
 
     .turn {
         height: 35px;
-        // Same width as .game-mutations below : both blocks share their left and right edges
-        width: $game-mutations-width;
-        justify-self: left;
+        flex: 0 0 auto;
         @include flex-center;
         align-items: stretch;
 
@@ -161,7 +160,7 @@ const controlsEnabled = computed(() => players.isPlayer && !gameState.isEngine)
 
     .phases {
         height: 35px;
-        justify-self: right;
+        flex: 0 0 auto;
         display: flex;
         align-items: stretch;
 

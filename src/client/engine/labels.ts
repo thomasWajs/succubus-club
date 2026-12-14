@@ -121,6 +121,19 @@ export function engineWindowName(w: Window): string {
     return translate(engineWindowMessage(w))
 }
 
+// The windows that are a turn phase itself : the phase track already says it
+const TURN_PHASE_WINDOWS: readonly Window[] = [
+    'unlock_abilities',
+    'master_phase',
+    'minion_phase',
+    'influence_transfers',
+    'discard_phase',
+]
+
+export function engineWindowIsTurnPhase(w: Window): boolean {
+    return TURN_PHASE_WINDOWS.includes(w)
+}
+
 export function engineActionName(a: ActionKind): string {
     const id = ACTIONS[a]
     return id ? t(id) : spaced(a)
