@@ -1,14 +1,16 @@
-import type { EnginePosition } from '@/client/engine/types.ts'
+import type { Copy, EngineLayout, EnginePosition } from '@/client/engine/types.ts'
 
 // The seat of the game under way, kept for the browser : a page refreshed, or a browser reopened,
 // joins it again. The tabs share it, so one of them owns it at a time ( see StoredSeat )
 const SEAT_STORAGE_KEY = 'engine-seat'
 
-// The cards in play where the user left them : the server knows no coordinates
+// The cards in play where the user left them, and the hand in the order they left it : the server
+// knows no coordinates, and keeps the hand in its own order
 export type Seat = {
     game: string
     token: string
     positions?: EnginePosition[]
+    hand?: Copy[]
 }
 
 // The tab that joined the game last owns the seat : the others, taken over by it, no longer write
@@ -46,7 +48,16 @@ function removeSeat() {
 
 export function savedEngineSeat(): Seat | null {
     const seat = readSeat()
-    return seat ? { game: seat.game, token: seat.token, positions: seat.positions } : null
+    return seat ?
+            { game: seat.game, token: seat.token, positions: seat.positions, hand: seat.hand }
+        :   null
+}
+
+// What the user arranged at the table of a seat kept, if anything
+export function savedLayout(seat: Seat): EngineLayout | null {
+    return seat.positions || seat.hand ?
+            { positions: seat.positions ?? [], hand: seat.hand ?? [] }
+        :   null
 }
 
 // The seat joined by this tab : it owns it from now on
@@ -55,10 +66,10 @@ export function claimSeat(seat: Seat) {
 }
 
 // Only by the owner, and for a game still kept : a seat forgotten is not brought back
-export function saveSeatPositions(game: string, positions: EnginePosition[]) {
+export function saveSeatLayout(game: string, layout: EngineLayout) {
     const seat = readSeat()
     if (seat?.game == game && seat.owner == TAB) {
-        writeSeat({ ...seat, positions })
+        writeSeat({ ...seat, positions: layout.positions, hand: layout.hand })
     }
 }
 

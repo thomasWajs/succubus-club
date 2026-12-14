@@ -141,10 +141,9 @@ import {
     abandonEngineGame,
     engineGameInProgress,
     engineGameStillRuns,
-    resumeEngineGame,
+    resumeSavedEngineGame,
     setupEngineGame,
 } from '@/client/engine/setup.ts'
-import { EngineGone, EngineTaken } from '@/client/engine/host/errors.ts'
 import EngineResume from '@/client/ui/components/EngineResume.vue'
 import { useRouter } from 'vue-router'
 import TopBar from '@/client/ui/components/TopBar.vue'
@@ -169,7 +168,7 @@ import {
 import { hasWebGL } from '@/client/initClient.ts'
 
 import { InvalidDeck } from '@/shared/types/errors.ts'
-import { t, translate, tWithError } from '@/client/i18n/index.ts'
+import { t, tWithError } from '@/client/i18n/index.ts'
 
 const core = useCoreStore()
 const bus = useBusStore()
@@ -302,7 +301,7 @@ async function startEngineGame() {
                 return
             }
             if (choice == 'resume') {
-                await resumeEngine()
+                await resumeSavedEngineGame()
                 return
             }
         }
@@ -330,21 +329,6 @@ async function startEngineGame() {
     } finally {
         engineStarting = false
         engineInProgress.value = engineGameInProgress()
-    }
-}
-
-async function resumeEngine() {
-    try {
-        const runEngine = await resumeEngineGame()
-        startGame()
-        runEngine()
-    } catch (error) {
-        if (error instanceof EngineGone || error instanceof EngineTaken) {
-            bus.alertWarning(translate(error.descriptor))
-            return
-        }
-        bus.alertError(tWithError('mainMenu.engineResumeError', error))
-        logging.captureException(error)
     }
 }
 

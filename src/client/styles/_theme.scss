@@ -78,6 +78,11 @@
     // Borders of what just changed ( turn notification, Edge hint )
     --ui-highlight-border: #{themed($light-teal, $heather)};
 
+    // The band and header of a window in the log and in its panel : an action, a combat, a referendum
+    --ui-window-action: #{themed($twilight-blue, $azure-blue)};
+    --ui-window-combat: #{themed($blood-red, $rose-red)};
+    --ui-window-referendum: #{themed($royal-purple, $violet)};
+
     // The current state ( turn, phase ) : muted, so it differs from the game buttons
     --ui-current-bg: #{themed($muted-teal, $plum)};
     --ui-current-marker: #{themed($pale-teal, $violet)};
@@ -100,6 +105,9 @@
     --ui-button-muted-border: #{themed($pale-grey, $dusk-grey-7)};
     --ui-button-danger-bg: #{themed($burgundy-red, $oxblood-red)};
     --ui-button-danger-border: #{themed($shadow-grey, $mahogany-red)};
+    // The main button of a screen ( the pass of an engine game ) : the only blue one
+    --ui-primary-bg: #{themed($midnight-blue, color.adjust($twilight-blue, $lightness: -3%))};
+    --ui-primary-border: #{themed($azure-blue, color.adjust($azure-blue, $lightness: -12%))};
 
     // Floating panels : action cloud, usage editor, dialogs
     --ui-floating-bg: #{themed($ash-grey, $dusk-grey-5)};

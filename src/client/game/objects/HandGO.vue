@@ -27,6 +27,7 @@
             :key="'Hand|' + index + '|' + card.oid"
             :card="card"
             :handWidth="width"
+            :handCenterX="centerX"
             :interactive="interactive"
             @reset-visibility="sortCardInHandsVisibility"
         />
@@ -60,6 +61,8 @@ interface Props {
     y?: number
     width?: number
     height?: number
+    // Where the cards are centered, in the hand : its middle by default
+    centerX?: number
     interactive?: boolean
 }
 
@@ -69,6 +72,7 @@ const props = withDefaults(defineProps<Props>(), {
     y: HAND_Y,
     width: HAND_WIDTH,
     height: HAND_HEIGHT,
+    centerX: undefined,
     interactive: true,
 })
 

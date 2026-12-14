@@ -9,6 +9,8 @@ import { usePlayersStore } from '@/client/state/players.ts'
 import { PhaserDataKey, RegionCategory } from '@/client/game/types.ts'
 import { getCardDragged, getCardRegionDraggedOver, getWorldPoint } from '@/client/game/utils.ts'
 import { resetDeclaration, validateTargetDeclaration } from '@/client/game/declaration.ts'
+import { engineSeatClick } from '@/client/engine/interaction.ts'
+import { Player } from '@/shared/model/Player.ts'
 import Pointer = Phaser.Input.Pointer
 
 /**
@@ -112,6 +114,20 @@ function onPointerDown(
     }
 
     // Here we handle other clicks outside a CardGO
+
+    // A decision of the rules engine picking a Methuselah : a click on their play area picks them.
+    // It is the same hit shape as the target declaration below
+    if (
+        !gameBus.declaringTargetOrigin &&
+        gameObjects.length == 1 &&
+        (type == 'Rectangle' || type == 'Arc') &&
+        pointer.leftButtonDown()
+    ) {
+        const clicked = gameObject?.parentContainer?.getData(PhaserDataKey.Player)
+        if (clicked instanceof Player && engineSeatClick(clicked)) {
+            return
+        }
+    }
 
     // Handle declaring player as a target : the hit shape is a Rectangle in
     // structured mode ( the play-area outline ) and a circle ( Phaser type

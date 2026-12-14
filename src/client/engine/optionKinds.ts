@@ -14,7 +14,6 @@ import { t } from '@/client/i18n/index.ts'
  * - search : the zone searched glows, its cards of that name are candidates
  * - discard : a card of hand, a pick outside the discard phase, else its own move
  * - combat : a button of the combat's panel
- * - actionButton : a button beside the pass in the action's panel
  * - methuselahVote : a button beside "All my votes", the vote of no minion
  * - edge : the Edge glows
  * - tableMove : SC's own move on the table ( dragging blood )
@@ -32,7 +31,6 @@ export type OptionAnswer =
     | 'search'
     | 'discard'
     | 'combat'
-    | 'actionButton'
     | 'methuselahVote'
     | 'edge'
     | 'tableMove'
@@ -100,15 +98,16 @@ const KINDS: Record<OptionKind, KindInfo> = {
     choose_card: { answer: 'pick', naming: 'cardTarget' },
     allocate_to_card: { answer: 'allocation', naming: 'uncontrolled' },
     transfer: { answer: 'tableMove', naming: 'uncontrolled' },
-    withdraw: { answer: 'tableMove', naming: 'uncontrolled' },
-    draw_crypt: { answer: 'actionButton' },
+    transfer_back: { answer: 'tableMove', naming: 'uncontrolled' },
+    // The crypt draw after a bleed ( Enthrall ) is a choice of the action's decision, like any button
+    draw_crypt: {},
     influence_out: { answer: 'tableMove', naming: 'uncontrolled' },
     merge: { naming: 'uncontrolled' },
     hand_strike: { answer: 'combat' },
     use_maneuver: { answer: 'combat' },
     use_press: { answer: 'combat' },
     use_prevent: { answer: 'combat' },
-    pay_block_toll: { answer: 'actionButton' },
+    pay_block_toll: {},
     pay_to_cancel: {},
     strike_combat_ends: { answer: 'combat' },
     // A strike from a card is a pick, a strike chosen by name a combat button

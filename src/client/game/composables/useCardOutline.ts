@@ -6,6 +6,8 @@ import { Colors } from '@/client/colors.ts'
 import { Card } from '@/shared/model/Card.ts'
 import { useScene } from 'phavuer'
 import { getScreenBounds } from '@/client/game/utils.ts'
+import { CARD_OUTLINE_OFFERED_THICKNESS, CARD_OUTLINE_THICKNESS } from '@/shared/const/game.ts'
+import { engineIsCardOffered } from '@/client/engine/interaction.ts'
 import RectangleToRectangle = Phaser.Geom.Intersects.RectangleToRectangle
 
 export type StackSelectionOptions = {
@@ -93,7 +95,7 @@ export function useCardOutline(
         return gameBus.indirectHoveredCards.includes(cardRef.value.oid)
     })
 
-    const getCardOutlineColor = computed(() => {
+    const cardOutlineColor = computed(() => {
         const card = cardRef.value
         if (isActingMinionCandidate.value) {
             return Colors.ACTION_DECLARATION_OUTLINE.color
@@ -109,6 +111,28 @@ export function useCardOutline(
         return undefined
     })
 
+    const outline = computed(() => {
+        const card = cardRef.value
+
+        if (cardOutlineColor.value) {
+            return {
+                color: cardOutlineColor.value,
+                thickness: CARD_OUTLINE_THICKNESS,
+            }
+        }
+
+        if (engineIsCardOffered(card)) {
+            return {
+                color: Colors.CARD_GLOW.color,
+                thickness: CARD_OUTLINE_OFFERED_THICKNESS,
+            }
+        }
+
+        return {
+            thickness: CARD_OUTLINE_THICKNESS,
+        }
+    })
+
     // A touch has no hover : the buttons then follow the selection
     const showOverlayButtons = computed(() =>
         gameBus.touchInput ? gameBus.isCardSelected(cardRef.value) : isHovered.value,
@@ -120,6 +144,6 @@ export function useCardOutline(
         isUnderSelectionArea,
         onPointerOver,
         onPointerOut,
-        getCardOutlineColor,
+        outline,
     }
 }

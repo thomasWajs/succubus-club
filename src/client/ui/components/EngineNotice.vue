@@ -6,16 +6,9 @@
     >
         <div class="modal-content">
             <h2>{{ t('engineNotice.title') }}</h2>
-            <p>{{ t('engineNotice.intro') }}</p>
-            <I18nT
-                keypath="engineNotice.recording"
-                scope="global"
-                tag="p"
-            >
-                <template #recorded>
-                    <strong>{{ t('engineNotice.recorded') }}</strong>
-                </template>
-            </I18nT>
+            <p>{{ t('engineNotice.welcome') }}</p>
+            <p>{{ t('engineNotice.rules') }}</p>
+            <p>{{ t('engineNotice.play') }}</p>
 
             <div class="modal-footer">
                 <label class="dont-show-again">
@@ -39,7 +32,6 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { I18nT } from 'vue-i18n'
 import { t } from '@/client/i18n/index.ts'
 
 const dialogRef = ref<HTMLDialogElement | null>(null)
@@ -103,11 +95,6 @@ defineExpose({
 .modal-content p {
     margin-bottom: 1rem;
     line-height: 1.5;
-}
-
-.modal-content strong {
-    color: $pearl-grey;
-    font-weight: bold;
 }
 
 .modal-footer {

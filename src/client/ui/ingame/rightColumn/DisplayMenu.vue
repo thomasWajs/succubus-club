@@ -100,28 +100,14 @@ const cardScaleLabelFontSize = computed(() =>
     @include column-bar-button;
 
     &.active {
-        color: var(--ui-bar-text);
-        background-color: light-dark(rgba($vibrant-emerald, 0.3), $plum);
+        @include column-bar-button-open;
     }
 }
 </style>
 
 <style lang="scss">
 .display-menu-panel {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    min-width: 150px;
-    white-space: nowrap;
-
-    .game-button {
-        width: 100%;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 15px;
-        font-size: 12px;
-    }
+    @include column-bar-menu-panel;
 
     .scale-controls {
         display: flex;

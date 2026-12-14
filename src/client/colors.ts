@@ -9,7 +9,9 @@ import {
     BUTTON_BORDER_COLOR,
     CARD_GLOW_CANDIDATE_COLOR,
     CARD_GLOW_COLOR,
+    CARD_GLOW_OFFERED_COLOR,
     CARD_GLOW_STAGED_COLOR,
+    CARD_GLOW_TARGET_COLOR,
     CARD_GROUP_BACKGROUND_COLOR,
     CARD_GROUP_BOUNDING_BOX_COLOR,
     CARD_GROUP_OUTLINE_COLOR,
@@ -39,6 +41,7 @@ import {
     DARK_SURFACE_RAISED_COLOR,
     DISCONNECTED_ICON_COLOR,
     EFFECT_CHIP_FILL_COLOR,
+    ENGINE_DIMMED_TINT_COLOR,
     GREEN_COUNTER_FILL_COLOR,
     HIGHLIGHT_YELLOW,
     HOSTAGE_CHIP_FILL_COLOR,
@@ -78,6 +81,11 @@ const theEdgeDisc = computed(() => {
 })
 
 const toColor = (value: string) => Phaser.Display.Color.RGBStringToColor(value)
+
+/** A color of the canvas ( 0xrrggbb ) as a CSS color, for what the HTML draws in its match */
+export function colorCss(color: number): string {
+    return Phaser.Display.Color.IntegerToColor(color).rgba
+}
 
 const regionBackground = computed(() => {
     const { r, g, b } = regionFillRgb.value
@@ -291,8 +299,11 @@ export const Colors = {
 
     /* Engine */
     CARD_GLOW_CANDIDATE: toColor(CARD_GLOW_CANDIDATE_COLOR),
+    CARD_GLOW_OFFERED: toColor(CARD_GLOW_OFFERED_COLOR),
     CARD_GLOW_STAGED: toColor(CARD_GLOW_STAGED_COLOR),
+    CARD_GLOW_TARGET: toColor(CARD_GLOW_TARGET_COLOR),
     EFFECT_CHIP_FILL: toColor(EFFECT_CHIP_FILL_COLOR),
+    ENGINE_DIMMED_TINT: toColor(ENGINE_DIMMED_TINT_COLOR),
     NIGHTMARE_CHIP_FILL: toColor(NIGHTMARE_CHIP_FILL_COLOR),
     TORTURE_CHIP_FILL: toColor(TORTURE_CHIP_FILL_COLOR),
     VANDAL_CHIP_FILL: toColor(VANDAL_CHIP_FILL_COLOR),

@@ -1,6 +1,6 @@
-import { AnyGameMutation } from '@/shared/state/gameMutations.ts'
+import { AnyGameMutation, GameMutationName } from '@/shared/state/gameMutations.ts'
 import { Player } from '@/shared/model/Player.ts'
-import { LogDetail, LogEntry, LogFold } from '@/shared/types/history.ts'
+import { LogDetail, LogEntry, LogFold, LogWindowMarker } from '@/shared/types/history.ts'
 import { GameState } from '@/shared/state/gameState.ts'
 import { getPlayerVision } from '@/shared/state/cards/cardVisibility.ts'
 import { cardLogRef, LOG_REF_REGEX, REVEALED_CARD_LOG_REF_REGEX } from '@/shared/const/game.ts'
@@ -21,6 +21,31 @@ export const authorFromPlayer = (player: Player) => ({
 // A game log entry always carries a mutationId, an engine entry does not : the others are chat
 export function isChatEntry(entry: LogEntry): boolean {
     return entry.mutationId === undefined && entry.engineText === undefined
+}
+
+// What a game log entry says of the windows, from its mutation. Closing a referendum ends the
+// action that called it too ( `endsParent` )
+export type MutationWindowMarker = LogWindowMarker & { endsParent?: boolean }
+
+const MUTATION_WINDOW_MARKERS: Partial<Record<GameMutationName, MutationWindowMarker>> = {
+    ACTION_declareAction: { kind: 'action', role: 'start' },
+    ACTION_endAction: { kind: 'action', role: 'end' },
+    REFERENDUM_call: { kind: 'referendum', role: 'start' },
+    REFERENDUM_close: { kind: 'referendum', role: 'end', endsParent: true },
+}
+
+/**
+ * Whether an entry opens or closes a window. An undo ( or an entry saved without its mutation )
+ * is none. Whether the entry was undone is for the caller to tell.
+ */
+export function windowMarker(entry: LogEntry): MutationWindowMarker | null {
+    if (entry.cancelsMutationId !== undefined || entry.undoes !== undefined) {
+        return null
+    }
+    if (entry.window) {
+        return entry.window
+    }
+    return (entry.mutationName && MUTATION_WINDOW_MARKERS[entry.mutationName]) || null
 }
 
 // A change of amount, signed : "+3", "-2", "±0" when changes cancel out

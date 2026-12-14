@@ -122,6 +122,32 @@ function logTarget(target: Card | Player): string {
     return target instanceof Card ? logCard(target) : logPlayer(target)
 }
 
+// What an action is, in a few words and plain names, for a title : "Eulogio performs Govern the
+// Unaligned", "Eulogio bleeds". Neither its target nor its usage, which the log tells
+export function declarationTitleMessage(
+    minionAction: MinionAction,
+    minionName: string,
+): I18NMessage {
+    if (minionAction.type == MinionActionType.ActionCardFromHand) {
+        return msg('log.declareCard', {
+            minion: minionName,
+            verb: logCardVerbMessage(minionAction.card.actionType),
+            action: minionAction.card.displayName,
+            usage: '',
+        })
+    }
+    if (minionAction.type == MinionActionType.ActionInPlay && minionAction.card) {
+        return msg('log.useInPlay', {
+            minion: minionName,
+            action: msg('log.actionOf', { card: minionAction.card.displayName }),
+        })
+    }
+    const verb =
+        logActionVerbMessage(minionAction.type) ??
+        msg('log.raw', { text: actions.getVerbName(minionAction).toLowerCase() })
+    return msg('log.minionAction', { minion: minionName, verb })
+}
+
 // The whole declaration of an action, worded as ActionInfos shows it : "Eulogio performs Govern
 // the Unaligned ( disciplines ) X=2 on Bob". The minion's own actions are the name of the action
 // as a verb : "Eulogio hunts", "Eulogio bleeds Bob". Logged again by each mutation completing it,

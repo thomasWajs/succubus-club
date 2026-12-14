@@ -131,11 +131,17 @@
             </span>
         </div>
 
-        <div class="action-impulse">
-            <div
-                v-if="!gameState.isEngine"
-                class="action-buttons"
-            >
+        <!-- The engine runs the impulse itself : what it asks is its choices, in this panel -->
+        <EngineChoices
+            v-if="gameState.isEngine"
+            embedded
+        />
+
+        <div
+            v-else
+            class="action-impulse"
+        >
+            <div class="action-buttons">
                 <button
                     v-if="politicalActionCard"
                     class="game-button"
@@ -160,13 +166,8 @@
                 </button>
             </div>
 
-            <EngineImpulse
-                v-if="gameState.isEngine"
-                :impulsePlayer="action.impulsePlayer"
-            />
-
             <div
-                v-else-if="botDisplay || selfCanAttemptBlock()"
+                v-if="botDisplay || selfCanAttemptBlock()"
                 class="impulse-decision"
             >
                 <span
@@ -237,7 +238,7 @@ import { useGameStateStore } from '@/client/store/gameState.ts'
 import { LibraryCard } from '@/shared/model/Card.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
-import EngineImpulse from '@/client/ui/ingame/engine/EngineImpulse.vue'
+import EngineChoices from '@/client/ui/ingame/engine/EngineChoices.vue'
 
 const props = defineProps<{
     action: ActionState

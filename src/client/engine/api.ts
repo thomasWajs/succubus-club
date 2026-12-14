@@ -1,6 +1,6 @@
-/* zvtes protocol 3.8.0 (docs/protocol.md): generated from
+/* zvtes protocol 3.14.0 (docs/protocol.md): generated from
  * crates/api/schema.json by scripts/gen_ts.py, do not edit. */
-export const PROTOCOL_VERSION = '3.8.0'
+export const PROTOCOL_VERSION = '3.14.0'
 
 /**
  * Take the seat (the first frame on a connection: the seat's token,
@@ -155,6 +155,11 @@ export type Out = {
 } & (OutJoined | OutEvents | OutDecision | OutOver | OutError | OutNoted | OutPresence | OutReplay)
 
 export type GameSpec = {
+    /**
+     * Pool for auto-dealt bot seats (`mix` or `meta`; default `mix`).
+     * Ignored at 2 seats (VEKN two-player lists).
+     */
+    bot_pool?: BotPool | null
     /** The client's self-description ("succubus-club 1.4"), recorded. */
     client?: string | null
     /** In seating order: 2 to 5. */
@@ -461,6 +466,12 @@ export type Allocation = {
 
 /** Why an allocation is refused. */
 export type AllocationError = 'none' | 'length' | 'total' | 'cap' | 'min_nonzero' | 'unknown'
+
+/**
+ * Pool the server draws from when dealing bot seats sent with no deck
+ * (`docs/protocol.md` §10 `POST /games`).
+ */
+export type BotPool = 'mix' | 'meta'
 
 export type BotRecord = {
     /** "network" or a scripted style. */
@@ -809,10 +820,18 @@ type EndReasonHumansOusted = {
     type: 'humans_ousted'
 }
 
-/** A seat left (`Command::Leave`) or went idle too long. */
+/** A seat left (`Command::Leave`). */
 type EndReasonAbandoned = {
     seat: number
     type: 'abandoned'
+}
+
+/**
+ * The game went idle too long: evicted from memory, resumable on
+ * reconnect with a seat token (docs/protocol.md §2).
+ */
+type EndReasonIdleTimeout = {
+    type: 'idle_timeout'
 }
 
 /**
@@ -845,6 +864,7 @@ export type EndReason =
     | EndReasonTimeLimit
     | EndReasonHumansOusted
     | EndReasonAbandoned
+    | EndReasonIdleTimeout
     | EndReasonEngineError
     | EndReasonServerRestart
     | EndReasonUnknown
@@ -1432,6 +1452,21 @@ type EventBlockFails = {
 }
 
 /**
+ * The action under way was successfully blocked, told before the
+ * blocker locks (for a Coterie Tactics joint block, both vampires lock
+ * before the blocking vampire is chosen) and before combat begins.
+ * `joint_blocker`: the second vampire of a joint block.
+ */
+type EventActionBlocked = {
+    acting: number
+    action: ActionRef
+    blocker: number
+    joint_blocker?: number | null
+    kind: 'action_blocked'
+    seat: number
+}
+
+/**
  * An action announced, decided or forced (taken by the engine itself:
  * a hunt, Elen Kamjian's bleed); its `action_ends` follows. `acting`:
  * the minion's card, numbered by its name, and `minion` its kind (it
@@ -1581,6 +1616,7 @@ export type Event = {
     | EventWithdrew
     | EventEdge
     | EventBlockFails
+    | EventActionBlocked
     | EventActionStarts
     | EventActingChanges
     | EventActionState
@@ -1627,7 +1663,7 @@ export type Joined = {
     /** The engine's version: its commit. */
     engine: string
     game: string
-    /** Seconds without a command before the game ends as abandoned. */
+    /** Seconds without a command before the game pauses (`idle_timeout`). */
     idle_timeout?: number | null
     /** `PROTOCOL_VERSION` of the host. */
     protocol: string
@@ -1792,7 +1828,6 @@ export type OptionKind =
     | 'choose_card'
     | 'allocate_to_card'
     | 'transfer'
-    | 'withdraw'
     | 'draw_crypt'
     | 'influence_out'
     | 'merge'
@@ -1819,6 +1854,7 @@ export type OptionKind =
     | 'diablerise'
     | 'cancel_combat'
     | 'name_card'
+    | 'transfer_back'
     | 'withdraw_from_game'
     | 'follow_path'
     | 'skip_turn'
@@ -1855,6 +1891,11 @@ export type OptionView = {
     blood?: number | null
     /** The card played, used, taken, discarded or named. */
     card?: CardRef | null
+    /**
+     * Copies of this card in the searched pool represented by a deduplicated
+     * `find_card` option when > 1 (offered `Decision.options` only).
+     */
+    count?: number | null
     /**
      * What taking it does when its key does not say: a cost, what a
      * chosen Methuselah or minion gets, an ability's effects, what a
@@ -2172,6 +2213,7 @@ export type Purpose =
     | 'time_auction'
     | 'remove_clan_vampire_or_burn'
     | 'may_prevent_out_of_combat'
+    | 'may_save_empty_location'
     | 'unknown'
 
 export type Range = 'close' | 'long' | 'unknown'
@@ -2188,6 +2230,16 @@ export type ReferendumOutcome = 'passes' | 'fails' | 'canceled' | 'unknown'
 export type ReferendumStep = 'terms' | 'polling' | 'shortfall' | 'choose' | 'unknown'
 
 export type ReferendumView = {
+    /**
+     * Standing prisci sub-referendum ballots against (strict majority adds
+     * the 3-vote prisci block to `votes_against`).
+     */
+    ballots_against?: number
+    /**
+     * Standing prisci sub-referendum ballots in favor (strict majority adds
+     * the 3-vote prisci block to `votes_for`).
+     */
+    ballots_for?: number
     caller: number
     /** The calling minion, if any (a blood hunt's has none). */
     calling?: number | null
@@ -2197,7 +2249,15 @@ export type ReferendumView = {
     terms: Terms
     /** Every vote cast so far, in order. */
     votes: Vote[]
+    /**
+     * Standing votes against (including the 3-vote prisci block, live
+     * multipliers, and coalition withdrawals).
+     */
     votes_against: number
+    /**
+     * Standing votes in favor (including the 3-vote prisci block, live
+     * multipliers, and coalition withdrawals).
+     */
     votes_for: number
 }
 
@@ -2575,6 +2635,8 @@ export type User = UserMethuselah | UserMinion
 export type Views = 'decisions' | 'steps'
 
 export type Vote = {
+    /** Prisci sub-referendum ballots cast alongside `n`. */
+    ballots?: number
     /** An abstention: not tallied. */
     canceled?: boolean
     /** The minion or card in play casting it. */
@@ -2597,11 +2659,16 @@ export type VoteSource =
     | 'unknown'
 
 /**
- * The votes the seat can cast now each way, all at once with
- * `Command::VoteAll` (its vampires' and its calling card's).
+ * The votes and prisci ballots the seat can cast now each way, all at once
+ * with `Command::VoteAll` (its vampires', its calling card's, and any card-
+ * granted votes).
  */
 export type VoteTotals = {
     against: number
+    /** Prisci sub-referendum ballots castable against. */
+    ballots_against?: number
+    /** Prisci sub-referendum ballots castable in favor. */
+    ballots_favor?: number
     favor: number
 }
 

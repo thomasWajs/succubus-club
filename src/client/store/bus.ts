@@ -138,6 +138,12 @@ export const useGameBusStore = defineStore('gameBus', {
 
         /** Game Objects **/
         cardsInGame: {} as Record<CardOid, CardInGame>,
+        // Where the cards of the hand are on the screen ( they are not in cardsInGame ), null while
+        // not drawn
+        handCardsBounds: {} as Record<
+            CardOid,
+            () => { x: number; y: number; width: number; height: number } | null
+        >,
         // Cards displayed in the open Wield Card Stack, selectable by the selection area
         stackCardsInGame: {} as Record<CardOid, CardSelectable>,
         playersInGame: {} as Record<PlayerOid, PlayerInGame>,

@@ -71,6 +71,8 @@ export function engineGesture(gameMutation: AnyGameMutation): Validity | null {
     if (!useGameStateStore().isEngine || engineIsProjecting() || !gameMutation.isDecisionMutation) {
         return null
     }
+    // What was told about the last move is over with the next one
+    useEngineStore().clearNotice()
     const validity = decideGesture(gameMutation)
     if (validity.message) {
         useEngineStore().tellNotice(validity.message)
@@ -153,8 +155,9 @@ function decideGesture(gameMutation: AnyGameMutation): Validity {
     const engine = useEngineStore()
     const session = engineSession()
     if (!session || !engine.pending) {
-        return engine.status ?
-                Invalid('validity.engineNotYourDecisionStatus', { status: engine.status })
+        const status = engine.failure ?? engine.status
+        return status ?
+                Invalid('validity.engineNotYourDecisionStatus', { status })
             :   Invalid('validity.engineNotYourDecision')
     }
     const { pending } = engine
@@ -201,13 +204,16 @@ function decideGesture(gameMutation: AnyGameMutation): Validity {
         engineChooseOption(option.index)
         return VALID
     }
-    engineNarrowStaging(matches)
-    // The card stays where it was dropped while the user settles the rest ( cancelling brings it back )
+    // The card stays where it was dropped while the user settles the rest ( cancelling brings it back ).
+    // The copy shown there is the one the engine moves, not always the one dragged : the choice is
+    // shown from it
     const dropped = droppedInPlay(gameMutation)
+    let shown = gameMutation.card
     if (dropped) {
         // A card dropped before, its choice left : back in the hand
         session.projection.unpreview()
-        session.projection.preview(dropped.card, dropped.to, dropped.x, dropped.y)
+        shown = session.projection.preview(dropped.card, dropped.to, dropped.x, dropped.y) ?? shown
     }
+    engineNarrowStaging(matches, false, shown ? { cardOid: shown.oid } : undefined)
     return VALID
 }

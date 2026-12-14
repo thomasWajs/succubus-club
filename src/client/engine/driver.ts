@@ -1,10 +1,14 @@
 import { EngineTaken } from '@/client/engine/host/errors.ts'
 import { EngineHost } from '@/client/engine/host/host.ts'
+import { samePrompting } from '@/client/engine/prompting.ts'
 import { Projection } from '@/client/engine/projection/projection.ts'
-import { engineWindowMessage } from '@/client/engine/labels.ts'
+import { engineCombatStepName, engineWindowMessage } from '@/client/engine/labels.ts'
 import { I18NMessageError, msg } from '@/shared/i18n/message.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
-import type { EngineAnswer, EnginePosition, EngineOut } from '@/client/engine/types.ts'
+import { type EngineBotSpeed, useEngineSettingsStore } from '@/client/store/engineSettings.ts'
+import { useGameStateStore } from '@/client/store/gameState.ts'
+import type { EngineAnswer, EngineLayout, EngineOut } from '@/client/engine/types.ts'
+import type { CombatView, Event, Strike, TableView } from '@/client/engine/api.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { useHistoryStore } from '@/client/store/history.ts'
 import { useCoreStore } from '@/client/store/core.ts'
@@ -14,14 +18,24 @@ import { learnCardNames } from '@/client/engine/cardNames.ts'
 import { engineGesture } from '@/client/engine/dispatch.ts'
 import {
     type EngineSession,
-    engineOptionCards,
     engineSession,
+    engineSetAsidePaths,
     engineStartSession,
     engineWhileProjecting,
 } from '@/client/engine/session.ts'
 
-const BOT_DECISION_PAUSE = 500
-const BOT_PASS_PAUSE = 120
+// How long the game rests on a step of a bot's, by the speed the user chose : a decision, or a pass
+// ( which is nothing to look at )
+const BOT_PAUSES: Record<EngineBotSpeed, { decision: number; pass: number }> = {
+    instant: { decision: 0, pass: 0 },
+    fast: { decision: 150, pass: 40 },
+    moderate: { decision: 500, pass: 120 },
+    slow: { decision: 1100, pass: 300 },
+}
+
+function botPause(kind: 'decision' | 'pass'): number {
+    return BOT_PAUSES[useEngineSettingsStore().speed][kind]
+}
 
 function showSearch(current: EngineSession) {
     const panel = useGameBusStore().wieldCardStack
@@ -30,6 +44,8 @@ function showSearch(current: EngineSession) {
     )
     if (searched.length > 0) {
         if (!searched.some(region => region.oid == current.searchOpened)) {
+            // The window is the search's now, not the cards looked at's
+            useEngineStore().looked = null
             panel.show = true
             panel.cardRegion = searched[0]
             current.searchOpened = searched[0].oid
@@ -47,6 +63,7 @@ function sleep(ms: number) {
 }
 
 function project(current: EngineSession, out: EngineOut) {
+    current.view = out.view
     engineWhileProjecting(() => {
         // Before the view, which has the half points already
         if (out.type == 'over' && out.reason.type == 'time_limit') {
@@ -58,7 +75,10 @@ function project(current: EngineSession, out: EngineOut) {
             out.type == 'decided' ? out.choice : undefined,
         )
         learnCardNames()
-        useEngineStore().inCombat = !!out.view.combat
+        const engine = useEngineStore()
+        engine.inCombat = !!out.view.combat
+        const { viewer } = out.view
+        engine.setCombat(viewer == null ? null : current.projection.combat(out.view, viewer))
         if (out.type == 'decision' || out.type == 'decided') {
             current.projection.setImpulse(out.seat)
         }
@@ -68,6 +88,7 @@ function project(current: EngineSession, out: EngineOut) {
 // A step taken in : the table after it, then what it tells. What it logs goes with its decision
 // ( a step with none goes with the last one ), so that an undo can take it back
 function consume(current: EngineSession, out: EngineOut) {
+    rememberEndedScene(current, out)
     const history = useHistoryStore()
     if (out.type == 'decided') {
         current.decision = out.decision
@@ -113,14 +134,14 @@ function releaseHeld(current: EngineSession): EngineDecidedStep | null {
 }
 
 // What the server sent back for an answer : the user's own step is taken in at once ( held, if it
-// plays a card from the hand ), anything else ( a decision sent again, the end ) is given back to
-// the loop
-function answered(current: EngineSession, out: EngineOut): EngineOut | null {
+// plays a card from the hand ; with the wait after it, if it ends an action ), anything else ( a
+// decision sent again, the end ) is given back to the loop
+async function answered(current: EngineSession, out: EngineOut): Promise<EngineOut | null> {
     if (out.type == 'decided') {
         if (playsFromHand(out) && !current.held) {
             current.held = out
         } else {
-            consume(current, out)
+            await takeIn(current, out)
         }
         return null
     }
@@ -137,50 +158,223 @@ async function settle(current: EngineSession, out: EngineDecidedStep, pause: num
     await sleep(pause)
 }
 
-function tell(out: EngineOut) {
+// What the central box tells of a scene : the box that holds the table's attention, as
+// EngineCentral picks it ( a referendum, a combat, else the action )
+type EngineScene = 'referendum' | 'combat' | 'action'
+
+function sceneShown(): EngineScene | null {
+    const gameState = useGameStateStore()
+    return (
+        gameState.referendum ? 'referendum'
+        : useEngineStore().inCombat ? 'combat'
+        : gameState.action ? 'action'
+        : null
+    )
+}
+
+// Whether the step ends the action ( or the referendum, when no action is under way ) the table
+// shows : not when the scene goes on
+function endsScene(before: TableView, view: TableView): boolean {
+    if (before.action) {
+        return !view.action
+    }
+    return !!before.referendum && !view.referendum
+}
+
+// Whether the game waits for the user before this step : it ends an action ( the user's own as well
+// as a bot's ), and the user asked a pause after the actions. Not for the table an undo went back
+// to ( the run and the decision that follow it ) : the scene it leaves did not end, it was undone
+function holdsScene(current: EngineSession, out: EngineOut): boolean {
+    if (
+        out.type == 'over' ||
+        !current.view ||
+        (current.undoes !== null && out.type != 'decided') ||
+        !useEngineSettingsStore().pauseAfterActions
+    ) {
+        return false
+    }
+    return endsScene(current.view, out.view)
+}
+
+interface DeclaredStrike {
+    minion: number
+    strike: Strike
+}
+
+// The strikes an event tells declared. A strike declared as the combat ends ( a combat ends ) is
+// told only by the strikes of the pair that resolves, the combat being gone as the step is told
+function declaredStrikes(event: Event): DeclaredStrike[] {
+    if (event.kind == 'strike_declared') {
+        return event.strike ? [{ minion: event.minion, strike: event.strike }] : []
+    }
+    if (event.kind == 'strikes') {
+        return event.sides.flatMap(side =>
+            side.strike ? [{ minion: side.minion, strike: side.strike }] : [],
+        )
+    }
+    return []
+}
+
+// The combat with the strikes declared since its state was told
+function withDeclaredStrikes(combat: CombatView, declared: DeclaredStrike[]): CombatView {
+    let sides = combat.sides
+    for (const { minion, strike } of declared) {
+        sides = sides.map(side =>
+            side.minion == minion ? { ...side, strike }
+            : side.second == minion ? { ...side, second_strike: strike }
+            : side,
+        )
+    }
+    return { ...combat, sides }
+}
+
+// The scene about to end, as it stood at its end : the last state the step tells of it ( the
+// strikes chosen, the votes cast ), else the one of the table before. The table after the step,
+// with that scene in it : what the box shows while the game waits ( null when none is left to show )
+function sceneAtEnd(current: EngineSession, out: EngineOut): TableView | null {
+    const before = current.view
+    const last = [...out.events].reverse()
+    const view = out.view
+    switch (sceneShown()) {
+        case 'referendum': {
+            const told = last.find(event => event.kind == 'referendum_state')
+            const referendum =
+                told?.kind == 'referendum_state' ? told.referendum : before?.referendum
+            return referendum ? { ...view, referendum } : null
+        }
+        case 'combat': {
+            // The strikes declared after the last state of the combat the step tells : those of
+            // a combat that ends in the step have no state after them
+            let told: CombatView | null | undefined = before?.combat
+            let declared: DeclaredStrike[] = []
+            for (const event of out.events) {
+                if (event.kind == 'combat_state') {
+                    told = event.combat
+                    declared = []
+                } else {
+                    declared.push(...declaredStrikes(event))
+                }
+            }
+            return told ? { ...view, combat: withDeclaredStrikes(told, declared) } : null
+        }
+        case 'action': {
+            // An action that was a combat or a referendum is seen as such : its last one stays up
+            const ended = current.endedScene
+            if (ended) {
+                return { ...view, combat: ended.combat, referendum: ended.referendum }
+            }
+            const told = last.find(event => event.kind == 'action_state')
+            const action = told?.kind == 'action_state' ? told.action : before?.action
+            return action ? { ...view, action } : null
+        }
+        default:
+            return null
+    }
+}
+
+// A combat or a referendum that ends while its action goes on is kept, until that action ends
+function rememberEndedScene(current: EngineSession, out: EngineOut) {
+    if (!out.view.action) {
+        current.endedScene = null
+        return
+    }
+    const shown = sceneShown()
+    if (
+        (shown == 'combat' && !out.view.combat) ||
+        (shown == 'referendum' && !out.view.referendum)
+    ) {
+        current.endedScene = sceneAtEnd(current, out)
+    }
+}
+
+// A step taken in, then the wait that follows it when it ends a scene the user asked a pause after.
+// True when the user went back from that wait ( see holdScene )
+async function takeIn(current: EngineSession, out: EngineOut): Promise<boolean> {
+    const holds = holdsScene(current, out)
+    const kept = holds ? sceneAtEnd(current, out) : null
+    consume(current, out)
+    return holds ? holdScene(current, out, kept) : false
+}
+
+// The box of a scene put on the table, as `view` has it : the scene kept up after its end, then
+// the table's own when the game goes on
+function showScene(current: EngineSession, view: TableView) {
+    engineWhileProjecting(() => {
+        current.projection.showScene(view)
+        const engine = useEngineStore()
+        engine.inCombat = !!view.combat
+        engine.setCombat(view.viewer == null ? null : current.projection.combat(view, view.viewer))
+    })
+}
+
+// The wait itself, once the step that ended the scene is taken in ( the table and the log tell
+// what it did ) : the box stays up as the scene ended, until the user goes on. Awaited only when
+// there is one, so that no step waits a tick it does not need to. The user may go back from the wait
+// instead of on : the decision they took before the next one is undone, and the answer is true
+async function holdScene(
+    current: EngineSession,
+    out: EngineOut,
+    kept: TableView | null,
+): Promise<boolean> {
+    const engine = useEngineStore()
+    if (kept) {
+        showScene(current, kept)
+    }
+    engine.holding = true
+    engine.holdUndo = out.type == 'decision' ? out.undo : current.host.queuedUndo()
+    try {
+        await new Promise<void>((resolve, reject) => {
+            current.release = resolve
+            current.cancel = () => reject(new Error('The game was left'))
+        })
+    } finally {
+        current.release = null
+        current.cancel = null
+        // Not for a game left meanwhile : the store is the next one's
+        if (engineSession() === current) {
+            engine.holding = false
+            engine.holdUndo = false
+            if (kept) {
+                showScene(current, out.view)
+                // The impulse the step gave ( see project ), which the scene kept up had not
+                if (out.type == 'decision' || out.type == 'decided') {
+                    current.projection.setImpulse(out.seat)
+                }
+            }
+        }
+    }
+    if (!current.undoAsked) {
+        return false
+    }
+    current.undoAsked = false
+    await undoDecision(current)
+    return true
+}
+
+function tell(current: EngineSession, out: EngineOut) {
     const engine = useEngineStore()
     for (const event of out.events) {
         if (event.kind == 'looked') {
             engine.looked = {
                 seat: event.seat,
+                name: current.projection.player(event.seat).name,
                 zone: event.zone ?? null,
                 own: event.seat == out.view.viewer,
                 cards: event.cards.flatMap(card => (card.id != null ? [card.id] : [])),
             }
+            // The cards looked at take the window of the library searched, which has no region here
+            const panel = useGameBusStore().wieldCardStack
+            panel.cardRegion = null
+            panel.show = true
         }
     }
 }
 
-// The cards played during the action under way, as the central box tells them : the one this step
-// plays is added, then all go with the action it ended ( its events are this step's own )
-function keepPlayed(current: EngineSession, out: EngineOut) {
-    const engine = useEngineStore()
-    if (out.type == 'decided' && out.choice.kind == 'play' && out.duringAction) {
-        engine.played.push({
-            decision: out.decision,
-            player: current.projection.player(out.seat).name,
-            text: out.choice.text ?? '',
-            option: out.choice,
-        })
-    }
-    if (out.actionEnded) {
-        engine.played = []
-    }
-}
-
-// A step replayed ( see EngineOut ) only rebuilds the table, its log and the cards played : nothing
-// pinged, no look shown again
+// A step replayed ( see EngineOut ) only rebuilds the table and its log : no look shown again
 function narrate(current: EngineSession, out: EngineOut) {
     const replayed = out.type != 'decision' && !!out.replayed
     if (!replayed) {
-        tell(out)
-    }
-    keepPlayed(current, out)
-    if (out.type == 'decided' && !replayed && out.choice.kind != 'pass') {
-        const [card] = engineOptionCards(out.choice)
-        if (card) {
-            useGameBusStore().pingCard(card.oid)
-        }
+        tell(current, out)
     }
 }
 
@@ -188,13 +382,17 @@ function narrate(current: EngineSession, out: EngineOut) {
 const REPLAY_SLICE = 25
 
 // The game started, the table set to where it was joined, which every step after it is logged from.
-// `restore` : where the cards in play were, for a game taken back
+// `restore` : what the user had arranged, for a game taken back
 export function engineBegin(
     host: EngineHost,
     projection: Projection,
-    restore: EnginePosition[] | null = null,
+    restore: EngineLayout | null = null,
 ) {
-    useEngineStore().looked = null
+    const panel = useGameBusStore().wieldCardStack
+    // The window of the cards looked at has no region : nothing else holds it open
+    if (!panel.cardRegion) {
+        panel.show = false
+    }
     engineStartSession(host, projection, restore)
     const joined = host.joinedView
     engineWhileProjecting(() => {
@@ -224,9 +422,10 @@ async function replay(current: EngineSession) {
             }
             consume(current, out)
         }
-        // The replay places the cards by the layout : the user's own arrangement comes back after it
+        // The replay places the cards by the layout and orders the hand as the engine has it : the
+        // user's own arrangement comes back after it
         if (current.restore) {
-            current.projection.restorePositions(current.restore)
+            current.projection.restoreLayout(current.restore)
             current.restore = null
         }
     } finally {
@@ -247,19 +446,23 @@ async function ask(current: EngineSession, out: EngineDecisionOut): Promise<Engi
     projection.cancelPreviews()
     engine.status = null
     engine.staging = null
-    // The cards played by decisions an undo took back
-    engine.played = engine.played.filter(p => p.decision < out.decision)
+    engine.reasking = false
+    const { options, paths } = engineSetAsidePaths(out.options)
     engine.pending = {
         decision: out.decision,
         seat: out.seat,
         window: out.window,
-        options: out.options,
+        options,
+        paths,
         prompt: out.prompt,
         undo: out.undo,
         allocation: out.allocation,
         votes: out.votes,
         combat: projection.combat(out.view, out.seat),
         decline: out.options.some(engineDeclinesBlock),
+    }
+    if (engineCombatStepName(out.window)) {
+        engine.combatWindow = out.window
     }
     showSearch(current)
     const repeat = current.repeat
@@ -276,8 +479,9 @@ async function ask(current: EngineSession, out: EngineDecisionOut): Promise<Engi
     if (deferred && deferred.window != out.window) {
         engine.tellNotice(msg('engine.notices.passed', { window: engineWindowMessage(out.window) }))
     }
+    let given: EngineAnswer | undefined
     try {
-        return await new Promise<EngineAnswer>((resolve, reject) => {
+        given = await new Promise<EngineAnswer>((resolve, reject) => {
             current.answer = resolve
             current.cancel = () => reject(new Error('The game was left'))
             if (again) {
@@ -287,15 +491,46 @@ async function ask(current: EngineSession, out: EngineDecisionOut): Promise<Engi
                 engineGesture(deferred.gameMutation)
             }
         })
+        return given
     } finally {
         current.answer = null
         current.cancel = null
         // Not for a game left meanwhile : the store is the next one's
         if (engineSession() === current) {
+            // A change of settings moves nothing on the table : the decision is only asked again
+            engine.reasking = !!given && 'settings' in given
             engine.pending = null
             engine.staging = null
         }
     }
+}
+
+// Whether the engine prompts the user otherwise than their settings say
+function promptingChanged(current: EngineSession): boolean {
+    return !samePrompting(current.prompting, useEngineSettingsStore().prompting)
+}
+
+// The user's prompt mode and passed windows told to the engine, with a decision of theirs pending :
+// it is sent again under them, with the options it now shows, or passed by itself when none is
+// left. What follows is met as after an answer
+async function applyPrompting(current: EngineSession): Promise<EngineOut | null> {
+    const prompting = useEngineSettingsStore().prompting
+    current.prompting = prompting
+    return answered(current, await current.host.setPrompting(prompting))
+}
+
+// The user's last decision taken back, with the bots' since. What was logged from the decision the
+// game went back to is undone
+async function undoDecision(current: EngineSession) {
+    const to = await current.host.undo()
+    if (to !== undefined) {
+        current.undos++
+        useHistoryStore().undoDecisions(to, current.undos)
+        current.decision = to - 1
+        current.undoes = current.undos
+    }
+    // A step held for the card it plays is void with the rest
+    current.held = null
 }
 
 // An answer sent to the server, with what it was met with that is not the user's own step ( see
@@ -308,22 +543,21 @@ async function send(
     const { host } = current
     if ('amounts' in answer) {
         for (const step of await host.allocate(out.decision, answer.amounts)) {
-            consume(current, step)
+            // The steps left are void if the user went back
+            if (await takeIn(current, step)) {
+                break
+            }
         }
         return null
     }
     if ('favor' in answer) {
         return answered(current, await host.voteAll(out.decision, answer.favor))
     }
+    if ('settings' in answer) {
+        return applyPrompting(current)
+    }
     if ('undo' in answer) {
-        // What was logged from the decision the game went back to is undone
-        const to = await host.undo()
-        if (to !== undefined) {
-            current.undos++
-            useHistoryStore().undoDecisions(to, current.undos)
-            current.decision = to - 1
-            current.undoes = current.undos
-        }
+        await undoDecision(current)
         return null
     }
     return answered(current, await host.answer(out.decision, answer.index, answer.card))
@@ -343,6 +577,12 @@ export async function runEngine() {
             engine.rejoining = lost
         }
     }
+    // The decision that comes next may arrive while the game waits : what the user can go back to
+    host.onDecision = undo => {
+        if (engineSession() === current && engine.holding) {
+            engine.holdUndo = undo
+        }
+    }
 
     // What an answer was met with when it is not the user's own step ( a decision, the end ) :
     // taken up by the loop as any other, never dropped
@@ -356,18 +596,35 @@ export async function runEngine() {
             if (engineSession() !== current) {
                 return
             }
+            // Anything but the decision asked again : the game goes on from there
+            if (out.type != 'decision') {
+                engine.reasking = false
+            }
             const held = releaseHeld(current)
             // A step of a bot playing a card is held too, until the next
             if (playsFromHand(out)) {
                 current.held = out
                 if (held && held.seat != held.view.viewer) {
-                    await settle(current, held, BOT_DECISION_PAUSE)
+                    await settle(current, held, botPause('decision'))
                 }
                 continue
             }
+            // Told before the step is taken in : the scene it ends is still the one shown
+            const holds = holdsScene(current, out)
+            const kept = holds ? sceneAtEnd(current, out) : null
             consume(current, out)
             if (held && held.seat != held.view.viewer) {
-                await settle(current, held, BOT_DECISION_PAUSE)
+                await settle(current, held, botPause('decision'))
+            }
+            if (holds) {
+                const undone = await holdScene(current, out, kept)
+                if (engineSession() !== current) {
+                    return
+                }
+                // Back to the decision before : what comes next is the table as it was
+                if (undone) {
+                    continue
+                }
             }
 
             // The run before a decision : the table moves, the decision follows
@@ -376,6 +633,14 @@ export async function runEngine() {
             }
 
             if (out.type == 'over') {
+                if (out.reason.type == 'idle_timeout') {
+                    // Not the end : the game is paused, and the seat takes it back. The table as the
+                    // user arranged it is kept for that
+                    current.host.rememberLayout(current.projection.layout())
+                    engine.paused = true
+                    engine.failure = msg('engine.state.paused')
+                    return
+                }
                 engine.result = out.vps
                 engine.status = msg('engine.gameOver')
                 return
@@ -385,8 +650,14 @@ export async function runEngine() {
                 await settle(
                     current,
                     out,
-                    out.choice.kind == 'pass' ? BOT_PASS_PAUSE : BOT_DECISION_PAUSE,
+                    botPause(out.choice.kind == 'pass' ? 'pass' : 'decision'),
                 )
+                continue
+            }
+
+            // A setting changed since the engine asked : asked again under it, before the user sees it
+            if (promptingChanged(current)) {
+                met = await applyPrompting(current)
                 continue
             }
 
@@ -401,12 +672,13 @@ export async function runEngine() {
             return
         }
         engine.pending = null
+        engine.reasking = false
         engine.rejoining = false
         if (error instanceof EngineTaken) {
-            engine.status = error.descriptor
+            engine.failure = error.descriptor
             return
         }
-        engine.status = msg('engine.state.stopped', {
+        engine.failure = msg('engine.state.stopped', {
             reason:
                 error instanceof I18NMessageError ? error.descriptor
                 : error instanceof Error ? error.message

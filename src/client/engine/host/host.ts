@@ -16,7 +16,8 @@ import type {
     SpecError,
     TableView,
 } from '@/client/engine/api.ts'
-import type { EngineOut, EnginePosition } from '@/client/engine/types.ts'
+import type { EngineLayout, EngineOut } from '@/client/engine/types.ts'
+import { type EnginePrompting, promptingOf, promptingPatch } from '@/client/engine/prompting.ts'
 import {
     EngineGone,
     EngineRefused,
@@ -28,7 +29,7 @@ import {
     claimSeat,
     forgetSeat,
     releaseSeat,
-    saveSeatPositions,
+    saveSeatLayout,
     type Seat,
 } from '@/client/engine/host/seat.ts'
 import { ENGINE_SERVER } from '@/client/engine/host/server.ts'
@@ -43,8 +44,12 @@ export class EngineHost {
     private lastDecision = -1
     private answered = true
     private failure: Error | null = null
+    // The server paused the game ( its idle time passed ) : the seat resumes it, so it is kept
+    private paused = false
     // Told when the connection drops ( true ) and when the game is joined again ( false )
     onConnection?: (lost: boolean) => void
+    // Told when a decision comes in, with whether it can be undone
+    onDecision?: (undo: boolean) => void
     // The seat taken : its game's seats, and the table as it stands
     private joined: Joined | null = null
     // The replay under way, up to the message numbered replayTo : its decisions were answered already
@@ -126,9 +131,9 @@ export class EngineHost {
         }
     }
 
-    // Where the cards in play are, kept for a refresh ( see Seat )
-    rememberPositions(positions: EnginePosition[]) {
-        saveSeatPositions(this.game, positions)
+    // Where the cards in play are and how the hand is ordered, kept for a refresh ( see Seat )
+    rememberLayout(layout: EngineLayout) {
+        saveSeatLayout(this.game, layout)
     }
 
     // The game kept joined again ( the page refreshed, the browser reopened ) : the pending decision next, after the game
@@ -168,6 +173,11 @@ export class EngineHost {
         return this.joined?.view
     }
 
+    // How the server prompts the seat, as the game was joined
+    get joinedPrompting(): EnginePrompting {
+        return promptingOf(this.joined?.settings)
+    }
+
     // The seat taken : the table as it stands. The game's steps follow it, queued for the driver.
     // The connection is closed when the seat could not be taken
     private async seated(): Promise<Joined> {
@@ -196,7 +206,9 @@ export class EngineHost {
     // closed, never joined again
     close() {
         this.link.leave()
-        releaseSeat(this.game)
+        if (!this.paused) {
+            releaseSeat(this.game)
+        }
     }
 
     private fail(error: Error) {
@@ -216,7 +228,16 @@ export class EngineHost {
             out.replayed = true
         }
         this.queue.push(out)
+        if (out.type == 'decision') {
+            this.onDecision?.(out.undo)
+        }
         this.wake()
+    }
+
+    // Whether the last decision told, not taken yet, can be undone
+    queuedUndo(): boolean {
+        const decision = this.queue.findLast(o => o.type == 'decision')
+        return decision?.type == 'decision' && decision.undo
     }
 
     private async next(): Promise<EngineOut> {
@@ -293,7 +314,10 @@ export class EngineHost {
             }
             case 'over':
                 this.link.close()
-                forgetSeat(this.game)
+                this.paused = m.reason.type == 'idle_timeout'
+                if (!this.paused) {
+                    forgetSeat(this.game)
+                }
                 this.stepper.table(m.view)
                 this.push({
                     type: 'over',
@@ -377,6 +401,15 @@ export class EngineHost {
             // nothing would ever come
             throw new Error(`Decision ${decision} answered while ${this.lastDecision} is pending`)
         }
+        return this.next()
+    }
+
+    // Change how the engine prompts the user, while a decision is pending : it is sent again under
+    // the new settings ( same number, the options it now shows ), or goes by itself when nothing is
+    // left to choose, the steps of what follows come instead. Like an answer, which also starts the
+    // wait for what the server sends back
+    async setPrompting(prompting: EnginePrompting): Promise<EngineOut> {
+        this.send({ type: 'settings', ...promptingPatch(prompting) })
         return this.next()
     }
 

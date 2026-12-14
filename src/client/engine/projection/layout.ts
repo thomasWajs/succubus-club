@@ -5,6 +5,7 @@
 
 import { Card, LibraryCard } from '@/shared/model/Card.ts'
 import { AnyCardRegion } from '@/shared/types/model.ts'
+import { Snap } from '@/shared/utils.ts'
 import {
     CARD_HEIGHT,
     CARD_WIDTH,
@@ -28,13 +29,14 @@ import Phaser from 'phaser'
 // Where new cards land in the ready region, in three rows : the cards in play on no minion
 // on the top one ( below the player's bar and its pool ), the minions on the bottom one,
 // the middle one for more of both ( the minions from the left, the others from the
-// right ). The cards being played in the middle.
-const ROW_MARGIN = GRID_SIZE / 2
-const COLUMN_GAP = 4
+// right ). The cards being played in the middle. Every spot is on the grid, the one the cards
+// dropped by the user snap to.
+const ROW_MARGIN = GRID_SIZE
+const UNLOCKED_SQUEEZE = 2 * GRID_SIZE
 const LIMBO_ROW_Y = 10 * GRID_SIZE
 const CARD_SPACING_X = 9 * GRID_SIZE
 // A card of a pile of stored cards lies one name strip ( the card image's top 60 / 500 ) below
-// the one before
+// the one before, rounded up to the grid
 const TITLE_RATIO = 60 / CARD_HEIGHT
 
 enum Row {
@@ -104,7 +106,7 @@ export function placementPosition(layout: Layout, card: Card, placement: Placeme
 function stackPosition(layout: Layout, card: Card, placement: Placement, host: Card): Point {
     const scale = getCardScale(RegionCategory.Table, host.region)
     // The diagonal stays in the play area, then climbs straight up
-    const maxX = Math.max(host.x, PLAY_AREA_WIDTH - CARD_WIDTH * scale)
+    const maxX = Math.max(host.x, Snap.floor(PLAY_AREA_WIDTH - CARD_WIDTH * scale, GRID_SIZE))
     const taken = [...layout.placements]
         .filter(([, other]) => other.host == placement.host && other.spot != Spot.Stored)
         .flatMap(([copy]) => layout.card(copy) ?? [])
@@ -134,7 +136,7 @@ function storedPilePosition(layout: Layout, card: Card, placement: Placement): P
         .sort(([, a], [, b]) => b.rank - a.rank)
         .flatMap(([copy]) => layout.card(copy) ?? [])
         .find(other => other.region.oid == region.oid)
-    const y = newest ? newest.y + CARD_HEIGHT * scale * TITLE_RATIO : Infinity
+    const y = newest ? newest.y + Snap.ceil(CARD_HEIGHT * scale * TITLE_RATIO, GRID_SIZE) : Infinity
     if (newest && y <= rows(region, CARD_HEIGHT * scale)[Row.Middle]) {
         return { x: newest.x, y }
     }
@@ -143,13 +145,17 @@ function storedPilePosition(layout: Layout, card: Card, placement: Placement): P
     return rowPosition(card, region, [Row.Top, Row.Middle], false, avoid)
 }
 
-// The rows of a seat's ready region, for cards of its scale : under the player's bar,
-// above its separator, and halfway
+// The rows of a seat's ready region, for cards of its scale : under the player's bar, the last
+// one ending at its separator, and halfway, all on the grid
 function rows(region: AnyCardRegion, cardHeight: number): Record<Row, number> {
     const top = PLAYER_BAR_HEIGHT + ROW_MARGIN
     const separatorY = region.owner?.separators.horizontalY ?? TORPOR_ZONE_Y
-    const bottom = Math.max(top, separatorY - ROW_MARGIN - cardHeight)
-    return { [Row.Top]: top, [Row.Middle]: (top + bottom) / 2, [Row.Bottom]: bottom }
+    const bottom = Math.max(top, Snap.floor(separatorY - cardHeight, GRID_SIZE))
+    return {
+        [Row.Top]: top,
+        [Row.Middle]: Snap.to((top + bottom) / 2, GRID_SIZE),
+        [Row.Bottom]: bottom,
+    }
 }
 
 // The first free slot of the rows, in order, from the left ( from the right on the middle row
@@ -165,9 +171,10 @@ function rowPosition(
     const width = CARD_WIDTH * scale
     const area = width * CARD_HEIGHT * scale
     const ys = rows(region, CARD_HEIGHT * scale)
-    // A slot holds the card locked ( turned from its top left corner, as wide as it is tall )
+    // A slot holds the card locked ( turned from its top left corner, as wide as it is tall ). The
+    // cards on no minion are seldom locked : they sit closer
     const height = CARD_HEIGHT * scale
-    const step = Math.ceil(height) + COLUMN_GAP
+    const step = Snap.ceil(height, GRID_SIZE) - (fromRight ? UNLOCKED_SQUEEZE : 0)
     const slots = Math.max(1, Math.floor((PLAY_AREA_WIDTH - GRID_SIZE - height) / step) + 1)
     const others = [...region.cards.filter(c => c.oid != card.oid), ...avoid].map(getCardRectangle)
     for (const row of order) {

@@ -22,9 +22,18 @@ export type FloatingActionPlacement = {
     small?: boolean
 }
 
+// An action the game is waiting on : framed in the color of the glow of its card, with a stem
+// toward the card when it is the first one of it
+export type FloatingActionDecision = {
+    color: string
+    // Which side of its card the action is on, for the stem
+    stem?: 'above' | 'below'
+}
+
 export type FloatingActionData = FloatingActionPlacement & {
     disabled?: boolean
-    onClick: VoidFunction
+    decision?: FloatingActionDecision
+    onClick: (event: MouseEvent) => void
 }
 
 // The buttons of a minion, by identifier

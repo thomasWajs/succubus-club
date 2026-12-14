@@ -18,7 +18,7 @@ import { AnyGameMutation, GameMutationName, gameMutations } from '@/shared/state
 import { GameId, PlayerCardRegions, PlayerOid } from '@/shared/types/model.ts'
 import { getGameState, registerGameState } from '@/shared/registries.ts'
 import { HistoryStore } from '@/shared/state/history/historyStore.ts'
-import { LogDetail } from '@/shared/types/history.ts'
+import { LogDetail, LogWindowKind, LogWindowMarker } from '@/shared/types/history.ts'
 import type { I18NMessage } from '@/shared/i18n/message.ts'
 import { PlayerVision } from '@/shared/types/state.ts'
 import { Card, CryptCard, LibraryCard } from '@/shared/model/Card.ts'
@@ -277,6 +277,18 @@ export function deserializeGameState(
  * History serialization
  */
 
+// The kinds of window by their number in a saved log entry : only ever appended to
+const WINDOW_KINDS: LogWindowKind[] = ['action', 'combat', 'referendum']
+
+function packWindowMarker(marker: LogWindowMarker): [0 | 1 | 2, 0 | 1] {
+    const kind = Math.max(0, WINDOW_KINDS.indexOf(marker.kind)) as 0 | 1 | 2
+    return [kind, marker.role === 'end' ? 1 : 0]
+}
+
+function unpackWindowMarker([kind, role]: [0 | 1 | 2, 0 | 1]): LogWindowMarker {
+    return { kind: WINDOW_KINDS[kind], role: role === 1 ? 'end' : 'start' }
+}
+
 export function serializeHistory(history: HistoryStore, withArchive: boolean): SerializedHistory {
     // Compress strings into a string pool
     const stringPool: string[] = []
@@ -331,6 +343,7 @@ export function serializeHistory(history: HistoryStore, withArchive: boolean): S
                     [internString(logEntry.group.key), logEntry.group.amount, 1]
                 :   [internString(logEntry.group.key), logEntry.group.amount],
             o: logEntry.fold ? [logEntry.fold.into, logEntry.fold.isSilent ? 1 : 0] : undefined,
+            v: logEntry.window ? packWindowMarker(logEntry.window) : undefined,
         }
     })
 
@@ -416,6 +429,7 @@ export function deserializeHistory(
                     }
                 :   undefined,
             fold: logEntry.o ? { into: logEntry.o[0], isSilent: logEntry.o[1] === 1 } : undefined,
+            window: logEntry.v ? unpackWindowMarker(logEntry.v) : undefined,
         }
     })
 

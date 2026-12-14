@@ -1,9 +1,14 @@
 <template>
     <div
         class="floating-action"
-        :class="{ disabled, small }"
+        :class="[
+            { disabled, small, decision: !!decision },
+            decision?.stem && `stem-${decision.stem}`,
+        ]"
         :style="style"
-        @click="disabled ? null : emit('click')"
+        @mousedown="onMouseDown"
+        @mouseup="onMouseUp"
+        @click="disabled ? null : emit('click', $event)"
     >
         <slot />
     </div>
@@ -12,14 +17,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { getScreenScale } from '@/client/game/utils.ts'
+import { useCanvasShield } from '@/client/game/composables/useCanvasShield.ts'
+import type { FloatingActionDecision } from '@/client/ui/context/floating/floatingActionsLayout.ts'
 
-const { top, left, translate, disabled, small } = defineProps<{
+const { top, left, translate, disabled, small, decision } = defineProps<{
     top: number
     left: number
     translate?: string
     disabled?: boolean
     small?: boolean
+    decision?: FloatingActionDecision
 }>()
+
+// The presses on the action are not the table's
+const { onMouseDown, onMouseUp } = useCanvasShield()
 
 const style = computed(() => {
     let transform = `scale(${getScreenScale()})`
@@ -30,6 +41,7 @@ const style = computed(() => {
         top: `${top}px`,
         left: `${left}px`,
         transform,
+        ...(decision ? { '--decision-color': decision.color } : {}),
     }
 })
 
@@ -37,11 +49,11 @@ const style = computed(() => {
  * Expose/Emit
  */
 
-const emit = defineEmits(['click'])
+const emit = defineEmits<{ click: [event: MouseEvent] }>()
 </script>
 
 <style lang="scss">
-// Flat : no shadow nor glow, the accent marks the hovered action
+// Flat, the accent marks the hovered action. Only a decision has a glow
 .floating-action {
     position: absolute;
 
@@ -86,6 +98,27 @@ const emit = defineEmits(['click'])
     &:hover:not(.disabled) {
         border-color: light-dark(rgba($blood-red, 0.35), $heather);
         background: light-dark($burgundy-red, $plum);
+    }
+
+    // What the game is waiting on : in the color of the glow of its card, with a stem toward the
+    // card. Taller than the others, not wider, so it can't cover the action of the next card.
+    &.decision {
+        @include decision-frame;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        @include decision-stem;
+
+        &.small {
+            height: 32px;
+        }
+
+        &:hover:not(.disabled) {
+            border-color: var(--decision-color);
+            background: color-mix(in srgb, var(--decision-color) 55%, var(--ui-floating-bg));
+        }
     }
 }
 </style>

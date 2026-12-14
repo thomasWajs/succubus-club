@@ -106,7 +106,11 @@ export function tallySubReferendum(referendum: ReferendumState): VoteCount {
  * granted : no ballot cast, or a tie between the two sides.
  */
 export function getSubReferendumWinner(referendum: ReferendumState): VoteSide | null {
-    const tally = tallySubReferendum(referendum)
+    return winnerOfSubReferendum(tallySubReferendum(referendum))
+}
+
+// The side ahead in a subreferendum's tally, none on a tie
+export function winnerOfSubReferendum(tally: VoteCount): VoteSide | null {
     if (tally[VoteSide.InFavour] == tally[VoteSide.Against]) {
         return null
     }

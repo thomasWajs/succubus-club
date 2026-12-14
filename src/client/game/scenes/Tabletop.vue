@@ -44,9 +44,12 @@
                 :fillAlpha="0.8"
             />
         </template>
+        <!-- The hand of an engine game stops at the box of the bots' settings -->
         <HandGO
             v-else-if="players.selfPlayer"
             key="Hand"
+            :width="gameState.isEngine ? ENGINE_HAND_WIDTH : undefined"
+            :centerX="gameState.isEngine ? ENGINE_HAND_CENTER_X : undefined"
         />
 
         <!-- Menus -->
@@ -62,9 +65,12 @@
 
         <!-- Card Stack -->
         <WieldCardStack
-            v-if="gameBus.wieldCardStack.show"
-            :cardRegion="gameBus.wieldCardStack.cardRegion!"
+            v-if="gameBus.wieldCardStack.show && gameBus.wieldCardStack.cardRegion"
+            :cardRegion="gameBus.wieldCardStack.cardRegion"
         />
+
+        <!-- Cards looked at in an engine game : the same window, with no region behind it -->
+        <EngineLookedStack v-else-if="gameBus.wieldCardStack.show && engine.looked" />
 
         <!-- Arrows -->
         <ArrowGO
@@ -85,6 +91,8 @@ import { useGameStateStore } from '@/client/store/gameState.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import {
     BOTTOM_PLAYERS_Y,
+    ENGINE_HAND_CENTER_X,
+    ENGINE_HAND_WIDTH,
     GRID_SIZE,
     HAND_HEIGHT,
     HAND_WIDTH,
@@ -106,6 +114,8 @@ import { computed, ref } from 'vue'
 import ContextMenu from '@/client/ui/context/menu/ContextMenu.vue'
 import ContextSubmenu from '@/client/ui/context/menu/ContextSubmenu.vue'
 import WieldCardStack from '@/client/game/objects/WieldCardStack.vue'
+import EngineLookedStack from '@/client/game/objects/EngineLookedStack.vue'
+import { useEngineStore } from '@/client/store/engine.ts'
 import { useCoreStore } from '@/client/store/core.ts'
 import { setupKeyboardHandlers, setupPointerHandlers } from '@/client/game/input.ts'
 import { setupCamera } from '@/client/game/camera.ts'
@@ -128,6 +138,7 @@ const core = useCoreStore()
 const gameState = useGameStateStore()
 const players = usePlayersStore()
 const gameBus = useGameBusStore()
+const engine = useEngineStore()
 
 const sceneReady = ref(false)
 let scene: Phaser.Scene | undefined

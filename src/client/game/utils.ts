@@ -348,14 +348,19 @@ export function findFreePlayPosition(
     // controlled zone, from its top down to the player's horizontal separator ;
     // the shared Free Table region spans the whole table instead.
     const separatorY = cardRegion.owner?.separators.horizontalY ?? HORIZONTAL_SEPARATOR_DEFAULT_Y
-    const maxX =
+    // The last spots on the grid : a card pushed against an edge stays aligned with the others
+    const maxX = Snap.floor(
         cardRegion.is.table ?
             Math.max(0, FREE_TABLE_WIDTH - cardWidth)
-        :   Math.max(0, PLAY_AREA_WIDTH - cardWidth)
-    const maxY =
+        :   Math.max(0, PLAY_AREA_WIDTH - cardWidth),
+        GRID_SIZE,
+    )
+    const maxY = Snap.floor(
         cardRegion.is.table ?
             Math.max(0, FREE_TABLE_HEIGHT - cardHeight)
-        :   Math.max(0, separatorY - PLAYER_BAR_HEIGHT - cardHeight)
+        :   Math.max(0, separatorY - PLAYER_BAR_HEIGHT - cardHeight),
+        GRID_SIZE,
+    )
     const clampX = (x: number) => Math.min(Math.max(x, 0), maxX)
     const clampY = (y: number) => Math.min(Math.max(y, 0), maxY)
 

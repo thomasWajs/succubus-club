@@ -1,5 +1,8 @@
 <template>
-    <CentralPanel class="referendum-infos">
+    <CentralPanel
+        class="referendum-infos"
+        :class="{ 'shift-top': gameState.isEngine }"
+    >
         <!-- Tab popping out of the panel's top edge, in the space above the box -->
         <span class="referendum-title">{{ t('referendum.title') }}</span>
 
@@ -54,25 +57,26 @@
             <!-- Right column : the tally, the panel's headline, and the controls -->
             <div class="referendum-summary">
                 <!-- Same two columns as the tally, so each button sits right above its counter -->
-                <div
-                    v-if="!gameState.isEngine"
-                    class="referendum-bulk-votes"
-                >
+                <div class="referendum-bulk-votes">
                     <div class="bulk-votes-side">
                         <button
                             class="game-button small"
+                            :disabled="nothingToCast(VoteSide.InFavour)"
+                            :style="{ fontSize: `${fittedFontSize(allInFavourText, 12.8, 20)}px` }"
                             @click="castAllVotes(VoteSide.InFavour)"
                         >
-                            {{ t('referendum.allInFavour') }}
+                            {{ allInFavourText }}
                         </button>
                     </div>
 
                     <div class="bulk-votes-side">
                         <button
                             class="game-button small"
+                            :disabled="nothingToCast(VoteSide.Against)"
+                            :style="{ fontSize: `${fittedFontSize(allAgainstText, 12.8, 20)}px` }"
                             @click="castAllVotes(VoteSide.Against)"
                         >
-                            {{ t('referendum.allAgainst') }}
+                            {{ allAgainstText }}
                         </button>
                     </div>
                 </div>
@@ -177,6 +181,12 @@
                 </div>
             </div>
         </div>
+
+        <!-- What the engine asks of the player while it is voted on : the votes of no vampire... -->
+        <EngineChoices
+            v-if="gameState.isEngine"
+            embedded
+        />
     </CentralPanel>
 </template>
 
@@ -200,25 +210,28 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { t } from '@/client/i18n/index.ts'
 import { fittedFontSize } from '@/client/i18n/fit.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
+import { useEngineStore } from '@/client/store/engine.ts'
+import { engineVoteAll } from '@/client/engine/session.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
-import { ReferendumState, VoteSide } from '@/shared/types/state.ts'
+import { ReferendumState, type VoteCount, VoteSide } from '@/shared/types/state.ts'
 import {
     getCastBallot,
     getCastVote,
     getLastCallRemainingTime,
     getPlayerVotes,
-    getSubReferendumWinner,
     getWinningSide,
     isBallotVampire,
     isLastCallOver,
     SUBREFERENDUM_VOTE_GRANT,
     tallySubReferendum,
     tallyVotes,
+    winnerOfSubReferendum,
 } from '@/shared/state/gameplay/referendumState.ts'
 import { Player } from '@/shared/model/Player.ts'
 import PropertyStepper from '@/client/ui/components/PropertyStepper.vue'
 import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
+import EngineChoices from '@/client/ui/ingame/engine/EngineChoices.vue'
 import { playerTagStyle } from '@/client/colors.ts'
 
 const props = defineProps<{
@@ -226,6 +239,7 @@ const props = defineProps<{
 }>()
 
 const gameState = useGameStateStore()
+const engine = useEngineStore()
 const players = usePlayersStore()
 
 /**
@@ -286,7 +300,11 @@ function startLastCall() {
     gameMutations.REFERENDUM_startLastCall.actSelf({ date: new Date() })
 }
 
-const tally = computed(() => tallyVotes(props.referendum))
+// The engine counts the votes itself ( multipliers, coalitions, the grant of the priscii ) : its
+// figures stand
+const tally = computed(
+    () => (gameState.isEngine && engine.referendumTally) || tallyVotes(props.referendum),
+)
 
 // Nothing is highlighted until an uninterrupted last call settles the outcome
 const winningSide = computed(() => (outcomeReached.value ? getWinningSide(props.referendum) : null))
@@ -301,8 +319,10 @@ const winningSide = computed(() => (outcomeReached.value ? getWinningSide(props.
  * main tally by tallyVotes, so this only spells out where those votes came from.
  */
 
-const subTally = computed(() => tallySubReferendum(props.referendum))
-const subWinner = computed(() => getSubReferendumWinner(props.referendum))
+const subTally = computed(
+    () => (gameState.isEngine && engine.referendumBallots) || tallySubReferendum(props.referendum),
+)
+const subWinner = computed(() => winnerOfSubReferendum(subTally.value))
 
 /**
  * Methuselah votes
@@ -328,8 +348,59 @@ function changePlayerVotes(player: Player, side: VoteSide, amount: number) {
  *
  * Casting a side a vampire already stands on would retract it, so those are
  * left alone : the outcome is always that all of them end up on this side.
+ * The engine casts them itself, as many as it lets you : its decision says how
+ * many votes it is, and none when it isn't your turn to vote.
  */
+
+// The votes each button casts, in parentheses on it
+const bulkVotes = computed((): VoteCount => {
+    if (gameState.isEngine) {
+        const votes = engine.pending?.votes
+        return {
+            [VoteSide.InFavour]: votes?.favor ?? 0,
+            [VoteSide.Against]: votes?.against ?? 0,
+        }
+    }
+    const total = (players.selfPlayer?.vampiresReady ?? [])
+        .filter(vampire => !isBallotVampire(vampire))
+        .reduce((sum, vampire) => sum + getCastVote(props.referendum, vampire).amount, 0)
+    return { [VoteSide.InFavour]: total, [VoteSide.Against]: total }
+})
+
+// The ballots each button casts with them : a priscus brings ballots, and a vote of none
+const bulkBallots = computed((): VoteCount => {
+    const votes = gameState.isEngine ? engine.pending?.votes : null
+    return {
+        [VoteSide.InFavour]: votes?.ballots_favor ?? 0,
+        [VoteSide.Against]: votes?.ballots_against ?? 0,
+    }
+})
+
+function nothingToCast(side: VoteSide): boolean {
+    return bulkVotes.value[side] == 0 && bulkBallots.value[side] == 0
+}
+
+function allText(side: VoteSide): string {
+    const votes = bulkVotes.value[side]
+    const count = bulkBallots.value[side]
+    const inFavour = side == VoteSide.InFavour
+    if (count > 0) {
+        return t(inFavour ? 'referendum.allInFavourBallots' : 'referendum.allAgainstBallots', {
+            votes,
+            count,
+        })
+    }
+    return t(inFavour ? 'referendum.allInFavour' : 'referendum.allAgainst', { votes })
+}
+
+const allInFavourText = computed(() => allText(VoteSide.InFavour))
+const allAgainstText = computed(() => allText(VoteSide.Against))
+
 function castAllVotes(side: VoteSide) {
+    if (gameState.isEngine) {
+        engineVoteAll(side == VoteSide.InFavour)
+        return
+    }
     for (const vampire of players.selfPlayer?.vampiresReady ?? []) {
         const castVote =
             isBallotVampire(vampire) ?
@@ -352,6 +423,10 @@ $referendum-tab-height: 22px;
     font-size: 13px;
     padding: 0.5rem 0.75rem;
     position: relative;
+
+    &.shift-top {
+        margin-top: 10px;
+    }
 
     // Pops out of the panel's top edge, in the space above the box. Its bottom
     // edge is the panel's padding edge, so it sits right over the top border,

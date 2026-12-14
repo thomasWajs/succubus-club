@@ -9,16 +9,17 @@ import type {
     EffectKind,
     Marker,
     Mode,
+    OptionView,
     Strike,
     StrikeKind,
     Window,
     Zone,
 } from '@/client/engine/api.ts'
-import type { EngineChip } from '@/client/engine/types.ts'
+import type { EngineChip, EngineDecision } from '@/client/engine/types.ts'
 import { t, translate } from '@/client/i18n/index.ts'
 import { term } from '@/client/i18n/terms.ts'
 import { type I18NMessage, type I18NMessageId, msg } from '@/shared/i18n/message.ts'
-import { DisciplineCode, DisciplineLevel } from '@/shared/const/model.ts'
+import { DisciplineCode, DisciplineLevel, TurnPhase } from '@/shared/const/model.ts'
 import { gameResources, getCardTranslation } from '@/shared/registries.ts'
 import type { KrcgId } from '@/shared/types/gateway.ts'
 import type { DisciplineUse } from '@/shared/types/state.ts'
@@ -26,6 +27,50 @@ import type { DisciplineUse } from '@/shared/types/state.ts'
 // What the engine names with an id the catalog doesn't know ( a kind added by a newer server ) is shown
 // as its id, without the underscores
 const spaced = (id: string) => id.replace(/_/g, ' ')
+
+// The Sabbat paths the engine names by id ( a vampire follows one ), by the name the catalog knows
+const PATHS: Record<string, string> = {
+    caine: 'Path of Caine',
+    cathari: 'Path of Cathari',
+    death_and_the_soul: 'Path of Death',
+    power_and_the_inner_voice: 'Path of Power',
+}
+
+// The text of the button of an option : the engine's, in English, unless the client has its own.
+// Every button of an option reads it here
+export function engineOptionText(option: OptionView): string {
+    const path = option.kind == 'follow_path' && option.value ? PATHS[option.value] : undefined
+    return path ? t('engine.followThePath', { path: term('path', path) }) : (option.text ?? '')
+}
+
+// The windows of the turn's phases : their pass ends the phase
+const PHASE_WINDOWS: Window[] = [
+    'unlock_abilities',
+    'master_phase',
+    'minion_phase',
+    'influence_transfers',
+    'discard_phase',
+]
+
+const PASS_END: Record<TurnPhase, I18NMessageId> = {
+    [TurnPhase.Unlock]: 'engine.passEnd.unlock',
+    [TurnPhase.Master]: 'engine.passEnd.master',
+    [TurnPhase.Minion]: 'engine.passEnd.minion',
+    [TurnPhase.Influence]: 'engine.passEnd.influence',
+    [TurnPhase.Discard]: 'engine.passEnd.turn',
+}
+
+// What the pass button of a decision says : "End minion" when the pass ends the phase ( the last
+// phase ends the turn ), else "Pass"
+export function enginePassLabel(decision: EngineDecision | null, phase: TurnPhase): string {
+    const pass = decision?.options.find(option => option.kind == 'pass')
+    const endsPhase =
+        !!decision &&
+        !!pass &&
+        (PHASE_WINDOWS.includes(decision.window) ||
+            (pass.effects ?? []).some(effect => effect.kind == 'end_phase'))
+    return endsPhase ? t(PASS_END[phase]) : t('engine.pass')
+}
 
 // The name of a card, in the language of the reader
 export function cardDisplayName(krcgId: KrcgId): string {
@@ -88,6 +133,20 @@ const WINDOWS: Partial<Record<Window, I18NMessageId>> = {
     combat_end_of_round: 'engine.windows.combatEndOfRound',
 }
 
+// The step of a combat a window is, as a title shows it : the combat is already said around it
+const COMBAT_STEPS: Partial<Record<Window, I18NMessageId>> = {
+    combat_before_range: 'engine.combat.steps.beforeRange',
+    combat_determine_range: 'engine.combat.steps.range',
+    combat_before_strikes: 'engine.combat.steps.beforeStrikes',
+    combat_strike: 'engine.combat.steps.strike',
+    combat_before_resolution: 'engine.combat.steps.beforeResolution',
+    combat_prevention: 'engine.combat.steps.prevention',
+    combat_prevention_allocation: 'engine.combat.steps.preventionAllocation',
+    combat_additional_strikes: 'engine.combat.steps.additionalStrikes',
+    combat_press: 'engine.combat.steps.press',
+    combat_end_of_round: 'engine.combat.steps.endOfRound',
+}
+
 // An action's name
 const ACTIONS: Partial<Record<ActionKind, I18NMessageId>> = {
     bleed: 'engine.actions.bleed',
@@ -121,17 +180,10 @@ export function engineWindowName(w: Window): string {
     return translate(engineWindowMessage(w))
 }
 
-// The windows that are a turn phase itself : the phase track already says it
-const TURN_PHASE_WINDOWS: readonly Window[] = [
-    'unlock_abilities',
-    'master_phase',
-    'minion_phase',
-    'influence_transfers',
-    'discard_phase',
-]
-
-export function engineWindowIsTurnPhase(w: Window): boolean {
-    return TURN_PHASE_WINDOWS.includes(w)
+// The step of the combat a window is, null for a window that is not one of its steps
+export function engineCombatStepName(w: Window): string | null {
+    const id = COMBAT_STEPS[w]
+    return id ? t(id) : null
 }
 
 export function engineActionName(a: ActionKind): string {
@@ -346,9 +398,9 @@ const LOOKED: Record<
     },
 }
 
-// The look shown until closed, as a title : "The top of P2's library", "Your hand"
+// The look shown until closed, as a title : "The top of Ada's library", "Your hand"
 export function engineLookedName(looked: {
-    seat: number
+    name: string
     zone: Zone | null
     own: boolean
 }): string {
@@ -356,5 +408,5 @@ export function engineLookedName(looked: {
         looked.zone == 'library' || looked.zone == 'crypt' || looked.zone == 'uncontrolled' ?
             looked.zone
         :   'hand'
-    return looked.own ? t(LOOKED[zone].own) : t(LOOKED[zone].other, { seat: looked.seat + 1 })
+    return looked.own ? t(LOOKED[zone].own) : t(LOOKED[zone].other, { player: looked.name })
 }

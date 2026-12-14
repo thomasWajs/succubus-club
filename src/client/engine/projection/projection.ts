@@ -36,7 +36,13 @@ import {
     Stack,
 } from '@/client/engine/projection/placements.ts'
 import { combatText } from '@/client/engine/projection/texts.ts'
-import type { Copy, EngineCombat, EnginePosition, EngineRoles } from '@/client/engine/types.ts'
+import type {
+    Copy,
+    EngineCombat,
+    EngineLayout,
+    EnginePosition,
+    EngineRoles,
+} from '@/client/engine/types.ts'
 import { optionNaming } from '@/client/engine/optionKinds.ts'
 import { engineModeAsDisciplineUses } from '@/client/engine/labels.ts'
 import type { DisciplineUse } from '@/shared/types/state.ts'
@@ -107,6 +113,17 @@ function silentMoves(events: Event[]): Set<Copy> {
         }
     }
     return silent
+}
+
+/**
+ * A hand as the user arranged it : kept as long as its cards stay in it, the cards that came in
+ * after them, in the order the engine has them
+ */
+function keepArrangement(arranged: CardOid[], current: CardOid[]): CardOid[] {
+    const present = new Set(current)
+    const kept = arranged.filter(oid => present.has(oid))
+    const keptSet = new Set(kept)
+    return [...kept, ...current.filter(oid => !keptSet.has(oid))]
 }
 
 // The last event of the step moving each copy
@@ -281,6 +298,8 @@ export class Projection {
         // comes. The lookups of the events stay on the previous view until they are told
         const read = readView(view, seat => this.player(seat))
         const placements = read.placements
+        // The hand as the user has it, before the step moves cards in or out of it
+        const arranged = this.handOf(read.viewer)?.cardsOid.slice() ?? []
         this.incoming = placements
         this.viewer = read.viewer
         this.playedBy = minionsPlaying(before, choice)
@@ -306,7 +325,7 @@ export class Projection {
         }
         this.learn(placements)
         this.move(placements)
-        this.order()
+        this.order(arranged)
         this.diff.setProperties(placements)
         this.diff.setMinions(placements)
         useEngineStore().limbo = [...placements]
@@ -320,6 +339,15 @@ export class Projection {
         )
         this.diff.setSeats(view)
         this.diff.setTurn(view)
+        this.diff.setAction(view)
+        this.diff.setReferendum(view)
+    }
+
+    /**
+     * The action and the referendum of `view` put on the state, nothing else of it : a scene kept
+     * up after its end, over a table that moved on, then the table's own again
+     */
+    showScene(view: TableView) {
         this.diff.setAction(view)
         this.diff.setReferendum(view)
     }
@@ -563,11 +591,21 @@ export class Projection {
         }
     }
 
-    private order() {
+    // The viewer's hand, which the user arranges
+    private handOf(seat: number | undefined): AnyCardRegion | undefined {
+        return seat === undefined ? undefined : this.player(seat).hand
+    }
+
+    // `arranged` : the viewer's hand before the step, as the user left it
+    private order(arranged: CardOid[]) {
+        const hand = this.handOf(this.viewer)
         for (const { region, copies } of this.stacks) {
-            const oids = copies
+            let oids = copies
                 .map(copy => this.cards.get(copy))
                 .filter((oid): oid is CardOid => oid !== undefined)
+            if (region.oid == hand?.oid) {
+                oids = keepArrangement(arranged, oids)
+            }
             if (oids.join() != region.cardsOid.join()) {
                 region.cardsOid = oids
             }
@@ -688,12 +726,13 @@ export class Projection {
     // A card dropped in play, whose choice ( which minion plays it, its level... ) is not made yet :
     // it stays where it was dropped, as if played. Only the table shows it : nothing is logged
     // or sent, and the card is put back in the hand before any step of the engine is applied
-    // ( see unpreview ). It is the copy the engine moves that is shown, not always the one dragged
-    preview(card: Card, to: AnyCardRegion, x: number, y: number) {
+    // ( see unpreview ). It is the copy the engine moves that is shown, not always the one dragged :
+    // returned, as what the choice is shown from
+    preview(card: Card, to: AnyCardRegion, x: number, y: number): Card | undefined {
         const viewer = this.viewerPlayer()
         const shown = this.alike(card)[0]
         if (!viewer || !shown.region.is.hand || this.previews.has(shown.oid)) {
-            return
+            return undefined
         }
         this.previews.set(shown.oid, shown.region.cardsOid.indexOf(shown.oid))
         gameMutations.moveCardToRegion
@@ -705,6 +744,7 @@ export class Projection {
                 y,
             })
             .apply()
+        return shown
     }
 
     // The cards shown by preview go back to their place in the hand
@@ -744,21 +784,36 @@ export class Projection {
         }
     }
 
-    // Where each card in play is, to put it back after a page refresh ( the engine does not know )
-    positions(): EnginePosition[] {
-        return [...this.cards].flatMap(([copy, oid]) => {
+    // Where each card in play is, and the order of the hand, to put them back after a page refresh
+    // ( the engine does not know )
+    layout(): EngineLayout {
+        const positions = [...this.cards].flatMap(([copy, oid]): EnginePosition[] => {
             const card = this.gameState.cards[oid]
             return card?.region.is.play ? [[copy, card.region.name, card.x, card.y]] : []
         })
+        const hand = (this.handOf(this.viewer)?.cardsOid ?? []).flatMap(oid => {
+            const copy = this.cards.copyOf(oid)
+            return copy === undefined ? [] : [copy]
+        })
+        return { positions, hand }
     }
 
-    // The cards in play back where they were, those still in the region they were saved in
-    restorePositions(saved: EnginePosition[]) {
-        for (const [copy, region, x, y] of saved) {
+    // The cards in play back where they were, those still in the region they were saved in, and the
+    // hand in the order it was left
+    restoreLayout(saved: EngineLayout) {
+        for (const [copy, region, x, y] of saved.positions) {
             const card = this.card(copy)
             if (card?.region.is.play && card.region.name == region) {
                 card.x = x
                 card.y = y
+            }
+        }
+        const hand = this.handOf(this.viewer)
+        if (hand) {
+            const arranged = saved.hand.flatMap(copy => this.cards.get(copy) ?? [])
+            const oids = keepArrangement(arranged, hand.cardsOid)
+            if (oids.join() != hand.cardsOid.join()) {
+                hand.cardsOid = oids
             }
         }
     }

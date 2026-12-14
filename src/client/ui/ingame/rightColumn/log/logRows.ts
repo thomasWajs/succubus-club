@@ -1,6 +1,11 @@
-import { LogEntry } from '@/shared/types/history.ts'
+import { LogEntry, LogWindowKind } from '@/shared/types/history.ts'
 import { GameMutationId } from '@/shared/state/gameMutations.ts'
-import { continuesLogGroup, isChatEntry, signedAmount } from '@/shared/state/history/logEntries.ts'
+import {
+    continuesLogGroup,
+    isChatEntry,
+    signedAmount,
+    windowMarker,
+} from '@/shared/state/history/logEntries.ts'
 import type { I18NMessage, I18NMessageId, I18NMessageParams } from '@/shared/i18n/message.ts'
 import { TurnSequence } from '@/shared/const/model.ts'
 import { PlayerOid } from '@/shared/types/model.ts'
@@ -44,7 +49,29 @@ export type LineRow = {
     showAuthor: boolean
 }
 
-export type LogRow = TurnRow | PhaseRow | LineRow
+// A stretch of the game, from its start to its end : an action, a combat, a referendum. The log
+// shows it as one row, whose lines are read in the window panel ( or unfolded in place ). A combat
+// or a referendum inside an action is a window of the action : each line belongs to the innermost
+// window open when it is logged, so the lines of the action itself ( stealth, intercept, a block )
+// stay apart from the ones of the combat, and go on in the action once the combat is over
+export type WindowRow = {
+    kind: 'window'
+    key: string
+    windowKind: LogWindowKind
+    // The line opening the window ( its author heads the block when the window is in the log )
+    head: LineRow
+    // What happened in it after the head, oldest first : lines, windows inside it, its end
+    items: WindowItem[]
+    // The entry closing the window
+    end?: LogEntry
+    // In progress : not closed yet ( a window cut short by a turn change or by the next action is
+    // not open, and has no end )
+    open: boolean
+}
+
+export type WindowItem = LineRow | WindowRow
+
+export type LogRow = TurnRow | PhaseRow | LineRow | WindowRow
 
 export function isEngineEntry(entry: LogEntry): boolean {
     return entry.engineText !== undefined
@@ -72,11 +99,26 @@ export function isLinked(row: LogRow, link: LogLink): boolean {
         :   rowEntries(row).some(entry => entry.undoneBy === link.undo)
 }
 
+// Every entry of a row, those of the lines of a window included
 export function rowEntries(row: LogRow): LogEntry[] {
     if (row.kind === 'line') {
         return [...row.entries, ...row.folded]
     }
+    if (row.kind === 'window') {
+        return [...rowEntries(row.head), ...row.items.flatMap(rowEntries)]
+    }
     return row.entry ? [row.entry] : []
+}
+
+// The lines of a window, its head and the lines of the windows inside it included
+export function windowLineCount(row: WindowRow): number {
+    return (
+        1 +
+        row.items.reduce(
+            (count, item) => count + (item.kind === 'line' ? 1 : windowLineCount(item)),
+            0,
+        )
+    )
 }
 
 export function rowMutationIds(row: LogRow): GameMutationId[] {
@@ -95,6 +137,19 @@ function sameRow(previous: LogRow, row: LogRow): boolean {
             previous.showAuthor === row.showAuthor &&
             sameItems(previous.entries, row.entries) &&
             sameItems(previous.folded, row.folded)
+        )
+    }
+    if (previous.kind === 'window' && row.kind === 'window') {
+        return (
+            previous.windowKind === row.windowKind &&
+            previous.open === row.open &&
+            previous.end === row.end &&
+            sameRow(previous.head, row.head) &&
+            previous.items.length === row.items.length &&
+            row.items.every(
+                (item, index) =>
+                    previous.items[index].key === item.key && sameRow(previous.items[index], item),
+            )
         )
     }
     if (previous.kind === 'phase' && row.kind === 'phase') {
@@ -280,8 +335,22 @@ export function buildLogRows(
     // The lines of the action declarations, and the entries folded into them
     const lineByMutationId = new Map<GameMutationId, LineRow>()
     const foldedMutationIds = new Set<GameMutationId>()
+    // The windows in progress, the innermost last : the lines go to it
+    const openWindows: WindowRow[] = []
+
+    // Stops the windows above the given depth : cut short, without an end
+    function interruptWindows(depth: number) {
+        while (openWindows.length > depth) {
+            const interrupted = openWindows.pop()
+            if (interrupted) {
+                interrupted.open = false
+            }
+        }
+    }
 
     function pushTurn(row: TurnRow) {
+        // A window doesn't go on in another turn
+        interruptWindows(0)
         rows.push(row)
         currentTurn = row.turnNumber
         currentPhase = undefined
@@ -374,11 +443,41 @@ export function buildLogRows(
             return
         }
 
-        pushPhaseAbove(entry, index)
+        // Opening or closing a window ( not chat, not an entry that was undone ). An end with
+        // nothing open to end is an ordinary line
+        const marker =
+            isChatEntry(entry) || isCancelled(entry, cancelledMutations) ?
+                null
+            :   windowMarker(entry)
+        const endedDepth =
+            marker?.role === 'end' ?
+                openWindows.findLastIndex(open => open.windowKind === marker.kind)
+            :   -1
+        // Whatever is open inside the window an entry ends, or opens in, is cut short. An action
+        // has no window around it : the next one cuts a forgotten one short. A combat or a referendum
+        // is in the action in progress
+        if (endedDepth !== -1) {
+            interruptWindows(endedDepth + 1)
+        } else if (marker?.role === 'start') {
+            interruptWindows(
+                marker.kind === 'action' ?
+                    0
+                :   openWindows.findLastIndex(open => open.windowKind === 'action') + 1,
+            )
+        }
+
+        // The window the line goes to : chat stays in the log
+        const insideWindow = isChatEntry(entry) ? undefined : openWindows[openWindows.length - 1]
+        // A line in the log, not in a window : its phase separator, its author block
+        const isInLog = !insideWindow
+        if (isInLog) {
+            pushPhaseAbove(entry, index)
+        }
 
         // Grouped counter change : added to the line above
         const previousEntry = previousLine?.entries[previousLine.entries.length - 1]
         if (
+            !marker &&
             previousLine &&
             previousEntry &&
             continuesLogGroup(previousEntry, entry) &&
@@ -391,8 +490,9 @@ export function buildLogRows(
             return
         }
 
-        // Actions and chat of an author share one block
-        const isSameAuthor = isBlockOpen && lastLineAuthor === entry.authorName
+        // Actions and chat of an author share one block. The lines in a window are not in it : the
+        // author of the window's row heads it
+        const isSameAuthor = isInLog && isBlockOpen && lastLineAuthor === entry.authorName
         if (isSameAuthor && joinedPhase) {
             joinedPhase.joinsBlock = true
         }
@@ -401,16 +501,53 @@ export function buildLogRows(
             key: `line-${index}`,
             entries: [entry],
             folded: [],
-            showAuthor: !isSameAuthor,
+            showAuthor: isInLog && !isSameAuthor,
         }
-        rows.push(line)
         if (entry.mutationName === 'ACTION_declareAction' && entry.mutationId !== undefined) {
             lineByMutationId.set(entry.mutationId, line)
         }
-        previousLine = line
-        lastLineAuthor = entry.authorName
-        isBlockOpen = true
-        joinedPhase = undefined
+
+        // A window starts with its head line, in the log or in the window it is inside
+        const opened: WindowRow | undefined =
+            marker?.role === 'start' ?
+                {
+                    kind: 'window',
+                    key: `window-${index}`,
+                    windowKind: marker.kind,
+                    head: line,
+                    items: [],
+                    open: true,
+                }
+            :   undefined
+        const placed = opened ?? line
+        if (insideWindow) {
+            insideWindow.items.push(placed)
+        } else {
+            rows.push(placed)
+            lastLineAuthor = entry.authorName
+            isBlockOpen = true
+            joinedPhase = undefined
+        }
+        if (opened) {
+            openWindows.push(opened)
+        }
+        // A window starting or ending breaks the groups of counter changes
+        previousLine = opened || endedDepth !== -1 ? undefined : line
+
+        if (endedDepth !== -1) {
+            const ended = openWindows.pop()
+            if (ended) {
+                ended.open = false
+                ended.end = entry
+            }
+            // Closing a referendum ends the action that called it
+            const parent = openWindows[openWindows.length - 1]
+            if (marker?.endsParent && parent?.windowKind === 'action') {
+                parent.open = false
+                parent.end = entry
+                openWindows.pop()
+            }
+        }
     })
 
     // The last phase change, before anything is done in it

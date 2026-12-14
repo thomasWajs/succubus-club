@@ -48,8 +48,8 @@
                     class="undo-tag"
                     :class="{ conflict: logEntry.resolvesConflict }"
                     :title="undoTagTitle"
-                    @mouseenter="emit('link', undoLink(logEntry))"
-                    @mouseleave="emit('link', null)"
+                    @mouseenter="readOnly || emit('link', undoLink(logEntry))"
+                    @mouseleave="readOnly || emit('link', null)"
                 >
                     {{ logEntry.resolvesConflict ? t('log.conflict') : t('log.undo') }}
                 </span>
@@ -76,6 +76,7 @@
                 <!-- Inline, after the last word : the details, right-aligned, don't move when it
                 goes -->
                 <LogUndoButton
+                    v-if="!readOnly"
                     :mutationIds="mutationIds"
                     :entries="rowEntries"
                 />
@@ -116,6 +117,9 @@
                     />
                 </span>
             </span>
+
+            <!-- What a row adds at the end of its line : the controls of a window -->
+            <slot name="trail" />
         </div>
     </div>
 </template>
@@ -159,7 +163,16 @@ import {
 const gameBus = useGameBusStore()
 const history = useHistoryStore()
 
-const { entries, folded, showAuthor, timeVisible, isMostRecent, isHighlighted } = defineProps<{
+const {
+    entries,
+    folded,
+    showAuthor,
+    timeVisible,
+    isMostRecent,
+    isHighlighted,
+    readOnly = false,
+    activates = false,
+} = defineProps<{
     // Several entries for grouped counter changes, oldest first
     entries: LogEntry[]
     // The entries completing an action declaration, oldest first
@@ -171,11 +184,16 @@ const { entries, folded, showAuthor, timeVisible, isMostRecent, isHighlighted } 
     isMostRecent: boolean
     // Linked to the hovered undo
     isHighlighted: boolean
+    // Only tells what happened, in a window : no undo to take it back
+    readOnly?: boolean
+    // A click on the line does something of its own, apart from the card names in it
+    activates?: boolean
 }>()
 
 const emit = defineEmits<{
     // Hovering an undo highlights the undone entries
     link: [link: LogLink | null]
+    activate: []
 }>()
 
 // The most recent entry of the row : its text, with the total of the group
@@ -294,9 +312,16 @@ onBeforeUnmount(() => {
 
 /** Line click **/
 
-const isClickable = computed(() => !!entryCard.value || unlockedCards.value.length > 0)
+const isClickable = computed(() => activates || !!entryCard.value || unlockedCards.value.length > 0)
 
 function onLogLineClick(event: MouseEvent) {
+    // The line has an action of its own : a card named in it still opens its close-up
+    const isOnCardName =
+        event.target instanceof Element && !!event.target.closest('[data-card-oid]')
+    if (activates && !isOnCardName) {
+        emit('activate')
+        return
+    }
     const card = pointedCard(event)
     if (card) {
         gameBus.setCloseUpCard(card, { canView: true, pinned: true, flash: true })

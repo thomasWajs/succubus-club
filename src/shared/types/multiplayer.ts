@@ -220,6 +220,7 @@ export type InternedLogEntry = {
     // group key as string index in stringPool, group amount, 1 for a toggle
     g?: [InternId, number] | [InternId, number, 1]
     o?: [GameMutationId, 0 | 1] // fold : the entry folded into, 1 when silent
+    v?: [0 | 1 | 2, 0 | 1] // window marker : the kind ( see WINDOW_KINDS ), 1 for an end
 }
 
 // Use a more compact InternedGameMutation, instead of SerializedGameMutation

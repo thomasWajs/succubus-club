@@ -37,6 +37,7 @@
             :color="glowColor"
             :outerStrength="glowOuterStrength"
             :innerStrength="DEFAULT_GLOW_INNER_STRENGTH"
+            v-bind="glowShape"
         />
 
         <FxPingCard
@@ -63,6 +64,7 @@
         :texture="displayedTexture.textureName"
         :frame="displayedTexture.frameName"
         :alpha="cardAlpha"
+        :tint="cardTint"
         :scale="dragAttrs.isDragging ? dragAttrs.cardScale : cardAttrs.scale"
         :rotation="cardAttrs.rotation"
         :tween="rotationTween"
@@ -261,7 +263,7 @@ import { useCardTexture } from '@/client/game/composables/useCardTexture.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { useCardGlow } from '@/client/game/composables/useCardGlow.ts'
-import { engineHighlight } from '@/client/engine/interaction.ts'
+import { engineDimmed, engineHighlight } from '@/client/engine/interaction.ts'
 import { engineCanChangeBlood } from '@/client/engine/session.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 
@@ -277,7 +279,7 @@ const players = usePlayersStore()
 const gameBus = useGameBusStore()
 const { displayedTexture } = useCardTexture(card)
 const { glowInPlayEnabled } = useUIFeatures()
-const { showGlow, glowColor } = useCardGlow(
+const { showGlow, glowColor, strengthFactor, glowShape } = useCardGlow(
     () => card,
     () => glowInPlayEnabled.value && card.isDuringCurrentPhase(),
 )
@@ -376,8 +378,11 @@ function startRotationTween(newAttrs: CardAttrs, oldAttrs: CardAttrs) {
 
 const showGlowEffect = computed(() => !dragAttrs.isDragging && showGlow.value)
 
-const glowOuterStrength = computed(() =>
-    engineActor.value ? CARD_IN_PLAY_GLOW_ACTOR_OUTER_STRENGTH : CARD_IN_PLAY_GLOW_OUTER_STRENGTH,
+const glowOuterStrength = computed(
+    () =>
+        (engineActor.value ?
+            CARD_IN_PLAY_GLOW_ACTOR_OUTER_STRENGTH
+        :   CARD_IN_PLAY_GLOW_OUTER_STRENGTH) * strengthFactor.value,
 )
 
 /**
@@ -386,8 +391,15 @@ const glowOuterStrength = computed(() =>
 
 const cardAlpha = computed(() =>
     dragAttrs.isDragging ? CARD_DRAGGING_ALPHA
-    : engineCardInLimbo.value ? ENGINE_LIMBO_ALPHA
+    : engineCardInLimbo.value && !engineTarget.value ? ENGINE_LIMBO_ALPHA
     : 1,
+)
+
+// A card the engine does not offer is darkened ( not while it is dragged )
+const cardTint = computed(() =>
+    engineDimmed(card) && !dragAttrs.isDragging ?
+        Colors.ENGINE_DIMMED_TINT.color
+    :   Colors.WHITE.color,
 )
 
 /**
@@ -476,7 +488,7 @@ const {
     isUnderSelectionArea,
     onPointerOver: outlineOver,
     onPointerOut: outlineOut,
-    getCardOutlineColor,
+    outline: baseOutline,
 } = useCardOutline(
     toRef(() => card),
     image,
@@ -484,15 +496,17 @@ const {
 )
 
 const outline = computed(() => {
-    if (getCardOutlineColor.value !== undefined) {
-        return {
-            thickness: CARD_OUTLINE_THICKNESS,
-            color: getCardOutlineColor.value,
-        }
+    if (baseOutline.value.color !== undefined) {
+        return baseOutline.value
     } else if (engineCandidate.value) {
         return {
             thickness: 2 * CARD_OUTLINE_THICKNESS,
             color: Colors.CARD_GLOW_CANDIDATE.color,
+        }
+    } else if (engineTarget.value) {
+        return {
+            thickness: 2 * CARD_OUTLINE_THICKNESS,
+            color: Colors.CARD_GLOW_TARGET.color,
         }
     }
     return {
@@ -609,6 +623,8 @@ const engineCardInLimbo = computed(
 
 const engineCandidate = computed(() => engineHighlight(card) == 'candidate')
 const engineActor = computed(() => engineHighlight(card) == 'actor')
+// A card being played that a card of the hand can cancel : seen as clearly as can be
+const engineTarget = computed(() => engineHighlight(card) == 'target')
 const engineChoosing = computed(() => {
     const highlight = engineHighlight(card)
     return highlight == 'candidate' || highlight == 'staged'

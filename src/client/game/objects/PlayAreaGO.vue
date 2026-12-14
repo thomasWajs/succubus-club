@@ -205,7 +205,7 @@
             :origin="0"
             :x="0"
             :y="0"
-            :visible="!!gameBus.declaringTargetOrigin"
+            :visible="!!gameBus.declaringTargetOrigin || seatIsPickable"
             :height="PLAY_AREA_HEIGHT"
             :width="PLAY_AREA_WIDTH"
             :lineWidth="playerIsOutlined ? CARD_OUTLINE_THICKNESS : 1"
@@ -248,6 +248,7 @@ import { PhaserDataKey } from '@/client/game/types.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
+import { engineSeatPickable } from '@/client/engine/interaction.ts'
 import CardGroupGO from '@/client/game/objects/CardGroupGO.vue'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import { Snap } from '@/shared/utils.ts'
@@ -294,8 +295,15 @@ function onPointerOver() {
 function onPointerOut() {
     isHovered.value = false
 }
+// The rules engine's decision picks among Methuselahs, and this one is one of them : a click on the
+// outline picks them, as when declaring a target
+const seatIsPickable = computed(() => engineSeatPickable(player))
 const playerIsOutlined = computed(() => {
-    return isHovered.value && gameBus.declaringTargetOrigin != null && player != players.selfPlayer
+    return (
+        isHovered.value &&
+        (seatIsPickable.value ||
+            (gameBus.declaringTargetOrigin != null && player != players.selfPlayer))
+    )
 })
 
 const playerColor = computed(() => playAreaColor(player))

@@ -36,12 +36,14 @@ export function combatText(
         minions: [name(acting), name(opposing)],
         involved: own(acting) || own(opposing),
         round: view.combat.round,
-        range: view.combat.range ?? 'close',
+        range: view.combat.range ?? null,
         sides: view.combat.sides.map(side => ({
             name: name(side.minion),
+            card: lookup.card(side.minion),
             own: own(side.minion),
             strike: side.strike ? (side.strike.text ?? engineStrikeName(side.strike)) : undefined,
             second: side.second != null ? name(side.second) : undefined,
+            secondCard: side.second != null ? lookup.card(side.second) : undefined,
             secondStrike:
                 side.second_strike ?
                     (side.second_strike.text ?? engineStrikeName(side.second_strike))

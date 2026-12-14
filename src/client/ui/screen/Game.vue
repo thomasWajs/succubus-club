@@ -19,6 +19,7 @@
         <Play />
         <GameGameRightColumn v-show="display.rightColumnVisible" />
         <GameTopArea />
+        <EngineSettingsBox v-if="gameState.isEngine" />
         <CameraControls />
         <ZoomedCard />
         <Transition name="focus-overlay">
@@ -36,9 +37,11 @@
 import Play from '@/client/game/Play.vue'
 import GameGameRightColumn from '@/client/ui/ingame/rightColumn/GameRightColumn.vue'
 import GameTopArea from '@/client/ui/ingame/topArea/GameTopArea.vue'
+import EngineSettingsBox from '@/client/ui/ingame/engine/EngineSettingsBox.vue'
 import CameraControls from '@/client/ui/ingame/CameraControls.vue'
 import { useCoreStore } from '@/client/store/core.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
+import { useGameStateStore } from '@/client/store/gameState.ts'
 import { display } from '@/client/game/display.ts'
 import ZoomedCard from '@/client/ui/ingame/ZoomedCard.vue'
 import FocusModeDisclaimer from '@/client/ui/ingame/FocusModeDisclaimer.vue'
@@ -50,6 +53,7 @@ import LoadingIndicator from '@/client/ui/components/LoadingIndicator.vue'
 
 const core = useCoreStore()
 const gameBus = useGameBusStore()
+const gameState = useGameStateStore()
 
 // The floating "Report a bug" button would sit on the right column : the menu tab holds it
 onMounted(() => setFeedbackButtonVisible(false))

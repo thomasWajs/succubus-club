@@ -1,14 +1,15 @@
 /**
  * Checks the log rows built from hand-written log entries : turn and phase separators, author
  * blocks, grouped counter changes and their texts, what a single Undo takes back, the standing
- * details of a pool change, the lines an engine undo takes back, and the reuse of unchanged rows. Run it after any change to the logs :
+ * details of a pool change, the lines an engine undo takes back, the windows ( actions, combats,
+ * referendums ), and the reuse of unchanged rows. Run it after any change to the logs :
  *
  *     npm run log:check
  *
  * Prints each failing case with the rows expected and built, exits with 1 on a failure.
  */
 
-import { LogDetail, LogEntry, LogGroup } from '@/shared/types/history.ts'
+import { LogDetail, LogEntry, LogGroup, LogWindowKind } from '@/shared/types/history.ts'
 import { PlayerOid } from '@/shared/types/model.ts'
 import { Player } from '@/shared/model/Player.ts'
 import { standingDetails } from '@/shared/state/history/mutationLog.ts'
@@ -19,9 +20,16 @@ import {
     groupLineText,
     groupTotal,
     isLinked,
+    LineRow,
     LogRow,
+    PhaseRow,
     reuseLogRows,
+    rowEntries,
+    TurnRow,
     undoLink,
+    WindowItem,
+    WindowRow,
+    windowLineCount,
 } from '@/client/ui/ingame/rightColumn/log/logRows.ts'
 import { joinsUndoGroup, signedAmount } from '@/shared/state/history/logEntries.ts'
 import { HistoryStore } from '@/shared/state/history/historyStore.ts'
@@ -171,6 +179,24 @@ function engine(text: string): LogEntry {
     }
 }
 
+// What the rules engine says as a window starts or ends
+function engineWindow(text: string, kind: LogWindowKind, role: 'start' | 'end'): LogEntry {
+    return { ...engine(text), window: { kind, role } }
+}
+
+// The mutations closing and opening windows of a normal game ( declare() opens an action )
+function endAction(text = 'End action'): LogEntry {
+    return entry(text, 'ACTION_endAction')
+}
+
+function callReferendum(text = 'Call referendum'): LogEntry {
+    return entry(text, 'REFERENDUM_call')
+}
+
+function closeReferendum(text = 'Close referendum'): LogEntry {
+    return entry(text, 'REFERENDUM_close')
+}
+
 function lineEnglish(entries: LogEntry[]): string {
     const last = entries[entries.length - 1]
     if (last.engineText !== undefined) {
@@ -188,7 +214,7 @@ function lineEnglish(entries: LogEntry[]): string {
  *   "Alice: +2 pool" ( the author when the line heads a block, "~" when the changes cancel out )
  */
 
-function rowText(row: LogRow): string {
+function rowText(row: TurnRow | PhaseRow | LineRow): string {
     if (row.kind === 'turn') {
         const player = row.activePlayerOid ? ` · ${row.activePlayerOid}` : ''
         return `Turn ${row.turnNumber}${player}${row.isRewind ? ' back' : ''}`
@@ -199,6 +225,27 @@ function rowText(row: LogRow): string {
     const author = row.showAuthor ? `${row.entries[0].authorName}: ` : ''
     const isNeutral = row.entries.length > 1 && groupTotal(row.entries) === 0
     return `${author}${lineEnglish(row.entries)}${isNeutral ? ' ~' : ''}`
+}
+
+/**
+ * A window is its head line, tagged with its kind ( "[action]", "[action open]" while in progress,
+ * "[action cut]" when cut short ), and its items below it, indented one level per window around
+ */
+
+function rowTexts(row: LogRow | WindowItem, depth = 0): string[] {
+    const indent = '  '.repeat(depth)
+    if (row.kind !== 'window') {
+        return [`${indent}${rowText(row)}`]
+    }
+    const state =
+        row.open ? ' open'
+        : row.end ? ''
+        : ' cut'
+    const author = row.head.showAuthor ? `${row.head.entries[0].authorName}: ` : ''
+    return [
+        `${indent}${author}[${row.windowKind}${state}] ${lineEnglish(row.head.entries)}`,
+        ...row.items.flatMap(item => rowTexts(item, depth + 1)),
+    ]
 }
 
 /**
@@ -450,6 +497,337 @@ const cases: Case[] = [
         cancelled: [1],
         expected: ['Turn 1', 'Unlock phase *', 'Alice: Eulogio bleeds', 'Withdraw Bleed'],
     },
+    {
+        name: 'an action is a window from its declaration to its end',
+        entries: () => [declare(), action('Stealth 2'), action('Block'), endAction()],
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: [action] Eulogio bleeds',
+            '  Stealth 2',
+            '  Block',
+            '  End action',
+        ],
+    },
+    {
+        name: 'an action without its end is in progress',
+        entries: () => [declare(), action('Stealth 2')],
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: [action open] Eulogio bleeds',
+            '  Stealth 2',
+        ],
+    },
+    {
+        name: 'a line after the end of an action is a line of the log',
+        entries: () => [declare(), endAction(), action('Move')],
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: [action] Eulogio bleeds',
+            '  End action',
+            'Move',
+        ],
+    },
+    {
+        name: 'the undo of an end puts the action back in progress',
+        entries: () => {
+            const opening = declare()
+            const end = endAction()
+            return [opening, end, undo(end, 'Undo end')]
+        },
+        cancelled: [2],
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: [action open] Eulogio bleeds',
+            '  End action',
+            '  Undo end',
+        ],
+    },
+    {
+        name: 'the undo of a declaration leaves no window',
+        entries: () => {
+            const declaration = declare()
+            return [declaration, action('Stealth 2'), undo(declaration, 'Withdraw')]
+        },
+        cancelled: [1],
+        expected: ['Turn 1', 'Unlock phase *', 'Alice: Eulogio bleeds', 'Stealth 2', 'Withdraw'],
+    },
+    {
+        name: 'a referendum called in an action is a window of the action',
+        entries: () => [
+            declare(),
+            action('Stealth 2'),
+            callReferendum(),
+            action('Vote'),
+            closeReferendum(),
+            action('Move'),
+        ],
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: [action] Eulogio bleeds',
+            '  Stealth 2',
+            '  [referendum] Call referendum',
+            '    Vote',
+            '    Close referendum',
+            'Move',
+        ],
+    },
+    {
+        name: 'closing a referendum ends the action that called it',
+        entries: () => [declare(), callReferendum(), closeReferendum('Closed'), action('Pay')],
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: [action] Eulogio bleeds',
+            '  [referendum] Call referendum',
+            '    Closed',
+            'Pay',
+        ],
+    },
+    {
+        name: 'a referendum without an action is a window of its own',
+        entries: () => [callReferendum(), action('Vote'), closeReferendum()],
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: [referendum] Call referendum',
+            '  Vote',
+            '  Close referendum',
+        ],
+    },
+    {
+        name: 'a referendum call undone leaves the action in progress',
+        entries: () => {
+            const opening = declare()
+            const call = callReferendum()
+            return [opening, call, undo(call, 'Undo call'), action('Stealth 2')]
+        },
+        cancelled: [2],
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: [action open] Eulogio bleeds',
+            '  Call referendum',
+            '  Undo call',
+            '  Stealth 2',
+        ],
+    },
+    {
+        name: 'a referendum close undone puts the referendum and its action back in progress',
+        entries: () => {
+            const opening = declare()
+            const call = callReferendum()
+            const close = closeReferendum()
+            return [opening, call, close, undo(close, 'Undo close')]
+        },
+        cancelled: [3],
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: [action open] Eulogio bleeds',
+            '  [referendum open] Call referendum',
+            '    Close referendum',
+            '    Undo close',
+        ],
+    },
+    {
+        name: 'chat stays in the log, below the window in progress',
+        entries: () => [declare(), chat('hi'), action('Stealth 2')],
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: [action open] Eulogio bleeds',
+            '  Stealth 2',
+            'hi',
+        ],
+    },
+    {
+        name: 'counter changes in a window group together',
+        entries: () => [declare(), pool(-1), pool(-1), endAction()],
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: [action] Eulogio bleeds',
+            '  -2 pool on P',
+            '  End action',
+        ],
+    },
+    {
+        name: 'counter changes around a window do not group with it',
+        entries: () => [pool(-1), declare(), pool(-1), endAction(), pool(-1)],
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: -1 pool on P',
+            '[action] Eulogio bleeds',
+            '  -1 pool on P',
+            '  End action',
+            '-1 pool on P',
+        ],
+    },
+    {
+        name: 'the lines of another author in a window do not break the block of the one after it',
+        entries: () => {
+            const opening = declare()
+            by('Bob')
+            const bobs = pool(1)
+            by('Alice')
+            return [opening, bobs, endAction(), action('Move')]
+        },
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: [action] Eulogio bleeds',
+            '  +1 pool on P',
+            '  End action',
+            'Move',
+        ],
+    },
+    {
+        name: 'a window of another author heads its own block',
+        entries: () => {
+            const first = action('Move')
+            by('Bob')
+            return [first, declare(), endAction()]
+        },
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: Move',
+            'Bob: [action] Eulogio bleeds',
+            '  End action',
+        ],
+    },
+    {
+        name: 'the entries completing a declaration stay in its line',
+        entries: () => {
+            const declaration = declare()
+            return [declaration, completing(declaration), action('Stealth 2')]
+        },
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: [action open] Eulogio bleeds',
+            '  Stealth 2',
+        ],
+    },
+    {
+        name: 'the next action cuts a forgotten one short',
+        entries: () => [declare(), action('Stealth 2'), declare()],
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: [action cut] Eulogio bleeds',
+            '  Stealth 2',
+            '[action open] Eulogio bleeds',
+        ],
+    },
+    {
+        name: 'a new turn cuts a window in progress short',
+        entries: () => [declare(), goToTurn(2), action('Unlock')],
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: [action cut] Eulogio bleeds',
+            'Turn 2',
+            'Unlock phase *',
+            'Alice: Unlock',
+        ],
+    },
+    {
+        name: 'an end with nothing to end is an ordinary line',
+        entries: () => [endAction(), action('Move')],
+        expected: ['Turn 1', 'Unlock phase *', 'Alice: End action', 'Move'],
+    },
+    {
+        name: 'a combat in an action : its lines are apart from the action ones, which go on after it',
+        entries: () => [
+            engineWindow('Bot1 bleeds Bot2', 'action', 'start'),
+            engine('Stealth 2'),
+            engineWindow('Combat begins', 'combat', 'start'),
+            engine('Strike'),
+            engineWindow('Combat ends', 'combat', 'end'),
+            engine('Bleed 3'),
+            engineWindow('Action ends', 'action', 'end'),
+        ],
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: [action] Bot1 bleeds Bot2',
+            '  Stealth 2',
+            '  [combat] Combat begins',
+            '    Strike',
+            '    Combat ends',
+            '  Bleed 3',
+            '  Action ends',
+        ],
+    },
+    {
+        name: 'the end of an action cuts the combat in progress short',
+        entries: () => [
+            engineWindow('Bot1 bleeds Bot2', 'action', 'start'),
+            engineWindow('Combat begins', 'combat', 'start'),
+            engine('Strike'),
+            engineWindow('Action ends', 'action', 'end'),
+        ],
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: [action] Bot1 bleeds Bot2',
+            '  [combat cut] Combat begins',
+            '    Strike',
+            '  Action ends',
+        ],
+    },
+    {
+        name: 'a combat without an action is a window of its own',
+        entries: () => [
+            engineWindow('Combat begins', 'combat', 'start'),
+            engine('Strike'),
+            engineWindow('Combat ends', 'combat', 'end'),
+        ],
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: [combat] Combat begins',
+            '  Strike',
+            '  Combat ends',
+        ],
+    },
+    {
+        name: 'the lines of an action the engine undid are lines of the log',
+        entries: () => [
+            { ...engineWindow('Bot1 bleeds Bot2', 'action', 'start'), undoneBy: 1 },
+            { ...engine('Stealth 2'), undoneBy: 1 },
+            { ...engineWindow('Action ends', 'action', 'end'), undoneBy: 1 },
+        ],
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: Bot1 bleeds Bot2',
+            'Stealth 2',
+            'Action ends',
+        ],
+    },
+    {
+        name: 'an end the engine undid puts the action back in progress',
+        entries: () => [
+            engineWindow('Bot1 bleeds Bot2', 'action', 'start'),
+            engine('Stealth 2'),
+            { ...engineWindow('Action ends', 'action', 'end'), undoneBy: 1 },
+        ],
+        expected: [
+            'Turn 1',
+            'Unlock phase *',
+            'Alice: [action open] Bot1 bleeds Bot2',
+            '  Stealth 2',
+            '  Action ends',
+        ],
+    },
 ]
 
 /**
@@ -466,7 +844,7 @@ for (const testCase of cases) {
     game.nextId = 1
     const entries = testCase.entries()
     const cancelled = new Set((testCase.cancelled ?? []).map(id => id as GameMutationId))
-    const rows = buildLogRows(entries, cancelled).map(rowText)
+    const rows = buildLogRows(entries, cancelled).flatMap(row => rowTexts(row))
     if (JSON.stringify(rows) !== JSON.stringify(testCase.expected)) {
         failures++
         print(`FAIL ${testCase.name}`)
@@ -689,6 +1067,58 @@ if (engineUndoFailure) {
     print(`FAIL engine undo : ${engineUndoFailure}`)
 }
 
-const total = cases.length + undoCases.length + detailCases.length + reuseCases + engineUndoCases
+/**
+ * Windows : the entries of a row, its lines, and the reuse of its row
+ */
+
+function checkWindowRows(): string | null {
+    reset()
+    game.nextId = 1
+    const stealth = action('Stealth 2')
+    const entries = [declare(), stealth, endAction(), action('Move')]
+    const before = buildLogRows(entries, new Set())
+    const windowRow = before.find((row): row is WindowRow => row.kind === 'window')
+    if (!windowRow) {
+        return 'no window row'
+    }
+    if (windowLineCount(windowRow) !== 3 || rowEntries(windowRow).length !== 3) {
+        return `the window holds ${windowLineCount(windowRow)} lines`
+    }
+    // The tag of an undo of a line of the window points at the row of the window
+    const link = undoLink(undo(stealth, 'Undo'))
+    if (!link || !isLinked(windowRow, link)) {
+        return 'the undo tag does not point at the row of the window'
+    }
+    // A line coming after the window keeps its row
+    entries.push(action('Later'))
+    const after = reuseLogRows(before, buildLogRows(entries, new Set()))
+    if (after[2] !== before[2] || after.length !== 5) {
+        return 'a line after the window changed its row'
+    }
+    // A line coming in a window in progress changes its row
+    const inProgress = [declare(), action('Stealth 2')]
+    const rowsBefore = buildLogRows(inProgress, new Set())
+    inProgress.push(action('Block'))
+    const rowsAfter = reuseLogRows(rowsBefore, buildLogRows(inProgress, new Set()))
+    if (rowsAfter[2] === rowsBefore[2]) {
+        return 'a line in a window in progress kept its row'
+    }
+    return null
+}
+
+const windowRowsFailure = checkWindowRows()
+const windowRowsCases = 1
+if (windowRowsFailure) {
+    failures++
+    print(`FAIL windows : ${windowRowsFailure}`)
+}
+
+const total =
+    cases.length +
+    undoCases.length +
+    detailCases.length +
+    reuseCases +
+    engineUndoCases +
+    windowRowsCases
 print(`${total - failures} / ${total} cases pass`)
 process.exit(failures > 0 ? 1 : 0)

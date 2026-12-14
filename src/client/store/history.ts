@@ -3,7 +3,13 @@ import { acceptHMRUpdate } from 'pinia'
 import { defineOptionStore } from 'pinia-class-transformer'
 import { HistoryStore } from '@/shared/state/history/historyStore.ts'
 import { joinsUndoGroup } from '@/shared/state/history/logEntries.ts'
-import { LogDetail, LogEntry, MutationHistoryEntry } from '@/shared/types/history.ts'
+import {
+    LogDetail,
+    LogEntry,
+    LogWindowKind,
+    LogWindowMarker,
+    MutationHistoryEntry,
+} from '@/shared/types/history.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
@@ -129,9 +135,21 @@ export class ClientHistoryStore extends HistoryStore {
         )
     }
 
-    // What the rules engine says, by the author of the moment it tells
-    addEngineText(engineText: string, author: Player) {
-        this.addEngineEntry(engineText, author, useGameStateStore(), markRaw)
+    // What the rules engine says, by the author of the moment it tells. `window` : the line opens or
+    // closes an action, a combat or a referendum
+    addEngineText(engineText: string, author: Player, window?: LogWindowMarker) {
+        this.addEngineEntry(engineText, author, useGameStateStore(), markRaw, window)
+    }
+
+    /**
+     * Whether a window of this kind is in progress in the log : the last of its lines that was not
+     * undone opened it. For the engine, which tells the start of a referendum only by its state
+     */
+    isWindowOpen(kind: LogWindowKind): boolean {
+        const marker = this.logEntries.findLast(
+            entry => entry.window?.kind === kind && entry.undoneBy === undefined,
+        )?.window
+        return marker?.role === 'start'
     }
 }
 

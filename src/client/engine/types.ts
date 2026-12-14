@@ -24,6 +24,9 @@ export type EngineDecision = {
     seat: number
     window: Window
     options: OptionView[]
+    // The paths a Sabbat vampire may follow, set aside while the user declined them for this game
+    // ( see engineDeclinePaths ) : they are not among the options
+    paths: OptionView[]
     prompt?: string | null
     undo: boolean
     allocation?: Allocation | null
@@ -36,15 +39,19 @@ export type EngineCombat = {
     minions: [string, string]
     involved: boolean
     round: number
-    range: string
+    // Null while it is not determined
+    range: string | null
     sides: EngineCombatSideView[]
 }
 
 export type EngineCombatSideView = {
     name: string
+    // The minion's card, for its close-up
+    card?: Card
     own: boolean
     strike?: string
     second?: string
+    secondCard?: Card
     secondStrike?: string
     maneuvers: number
     presses: number
@@ -71,6 +78,10 @@ export type Copy = number | string
 // name and its coordinates
 export type EnginePosition = [copy: Copy, region: string, x: number, y: number]
 
+// What the user arranged, which the engine does not know : the cards in play, and the order of the
+// hand ( its copies )
+export type EngineLayout = { positions: EnginePosition[]; hand: Copy[] }
+
 // What the table finds by the engine's numbers : a card by its copy, a Methuselah by its seat
 export type TableLookup = {
     card(copy: Copy | null | undefined): Card | undefined
@@ -93,8 +104,8 @@ export type EngineRoles = {
 
 // How a card of the table is highlighted : a card that can be played, a minion that can act
 // ( or play something ), a candidate of the choice under way ( or of a pick ), the card that
-// choice is about
-export type EngineHighlight = 'usable' | 'actor' | 'candidate' | 'staged'
+// choice is about, a card being played that a card of the hand can cancel
+export type EngineHighlight = 'usable' | 'actor' | 'candidate' | 'staged' | 'target'
 
 // One way to narrow the choice under way : its options, and the card that stands for it
 export type EngineStagingChoice = { key: string; options: OptionView[]; card?: Card; label: string }
@@ -108,6 +119,13 @@ export type EngineStagingStep = {
 // The choice under way, staged : the card all its options share ( none when they differ ), and
 // what it asks next
 export type EngineStagingView = { card: Card | undefined; step: EngineStagingStep }
+
+// A place of the screen, in pixels of the window
+export type EngineScreenRect = { left: number; top: number; width: number; height: number }
+
+// What started the choice under way, where it is shown from : a card of the table, or the button
+// that was clicked ( where it was on the screen )
+export type EngineStagingSource = { cardOid: string } | { rect: EngineScreenRect }
 
 // The entries of SC's menu of actions for a minion, by identifier ( the label shown is translated )
 export type EngineMinionMenuEntry =
@@ -128,9 +146,6 @@ export type EngineDecidedOut = {
     // The option taken ( a pass, when it passed by itself )
     choice: OptionView
     events: Event[]
-    actionEnded: boolean
-    // Taken while an action is under way ( its declaration included )
-    duringAction: boolean
     // The table right after this decision and what it did : the events told with it
     view: TableView
     replayed?: boolean
@@ -141,7 +156,6 @@ export type EngineDecidedOut = {
 export type EngineRanOut = {
     type: 'ran'
     events: Event[]
-    actionEnded: boolean
     view: TableView
     replayed?: boolean
 }
@@ -152,29 +166,32 @@ export type EngineOverOut = {
     reason: EndReason
     vps: number[]
     events: Event[]
-    actionEnded: boolean
     view: TableView
     replayed?: boolean
 }
 
 /**
  * One step of the game for the driver : a decision of the user's, a decision taken ( by anyone, the
- * table after it ), the engine's run before a decision, or the end ; with the events told with it,
- * and whether an action ended among them. A step `replayed` was played before a page refresh, and
- * is told again to rebuild the table and its log : a decision of the user's is never replayed, it
- * comes as the run before it, its answer as the decision taken next.
+ * table after it ), the engine's run before a decision, or the end ; with the events told with it.
+ * A step `replayed` was played before a page refresh, and is told again to rebuild the table and
+ * its log : a decision of the user's is never replayed, it comes as the run before it, its answer
+ * as the decision taken next.
  */
 export type EngineOut =
-    | ({ type: 'decision'; events: Event[]; actionEnded: boolean } & Decision)
+    | ({ type: 'decision'; events: Event[] } & Decision)
     | EngineDecidedOut
     | EngineRanOut
     | EngineOverOut
 
-// A card played during the action under way, as the central box tells it
-export type EnginePlayed = { decision: number; player: string; text: string; option: OptionView }
-
 // The cards looked at, shown until closed
-export type EngineLooked = { seat: number; zone: Zone | null; own: boolean; cards: number[] }
+export type EngineLooked = {
+    seat: number
+    // The name of the player whose zone it is
+    name: string
+    zone: Zone | null
+    own: boolean
+    cards: number[]
+}
 
 // An option answered by a button on the card it is about
 export type EngineCardOption = { card: Card; option: OptionView; label: string }
@@ -186,6 +203,8 @@ export type EngineAnswer =
     | { undo: true }
     | { amounts: number[] }
     | { favor: boolean }
+    // The engine's settings changed : the decision is asked again under them
+    | { settings: true }
 
 // A move of the user repeated on the next decisions ( blood moved by several at once )
 export type EngineRepeat = { kind: OptionKind; card: string | undefined; left: number }

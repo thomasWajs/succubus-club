@@ -57,6 +57,11 @@ export const ACTION_DECLARATION_OUTLINE_COLOR = 'rgb(70,150,255)'
 
 export const CARD_GLOW_COLOR = 'rgb(180,90,40)'
 export const CARD_IN_PLAY_GLOW_OUTER_STRENGTH = 3
+// The shape of the glow of a card ( fixed when it is created ) : Phaser samples 1 / ( quality * distance )
+// radians apart up to distance pixels around each pixel. Its default ( 0.1, 10 ) is 7 rays, which
+// leave the corners ragged. Cost : rays * distance samples, per glowing card
+export const CARD_GLOW_QUALITY = 0.2
+export const CARD_GLOW_DISTANCE = 14
 
 export const CARD_PING_DURATION = 2000 // Total duration of the ping animation in ms
 export const CARD_PING_NB_BEATS = 4 // Number of ping beats
@@ -331,6 +336,8 @@ export const WIELD_BACKGROUND_COLOR = REGION_BACKGROUND_COLOR
 export const WIELD_CARD_SCALE = 0.45
 export const WIELD_CARD_DISPLAY_WIDTH = WIELD_CARD_SCALE * CARD_WIDTH + 8
 export const WIELD_CARDS_OFFSET = 15
+// The top of the cards in the window
+export const WIELD_CARD_Y = 15
 export const WIELD_INDICATOR_WIDTH = 25
 
 export const WIELD_SCROLLBAR_HEIGHT = 15
@@ -433,12 +440,31 @@ export const FREE_TABLE_BOTTOM_MARGIN = 75
 
 /** Engine **/
 
+// The bots' settings box of an engine game, in the corner under the play area of the bottom right
+// player, its bottom edge the one of the cards in hand. A full hand of seven cards, centered on the
+// table, ends just short of it
+export const ENGINE_SETTINGS_BOX_WIDTH = 240
+export const ENGINE_SETTINGS_BOX_X = WORLD_WIDTH - ENGINE_SETTINGS_BOX_WIDTH
+// The hand of an engine game stops at the box, and its cards stay centered on the table
+export const ENGINE_HAND_WIDTH = ENGINE_SETTINGS_BOX_X - HAND_X - 4
+export const ENGINE_HAND_CENTER_X = WORLD_WIDTH / 2 - HAND_X
+
 export const CARD_GLOW_CANDIDATE_COLOR = ACTION_DECLARATION_OUTLINE_COLOR
 export const CARD_GLOW_STAGED_COLOR = WHITE
+// A card being played that a card of the hand can cancel
+export const CARD_GLOW_TARGET_COLOR = 'rgb(230,60,60)'
 export const CARD_IN_PLAY_GLOW_ACTOR_OUTER_STRENGTH = 1.5
+// A card the engine offers : its outline is CARD_GLOW_COLOR, its glow a softer orange
+export const CARD_GLOW_OFFERED_COLOR = 'rgb(215,135,80)'
+export const CARD_GLOW_OFFERED_STRENGTH_FACTOR = 0.65
+// A card the engine offers
+export const CARD_OUTLINE_OFFERED_THICKNESS = CARD_OUTLINE_THICKNESS * 1.5
 
 export const CHIP_RADIUS = 10
 export const CHIP_GAP = 2
+// The tint of a card the engine does not offer, while it offers others : it steps back. A tint
+// darkens in both themes, where a transparency would lighten the card over a light table
+export const ENGINE_DIMMED_TINT_COLOR = 'rgb(185,185,185)'
 export const CHIP_TEXT_STYLE = {
     color: 'black',
     fontFamily: NUMBER_FONT_FAMILY,

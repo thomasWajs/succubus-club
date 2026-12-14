@@ -1,5 +1,11 @@
 import { AnyGameMutation, GameMutationId } from '@/shared/state/gameMutations.ts'
-import { ChatMessage, LogDetail, LogEntry, MutationHistoryEntry } from '@/shared/types/history.ts'
+import {
+    ChatMessage,
+    LogDetail,
+    LogEntry,
+    LogWindowMarker,
+    MutationHistoryEntry,
+} from '@/shared/types/history.ts'
 import {
     authorFromPlayer,
     DEFAULT_CHAT_AUTHOR_COLOR_RGBA,
@@ -140,10 +146,12 @@ export class HistoryStore {
         author: Player,
         gameState: GameState,
         transformer?: Transformer,
+        window?: LogWindowMarker,
     ): void {
         const logEntry: LogEntry = {
             text: '',
             engineText,
+            window,
             decision: this.decision,
             undoes: this.undoes,
             timestamp: new Date(),

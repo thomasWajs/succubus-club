@@ -8,6 +8,7 @@
             :translate="action.translate"
             :disabled="action.disabled"
             :small="action.small"
+            :decision="action.decision"
             @click="action.onClick"
         >
             {{ action.label }}

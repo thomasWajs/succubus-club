@@ -48,6 +48,17 @@ export type LogGroup = {
     isToggle?: boolean
 }
 
+// A stretch of the game with a start and an end : an action, a combat or a referendum. A combat or
+// a referendum most of the time sits inside an action
+export type LogWindowKind = 'action' | 'combat' | 'referendum'
+
+// An entry opening or closing a window. A game log entry has its marker from its mutation ( see
+// windowMarker ), an entry of the rules engine carries it
+export type LogWindowMarker = {
+    kind: LogWindowKind
+    role: 'start' | 'end'
+}
+
 export type LogEntry = {
     // The text of a chat entry. Empty for a game log entry, which has a message : an entry saved by
     // an earlier version has its English text here, and no message
@@ -61,6 +72,8 @@ export type LogEntry = {
     // The decision of the rules engine whose step the line belongs to : an undo of the engine
     // back to a decision undoes the lines of that decision and the ones after
     decision?: number
+    // The window this engine line opens or closes
+    window?: LogWindowMarker
     // Undone by an undo of the engine ( numbered in the game ) : kept in the log, struck through
     undoneBy?: number
     // Brings the table back for an undo of the engine ( the same number ) : tagged as an undo

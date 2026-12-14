@@ -4,8 +4,13 @@
         :style="actionsStyle"
     >
         <div class="actions-heading">
-            <span>{{ t('wieldStack.cards', { count: cardRegion.cards.length }) }}</span>
-            <span>{{ term('region', cardRegion.name) }}</span>
+            <span>{{ t('wieldStack.cards', { count: shown }) }}</span>
+            <span>
+                {{ term('region', cardRegion.name) }}
+                <template v-if="shown !== cardRegion.cards.length">
+                    ({{ cardRegion.cards.length }})
+                </template>
+            </span>
         </div>
 
         <input
@@ -140,6 +145,8 @@ import { useEngineStore } from '@/client/store/engine.ts'
 const { cardRegion } = defineProps<{
     cardRegion: AnyCardRegion
     actionsStyle: CSSProperties
+    // How many cards the row shows : the zone's, less what a filter leaves out
+    shown: number
 }>()
 
 const gameState = useGameStateStore()
@@ -195,16 +202,7 @@ function engineCancel() {
 
 <style scoped lang="scss">
 #WieldCardStackActions {
-    position: absolute;
-    transform-origin: top right;
-    background-color: transparent;
-    box-sizing: border-box;
-    padding: 5px;
-    border-left: solid 2px light-dark(black, $dusk-grey-7);
-    color: var(--ui-panel-text);
-
-    display: flex;
-    flex-direction: column;
+    @include wield-actions-panel;
 }
 
 .actions-heading {
@@ -227,6 +225,10 @@ function engineCancel() {
 .search-pass,
 .search-cancel {
     margin: 5px 0;
+}
+
+.search-pass {
+    @include engine-pass-button;
 }
 
 .mode-toggle {

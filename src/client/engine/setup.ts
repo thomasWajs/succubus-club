@@ -1,6 +1,11 @@
 import { useCoreStore } from '@/client/store/core.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
-import { resetState } from '@/client/state/setup.ts'
+import { useEngineSettingsStore } from '@/client/store/engineSettings.ts'
+import { useBusStore } from '@/client/store/bus.ts'
+import { leaveGame, resetState, startGame } from '@/client/state/setup.ts'
+import router, { ROUTES } from '@/client/ui/router.ts'
+import * as logging from '@/client/logging.ts'
+import { translate, tWithError } from '@/client/i18n/index.ts'
 import { waitUntil } from '@/shared/utils.ts'
 import { GameType } from '@/shared/types/state.ts'
 import { generateGameId } from '@/shared/state/ids.ts'
@@ -12,17 +17,18 @@ import { BOT_PERM_ID } from '@/shared/const/bot.ts'
 import { InvalidDeck } from '@/shared/types/errors.ts'
 import { PlayerOid } from '@/shared/types/model.ts'
 import { GameSpec, SpecError } from '@/client/engine/api.ts'
-import { EngineGone, EngineRefused } from '@/client/engine/host/errors.ts'
+import { EngineGone, EngineRefused, EngineTaken } from '@/client/engine/host/errors.ts'
 import { EngineHost } from '@/client/engine/host/host.ts'
+import { promptingSettings } from '@/client/engine/prompting.ts'
 import { gameGone } from '@/client/engine/host/link.ts'
-import { forgetSeat, savedEngineSeat } from '@/client/engine/host/seat.ts'
+import { forgetSeat, savedEngineSeat, savedLayout } from '@/client/engine/host/seat.ts'
 import { botNames } from '@/client/engine/botNames.ts'
 import { cardDisplayName } from '@/client/engine/labels.ts'
 import { Projection } from '@/client/engine/projection/projection.ts'
-import type { EnginePosition } from '@/client/engine/types.ts'
+import type { EngineLayout } from '@/client/engine/types.ts'
 import { engineBegin, runEngine } from '@/client/engine/driver.ts'
 
-const ENGINE_NB_BOTS = 3
+const ENGINE_NB_BOTS = 4
 // A local zvtes-server without weights only offers scripted profiles ( its `GET /version` lists them )
 const ENGINE_BOT_PROFILE = import.meta.env.VITE_ENGINE_BOT_PROFILE || 'network'
 
@@ -65,6 +71,8 @@ export async function setupEngineGame(): Promise<() => void> {
     }
 
     const selfCards = core.selfDeck.cards
+    // Told to the engine below : the windows passed in at the last game are off
+    useEngineSettingsStore().startGame()
 
     const nbSeats = ENGINE_NB_BOTS + 1
     const selfSeat = Math.floor(Math.random() * nbSeats)
@@ -72,6 +80,8 @@ export async function setupEngineGame(): Promise<() => void> {
     const spec: GameSpec = {
         time_limit: null,
         client: 'succubus-club',
+        // The bots play decks of the recent winners
+        bot_pool: 'meta',
         seats: Array.from({ length: nbSeats }, (_, seat) =>
             seat == selfSeat ?
                 {
@@ -83,7 +93,7 @@ export async function setupEngineGame(): Promise<() => void> {
                         settings: {
                             views: 'steps',
                             text: true,
-                            prompt_mode: 'smart',
+                            ...promptingSettings(useEngineSettingsStore().prompting),
                         },
                     },
                 }
@@ -156,13 +166,39 @@ export async function resumeEngineGame(): Promise<() => void> {
         host.close()
         throw new EngineGone()
     }
+    // The windows passed in are those the engine holds, not the ones of the last game played
+    useEngineSettingsStore().startGame(host.joinedPrompting)
     // The server knows the names the spec sent
     return setupTable(
         host,
         joined.seats.map(s => s.name),
         joined.seat,
-        seat.positions,
+        savedLayout(seat),
     )
+}
+
+// The game kept, joined again and shown, as after a page refresh : told to the user when it can't
+export async function resumeSavedEngineGame() {
+    try {
+        const run = await resumeEngineGame()
+        startGame()
+        run()
+    } catch (error) {
+        if (error instanceof EngineGone || error instanceof EngineTaken) {
+            useBusStore().alertWarning(translate(error.descriptor))
+            return
+        }
+        useBusStore().alertError(tWithError('mainMenu.engineResumeError', error))
+        logging.captureException(error)
+    }
+}
+
+// The game the server paused for its idle time, taken back : the game screen is left first, so the
+// game is joined again and shown from the menu as a refreshed page's is
+export async function resumePausedEngineGame() {
+    await leaveGame()
+    await router.push({ name: ROUTES.MainMenu })
+    await resumeSavedEngineGame()
 }
 
 // The table set to where the game was joined ( engineBegin ). What plays it is run once the game
@@ -172,7 +208,7 @@ function setupTable(
     host: EngineHost,
     names: string[],
     selfSeat: number,
-    positions?: EnginePosition[],
+    layout?: EngineLayout | null,
 ): () => void {
     const core = useCoreStore()
     const gameState = useGameStateStore()
@@ -198,7 +234,7 @@ function setupTable(
         return gameState.createPlayer(name, ORDERED_PLAYER_COLORS[bot], `${BOT_PERM_ID}${bot}`).oid
     })
     const projection = new Projection(gameState, playersOid)
-    engineBegin(host, projection, positions)
+    engineBegin(host, projection, layout)
 
     return () => {
         runEngine()

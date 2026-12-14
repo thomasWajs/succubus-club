@@ -7,49 +7,35 @@
 import type { Event, OptionView, TableView } from '@/client/engine/api.ts'
 import type { EngineDecidedOut, EngineOut, EngineRanOut } from '@/client/engine/types.ts'
 
-// Events told since the last step given out, and whether an action ended among them
-export type Told = { events: Event[]; actionEnded: boolean }
+// Events told since the last step given out
+export type Told = { events: Event[] }
 
 export class Stepper {
     // The table as the last message leaves it
     view: TableView | null = null
     // Events told since the last step given out
-    private told: Told = { events: [], actionEnded: false }
-    // An action under way, from its `action_starts` to its `action_ends` ( a view may be past them ) ;
-    // from the view where no events tell it : the game joined, a position an undo went back to
-    private acting = false
-    private undone = false
+    private told: Told = { events: [] }
 
     // The table the game was joined at
     join(view: TableView) {
         this.view = view
-        this.acting = !!view.action
     }
 
     // The table a decision or the end comes with
     table(view: TableView) {
         this.view = view
-        this.settle(view)
     }
 
     // What was told, to go with the step the caller makes of it
     take(): Told {
         const taken = this.told
-        this.told = { events: [], actionEnded: false }
+        this.told = { events: [] }
         return taken
     }
 
     // The run before a decision comes in a step of its own, with the table as that decision finds it
     ran(view: TableView): EngineRanOut {
         return { type: 'ran', ...this.take(), view }
-    }
-
-    // A position an undo went back to tells whether an action is under way
-    private settle(view: TableView) {
-        if (this.undone) {
-            this.acting = !!view.action
-            this.undone = false
-        }
     }
 
     // One message's events as steps. `reset` when an undo is among them : the steps told before are
@@ -79,8 +65,7 @@ export class Stepper {
                 steps = []
                 reset = true
                 undoneTo = e.to
-                this.told = into = { events: [], actionEnded: false }
-                this.undone = true
+                this.told = into = { events: [] }
                 stepped = false
                 continue
             }
@@ -89,11 +74,6 @@ export class Stepper {
                     e.kind == 'decided' ?
                         { ...e.choice, text: e.text ?? e.choice.text ?? '' }
                     :   { index: 0, kind: 'pass', text: 'Pass' }
-                const declares =
-                    choice.kind == 'take_action' ||
-                    (choice.effects ?? []).some(
-                        effect => effect.kind == 'action' && !!effect.action,
-                    )
                 const step: EngineDecidedOut = {
                     type: 'decided',
                     decision: e.decision,
@@ -101,8 +81,6 @@ export class Stepper {
                     window: e.window,
                     choice,
                     events: [],
-                    actionEnded: false,
-                    duringAction: this.acting || declares,
                     view: table,
                 }
                 steps.push(step)
@@ -110,20 +88,10 @@ export class Stepper {
                 stepped = true
                 continue
             }
-            if (e.kind == 'action_starts') {
-                this.acting = true
-            }
-            if (e.kind == 'action_ends') {
-                this.acting = false
-                into.actionEnded = true
-            }
             into.events.push(e)
         }
         if (!stepped && view) {
             steps.push(this.ran(view))
-        }
-        if (view) {
-            this.settle(view)
         }
         return { steps, reset, undoneTo }
     }

@@ -187,6 +187,17 @@ select {
     }
 }
 
+// The haze of a decision, which slowly breathes ( see the decision-frame mixin )
+@keyframes DecisionHaze {
+    0%,
+    100% {
+        box-shadow: 0 0 6px 0 color-mix(in srgb, var(--decision-color) 30%, transparent);
+    }
+    50% {
+        box-shadow: 0 0 10px 2px color-mix(in srgb, var(--decision-color) 65%, transparent);
+    }
+}
+
 /** Panels styles **/
 
 .tabs-section {

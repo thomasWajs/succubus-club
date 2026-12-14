@@ -168,9 +168,13 @@ const cryptShortNames = computed(() => {
     return shortNames
 })
 
+// The short name of a crypt card, from its name : the name itself when none is known
+export function cryptShortName(displayName: string): string {
+    return cryptShortNames.value.get(displayName) ?? displayName
+}
+
 export function cardShortName(card: Card): string {
-    const name = card.displayName
-    return card.isCrypt ? (cryptShortNames.value.get(name) ?? name) : name
+    return card.isCrypt ? cryptShortName(card.displayName) : card.displayName
 }
 
 /** Html **/

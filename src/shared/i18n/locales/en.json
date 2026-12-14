@@ -15,6 +15,7 @@
         "no": "No",
         "close": "Close",
         "dontShowAgain": "Don't show again",
+        "gotIt": "Got it",
         "hiddenCard": "Hidden Card"
     },
     "deck": {
@@ -392,9 +393,9 @@
     },
     "engineNotice": {
         "title": "Play against Bots",
-        "intro": "Pull up a chair, the bots are waiting for you! The zero-vtes engine referees the table, so every move follows the rules. Play as you would on a real table: move your cards, and the engine takes care of the rest.",
-        "recording": "Your games help make the engine better: the decks and every decision are {recorded}, never your name.",
-        "recorded": "saved anonymously and kept for 2 years",
+        "welcome": "Pull up a chair, the bots are waiting for you!",
+        "rules": "The zero-vtes engine referees the table, so every move follows the rules.",
+        "play": "Play as you would on a real table: move your cards, and the engine takes care of the rest.",
         "understood": "Understood"
     },
     "engineResume": {
@@ -513,7 +514,6 @@
         "advanceTurn": "Advance Turn",
         "nextPhase": "Next Phase",
         "previousPhase": "Previous Phase",
-        "goToPhase": "{phase} Phase",
         "moveCardUp": "Move Card Up",
         "moveCardDown": "Move Card Down",
         "moveCardLeft": "Move Card Left",
@@ -692,8 +692,10 @@
         "methuselahVotes": "Methuselah votes",
         "inFavour": "In favour",
         "against": "Against",
-        "allInFavour": "All In Favour",
-        "allAgainst": "All Against",
+        "allInFavour": "All In Favour ( {votes} )",
+        "allAgainst": "All Against ( {votes} )",
+        "allInFavourBallots": "All In Favour ( {votes} + {count} ballot | {votes} + {count} ballots )",
+        "allAgainstBallots": "All Against ( {votes} + {count} ballot | {votes} + {count} ballots )",
         "priscii": "Priscii",
         "subInFavour": "{count} in favour",
         "subAgainst": "{count} against",
@@ -786,7 +788,6 @@
         "connected": "Connected ({count})",
         "manual": "Manual",
         "manualHeadsUp": "Check out the {manual} tab for help & game commands !",
-        "gotIt": "Got it",
         "hideTimes": "Hide the log times",
         "showTimes": "Show the log times",
         "shrink": "Shrink",
@@ -1144,18 +1145,24 @@
                 "uncontrolled": "Your uncontrolled region"
             },
             "other": {
-                "hand": "P{seat}'s hand",
-                "library": "The top of P{seat}'s library",
-                "crypt": "The top of P{seat}'s crypt",
-                "uncontrolled": "P{seat}'s uncontrolled region"
+                "hand": "{player}'s hand",
+                "library": "The top of {player}'s library",
+                "crypt": "The top of {player}'s crypt",
+                "uncontrolled": "{player}'s uncontrolled region"
             },
-            "title": "{zone}, as you looked at it",
-            "noCard": "No card",
-            "unknownCard": "a card"
+            "title": "{zone}, as you looked at it"
         },
         "gameOver": "Game over",
         "pass": "Pass",
-        "declineBlock": "Decline to block",
+        "declineBlock": "No block",
+        "passEnd": {
+            "unlock": "End unlock",
+            "master": "End master",
+            "minion": "End minion",
+            "influence": "End influence",
+            "turn": "End turn"
+        },
+        "continue": "Continue",
         "errors": {
             "unreachable": "The engine server cannot be reached",
             "unreachableStatus": "The engine server cannot be reached : {status}",
@@ -1168,7 +1175,38 @@
         },
         "state": {
             "turn": "{player} : {window}",
-            "stopped": "The engine stopped : {reason}"
+            "stopped": "The engine stopped : {reason}",
+            "rejoining": "Connection lost : joining the game again…",
+            "paused": "The game was paused after a long inactivity",
+            "resume": "Resume the game"
+        },
+        "status": {
+            "busy": "The bots are deciding",
+            "decision": "Your decision",
+            "paused": "Waiting for you to continue",
+            "stopped": "The game is not running"
+        },
+        "settings": {
+            "title": "Bot settings",
+            "collapse": "Hide the bot settings",
+            "expand": "Show the bot settings",
+            "speed": {
+                "title": "Bot speed",
+                "instant": "Instant",
+                "fast": "Fast",
+                "moderate": "Moderate",
+                "slow": "Slow"
+            },
+            "pause": "Pause after actions",
+            "pauseTitle": "At the end of an action, a combat or a referendum, yours or a bot's, wait until you press Continue",
+            "smart": "Skip trivial prompts",
+            "smartTitle": "On, the game leaves out the options that only matter at their own moment, and passes for you when you have no other choice. Off, it asks you at every moment, with every legal option.",
+            "dontBlock": "I don't block",
+            "dontBlockTitle": "The game passes for you at every block attempt, without asking. It also skips the other cards you could play at that moment.",
+            "dontCancel": "I don't cancel",
+            "dontCancelTitle": "The game passes for you every time a card is played, without offering to cancel it. It also skips the other cards you could play at that moment.",
+            "paths": "Don't offer paths",
+            "pathsTitle": "A Sabbat vampire may follow a path : the game offers it every influence phase. On, it stops until the end of this game. Turned off, the paths are offered again."
         },
         "notices": {
             "capacity": "Past its capacity ( {capacity} ) : the excess drains as it is influenced out",
@@ -1176,32 +1214,27 @@
         },
         "playerPoints": "{player} : {points} VP",
         "ranges": {
-            "close": "close range",
-            "long": "long range",
-            "unknown": "unknown range"
+            "close": "close",
+            "long": "long"
         },
         "levels": {
             "superior": "superior",
             "inferior": "inferior"
         },
-        "header": {
-            "bleed": "Bleed {amount}",
+        "figures": {
             "transfersLeft": "{count} transfer left | {count} transfers left",
-            "mustHunt": "{minions} must hunt first | {minions} must hunt first",
-            "rejoining": "Connection lost : joining the game again…",
-            "yourDecision": "Your decision : {window}",
-            "yourDecisionNow": "Your decision"
+            "mustHunt": "{minions} must hunt first | {minions} must hunt first"
         },
-        "played": {
-            "title": "Played during the action",
-            "plays": "{who} plays {card}"
+        "cancel": {
+            "title": "Cancel it ?",
+            "plays": "{player} plays {card}",
+            "hint": "Play a glowing card to cancel it, or pass."
         },
         "nameCard": {
             "placeholder": "Name a card",
             "failed": "The cards cannot be fetched"
         },
         "staging": {
-            "yourChoice": "Your choice",
             "pickOrChoose": "Click a glowing card, or :",
             "confirm": "Confirm :",
             "askCard": "Which card ? Click it on the table, or :",
@@ -1221,20 +1254,28 @@
             "allocateButton": "Allocate",
             "pointsLeft": "{count} point left | {count} points left",
             "pointsMin": "Points to {min} of them at least",
-            "allVotesFor": "All my votes in favour ( {votes} )",
-            "allVotesAgainst": "All my votes against ( {votes} )",
-            "playCardsFirst": "Play cards first : a vampire's bonus votes count only before it votes.",
-            "chooseX": "Choose X",
             "afterBlock": "After the block",
-            "combatTitle": "{first} vs {second} — round {round}, {range}",
-            "strikeHint": "Strike cards and maneuvers from your hand glow : click or drag them."
+            "or": "or"
         },
         "combat": {
             "choosing": "choosing…",
             "unknownMinion": "a minion",
             "beside": "{name} beside:",
             "maneuvers": "{count} maneuver | {count} maneuvers",
-            "presses": "{count} press | {count} presses"
+            "presses": "{count} press | {count} presses",
+            "round": "Round {round}",
+            "steps": {
+                "beforeRange": "Before range",
+                "range": "Range",
+                "beforeStrikes": "Before strikes",
+                "strike": "Strike",
+                "beforeResolution": "Before resolution",
+                "prevention": "Damage prevention",
+                "preventionAllocation": "Aggravated damage prevented",
+                "additionalStrikes": "Additional strikes",
+                "press": "Press",
+                "endOfRound": "End of round"
+            }
         },
         "terms": {
             "calledBy": "called by {card}",
@@ -1248,6 +1289,10 @@
         "yourMethuselah": "Your Methuselah",
         "playCard": "Play {card}",
         "useCard": "Use {card}",
+        "followPath": "{card} follows a path",
+        "declinePaths": "No paths this game",
+        "declinePathsTitle": "Stops offering paths until the end of this game. They come back from the bot settings.",
+        "followThePath": "Follow {path} (-1 blood)",
         "onCard": {
             "resolve": "Resolve",
             "burnBlood": "Burn 1 blood",
@@ -1278,6 +1323,16 @@
             "back": "Back",
             "backTitle": "Back to a previous turn",
             "author": "{author} : {text}"
+        },
+        "window": {
+            "action": "Action",
+            "combat": "Combat",
+            "referendum": "Referendum",
+            "inProgress": "In progress",
+            "cut": "Cut short",
+            "lines": "{count} line | {count} lines",
+            "expand": "Show what happened",
+            "collapse": "Hide what happened"
         },
         "changeBlood": "{amount} {blood} on {card}",
         "changeCounter": "{amount} {counter} on {card}",

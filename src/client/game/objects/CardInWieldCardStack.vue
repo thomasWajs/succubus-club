@@ -35,8 +35,9 @@
             v-if="showGlow && !dragAttrs.isDragging"
             :key="glowColor"
             :color="glowColor"
-            :outerStrength="DEFAULT_GLOW_OUTER_STRENGTH"
+            :outerStrength="DEFAULT_GLOW_OUTER_STRENGTH * strengthFactor"
             :innerStrength="DEFAULT_GLOW_INNER_STRENGTH"
+            v-bind="glowShape"
         />
     </Image>
 
@@ -44,14 +45,14 @@
         v-if="players.isPlayer"
         ref="cardOutline"
         :key="key + 'cardOutline'"
-        :visible="!dragAttrs.isDragging && !!getCardOutlineColor"
+        :visible="!dragAttrs.isDragging && !!outline.color"
         :origin="0"
         :x="cardAttrs.x"
         :y="cardAttrs.y"
         :width="CARD_WIDTH * cardAttrs.scale"
         :height="CARD_HEIGHT * cardAttrs.scale"
-        :lineWidth="CARD_OUTLINE_THICKNESS"
-        :strokeColor="getCardOutlineColor"
+        :lineWidth="outline.thickness"
+        :strokeColor="outline.color"
     />
 
     <!-- Hovered buttons, stacked vertically over the bottom of the card -->
@@ -162,15 +163,12 @@ import { FxGlow, Image, Rectangle, refObj } from 'phavuer'
 import {
     CARD_DRAGGING_ALPHA,
     CARD_HEIGHT,
-    CARD_OUTLINE_THICKNESS,
     CARD_WIDTH,
     DEFAULT_GLOW_INNER_STRENGTH,
     DEFAULT_GLOW_OUTER_STRENGTH,
-    WIELD_CARD_DISPLAY_WIDTH,
-    WIELD_CARDS_OFFSET,
-    WIELD_INDICATOR_WIDTH,
-    WIELD_X,
+    WIELD_CARD_Y,
 } from '@/shared/const/game.ts'
+import { wieldCardX } from '@/client/game/composables/useWieldLayout.ts'
 import { Card } from '@/shared/model/Card.ts'
 import { CardAttrs, PhaserDataKey, RegionCategory } from '@/client/game/types.ts'
 import { useCardClick } from '@/client/game/composables/useCardClick.ts'
@@ -188,13 +186,15 @@ import ButtonGO from '@/client/game/objects/ButtonGO.vue'
 import { playCard } from '@/client/game/declaration.ts'
 import { useCardGlow } from '@/client/game/composables/useCardGlow.ts'
 
-const STACK_CARD_Y = 15
 const BUTTON_HEIGHT = 24
 
-const { card, cardRegion, displayIndex, visibleBounds } = defineProps<{
+const { card, cardRegion, displayIndex, reorderable, visibleBounds } = defineProps<{
     card: Card
     cardRegion: AnyCardRegion
     displayIndex: number
+    // The row is the whole zone in its order : a dragged card opens a gap in it. Else each card
+    // is at its display index
+    reorderable: boolean
     visibleBounds: Phaser.Geom.Rectangle
 }>()
 
@@ -213,12 +213,12 @@ const moveToRemovedButton = ref<typeof ButtonGO>()
 const moveToAshHeapButton = ref<typeof ButtonGO>()
 
 const key = computed(() => `wield${card.oid.toString()}`)
-const { showGlow, glowColor } = useCardGlow(() => card)
+const { showGlow, glowColor, strengthFactor, glowShape } = useCardGlow(() => card)
 
 const cardAttrs = computed((): CardAttrs => {
-    // When a search filter is active, use the display index as-is (no gap reordering)
+    // When the row is filtered, use the display index as-is (no gap reordering)
     const { index } =
-        gameBus.wieldCardStack.searchString ?
+        !reorderable ?
             { index: displayIndex }
         :   reorderCardIndex(
                 cardRegion.cards.indexOf(card),
@@ -229,8 +229,8 @@ const cardAttrs = computed((): CardAttrs => {
 
     return {
         category: RegionCategory.WieldCardStack,
-        x: WIELD_X + index * WIELD_CARD_DISPLAY_WIDTH + WIELD_CARDS_OFFSET + WIELD_INDICATOR_WIDTH,
-        y: STACK_CARD_Y,
+        x: wieldCardX(index),
+        y: WIELD_CARD_Y,
         rotation: 0,
         scale: getCardScale(RegionCategory.WieldCardStack),
     }
@@ -343,22 +343,17 @@ function bringToTop() {
  * Outline on pointer over / selection area
  */
 
-const {
-    showOverlayButtons,
-    isUnderSelectionArea,
-    onPointerOver,
-    onPointerOut,
-    getCardOutlineColor,
-} = useCardOutline(
-    toRef(() => card),
-    image,
-    true,
-    {
-        // Free Table : this panel is rendered through the pinned UI camera
-        camera: gameState.isFreeTable ? getFreeTableUICamera() : undefined,
-        visibleBounds,
-    },
-)
+const { showOverlayButtons, isUnderSelectionArea, onPointerOver, onPointerOut, outline } =
+    useCardOutline(
+        toRef(() => card),
+        image,
+        true,
+        {
+            // Free Table : this panel is rendered through the pinned UI camera
+            camera: gameState.isFreeTable ? getFreeTableUICamera() : undefined,
+            visibleBounds,
+        },
+    )
 
 onMounted(() => {
     gameBus.stackCardsInGame[card.oid] = { cardOid: card.oid, isUnderSelectionArea }

@@ -1,39 +1,43 @@
 <template>
-    <div class="central-box engine-central">
-        <EngineStaging />
-        <EngineChoices />
+    <!-- The engine cannot go on, or is waiting for the connection back : first in the box -->
+    <CentralPanel
+        v-if="engine.failure || engine.rejoining"
+        class="engine-failure"
+    >
+        {{ engine.failure ? translate(engine.failure) : t('engine.state.rejoining') }}
 
+        <!-- A game paused for its idle time is taken back, not lost -->
+        <button
+            v-if="engine.paused"
+            class="game-button small"
+            @click="resumePausedEngineGame()"
+        >
+            {{ t('engine.state.resume') }}
+        </button>
+    </CentralPanel>
+
+    <template v-else>
+        <EngineCancel />
+
+        <template v-if="engineChoicesPlace == 'box'">
+            <EngineFigures />
+
+            <EngineChoices />
+        </template>
+
+        <!-- Action Infos -->
         <ActionInfos
             v-if="gameState.action && !gameState.referendum && !engine.inCombat"
             :action="gameState.action"
         />
 
-        <EnginePlayed />
-        <EngineLooked />
-
-        <CentralPanel
-            v-if="gameState.referendum && engine.terms.length > 0"
-            class="engine-terms"
-        >
-            <div
-                v-for="(line, i) in engine.terms"
-                :key="i"
-                class="engine-terms-line"
-            >
-                <EngineText :text="line" />
-            </div>
-            <div
-                v-if="engine.referendumText"
-                class="engine-terms-text"
-            >
-                {{ engine.referendumText }}
-            </div>
-        </CentralPanel>
-
+        <!-- Referendum Infos -->
         <ReferendumInfos
-            v-if="gameState.referendum"
+            v-if="gameState.referendum && !engineChoosingTerms"
             :referendum="gameState.referendum"
         />
+
+        <EngineCombat />
 
         <CentralPanel
             v-if="engine.result"
@@ -49,22 +53,38 @@
                 }}
             </div>
         </CentralPanel>
-    </div>
+    </template>
+
+    <!-- What the engine tells in reply to a move : by the pointer -->
+    <EngineCursorNotice />
 </template>
 
 <script setup lang="ts">
-import { t } from '@/client/i18n/index.ts'
+/**
+ * All of the central box of a game run by the engine ( CentralBox hands it the box ) :
+ * - when the game cannot go on, or waits for the connection back : that panel alone, no decision
+ *   shows any more
+ * - else a card being played that the user can cancel, first
+ * - then the decision : the action, the referendum and the combat under way ( each holds the
+ *   choices ), or the figures and choices in their own panels when none of them is there
+ *   ( engineChoicesPlace )
+ * - the result of the game
+ * - what the engine tells in reply to a move, which is not in the box but by the pointer
+ */
+import { t, translate } from '@/client/i18n/index.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
-import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
+import { engineChoicesPlace, engineChoosingTerms } from '@/client/engine/interaction.ts'
+import { resumePausedEngineGame } from '@/client/engine/setup.ts'
 import ActionInfos from '@/client/ui/ingame/topArea/central/ActionInfos.vue'
 import ReferendumInfos from '@/client/ui/ingame/topArea/central/ReferendumInfos.vue'
-import EngineStaging from '@/client/ui/ingame/engine/EngineStaging.vue'
+import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
+import EngineCancel from '@/client/ui/ingame/engine/EngineCancel.vue'
 import EngineChoices from '@/client/ui/ingame/engine/EngineChoices.vue'
-import EnginePlayed from '@/client/ui/ingame/engine/EnginePlayed.vue'
-import EngineLooked from '@/client/ui/ingame/engine/EngineLooked.vue'
-import EngineText from '@/client/ui/ingame/engine/EngineText.vue'
+import EngineCombat from '@/client/ui/ingame/engine/EngineCombat.vue'
+import EngineCursorNotice from '@/client/ui/ingame/engine/EngineCursorNotice.vue'
+import EngineFigures from '@/client/ui/ingame/engine/EngineFigures.vue'
 
 const gameState = useGameStateStore()
 const engine = useEngineStore()
@@ -72,25 +92,15 @@ const players = usePlayersStore()
 </script>
 
 <style lang="scss">
-.central-box.engine-central {
-    justify-content: flex-start;
-    gap: 0.25rem;
-    min-height: 0;
-    overflow-y: auto;
+.central-panel.engine-result {
+    gap: 4px;
+}
 
-    .engine-terms {
-        gap: 2px;
-        font-size: 13px;
-        text-align: center;
-
-        .engine-terms-text {
-            font-size: 12px;
-            color: var(--ui-panel-text-muted);
-        }
-    }
-
-    .engine-result {
-        gap: 4px;
-    }
+.central-panel.engine-failure {
+    gap: 6px;
+    align-items: center;
+    font-weight: bold;
+    text-align: center;
+    border-left: solid 4px var(--ui-danger-text);
 }
 </style>

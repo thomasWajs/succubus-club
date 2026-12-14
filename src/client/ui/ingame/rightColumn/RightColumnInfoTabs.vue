@@ -14,32 +14,21 @@
             </button>
 
             <!--Heads-up on the Manual tab for first-time users -->
-            <div
+            <HeadsUp
                 v-if="tab.id === 'manual' && showManualHeadsUp"
-                class="manual-heads-up"
+                @dismiss="headsUps.dismiss('manual')"
             >
-                <div class="heads-up-arrow" />
-                <div class="heads-up-content">
-                    <div class="heads-up-message">
-                        <Icon name="manual" />
-                        <I18nT
-                            keypath="rightColumn.manualHeadsUp"
-                            scope="global"
-                            tag="span"
-                        >
-                            <template #manual
-                                ><strong>{{ t('rightColumn.manual') }}</strong></template
-                            >
-                        </I18nT>
-                    </div>
-                    <button
-                        class="heads-up-button"
-                        @click="dismissManualHeadsUp"
+                <Icon name="manual" />
+                <I18nT
+                    keypath="rightColumn.manualHeadsUp"
+                    scope="global"
+                    tag="span"
+                >
+                    <template #manual
+                        ><strong>{{ t('rightColumn.manual') }}</strong></template
                     >
-                        {{ t('rightColumn.gotIt') }}
-                    </button>
-                </div>
-            </div>
+                </I18nT>
+            </HeadsUp>
         </div>
 
         <div class="bar-buttons">
@@ -126,6 +115,14 @@
                         :isHighlighted="isHighlighted(row)"
                         @link="linked = $event"
                     />
+                    <LogWindowRow
+                        v-else-if="row.kind === 'window'"
+                        :row="row"
+                        :timeVisible="showTime"
+                        :isMostRecent="rowEntries(row).includes(lastLogEntry)"
+                        :isHighlighted="isHighlighted(row)"
+                        @link="linked = $event"
+                    />
                     <LogSeparator
                         v-else
                         :row="row"
@@ -148,8 +145,12 @@
             </div>
         </div>
 
+        <!-- What happens in the action, combat or referendum in progress -->
+        <LogWindowPanel />
+
+        <!-- Nobody to talk to in an engine game : the seats other than the user's are bots -->
         <div
-            v-if="players.isPlayer || multiplayer.selfIsJudge"
+            v-if="!gameState.isEngine && (players.isPlayer || multiplayer.selfIsJudge)"
             class="chat-box"
         >
             <input
@@ -210,11 +211,16 @@ import { sendChat } from '@/client/multiplayer/room.ts'
 import UserManual from '@/client/ui/ingame/rightColumn/UserManual.vue'
 import RightColumnPlayers from '@/client/ui/ingame/rightColumn/RightColumnPlayers.vue'
 import Icon from '@/client/ui/components/Icon.vue'
+import HeadsUp from '@/client/ui/components/HeadsUp.vue'
+import { useHeadsUpsStore } from '@/client/store/headsUps.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { useMultiplayerStore } from '@/client/store/multiplayer.ts'
 import LogLine from '@/client/ui/ingame/rightColumn/log/LogLine.vue'
 import LogSeparator from '@/client/ui/ingame/rightColumn/log/LogSeparator.vue'
+import LogWindowPanel from '@/client/ui/ingame/rightColumn/log/LogWindowPanel.vue'
+import LogWindowRow from '@/client/ui/ingame/rightColumn/log/LogWindowRow.vue'
+import { useLogWindowsStore } from '@/client/store/logWindows.ts'
 import {
     buildLogRows,
     isLinked,
@@ -231,6 +237,7 @@ const gameState = useGameStateStore()
 const players = usePlayersStore()
 const history = useHistoryStore()
 const multiplayer = useMultiplayerStore()
+const headsUps = useHeadsUpsStore()
 
 /** Tab Management **/
 
@@ -292,8 +299,16 @@ const displayedLogEntries = computed(() => {
     return history.logEntries
 })
 
+// The rows of the game's log are built in the store, for the window panel too. The archive makes
+// its own, with the older entries above
+const logWindows = useLogWindowsStore()
 const logRows = computed<LogRow[]>(previousRows =>
-    reuseLogRows(previousRows, buildLogRows(displayedLogEntries.value, history.cancelledMutations)),
+    showArchive.value ?
+        reuseLogRows(
+            previousRows,
+            buildLogRows(displayedLogEntries.value, history.cancelledMutations),
+        )
+    :   logWindows.rows,
 )
 
 const lastLogEntry = computed(() => history.logEntries[history.logEntries.length - 1])
@@ -354,7 +369,8 @@ const newLinesCount = computed(() => {
     const rows = logRows.value
     const seenIndex = rows.findIndex(row => rowEntries(row).includes(seen))
     return seenIndex === -1 ? 0 : (
-            rows.slice(seenIndex + 1).filter(row => row.kind === 'line').length
+            rows.slice(seenIndex + 1).filter(row => row.kind === 'line' || row.kind === 'window')
+                .length
         )
 })
 
@@ -384,6 +400,13 @@ const stickyPlayer = computed(() => {
 function updateStickyHeader() {
     const scrollContainer = logLines.value
     if (!scrollContainer) {
+        return
+    }
+    // Nothing is above the top of lines that are not scrolled. Measuring them then is wrong when the
+    // column has no layout yet ( every row sits at 0 ) : it would show the last turn over the first line
+    if (scrollContainer.scrollTop <= 0) {
+        stickyTurnKey.value = null
+        stickyPhaseKey.value = null
         return
     }
     const top = scrollContainer.getBoundingClientRect().top
@@ -450,19 +473,7 @@ function sendChatMessage() {
 
 /** Manual Heads-up Management **/
 
-const MANUAL_HEADSUP_STORAGE_KEY = 'manual-headsup-dismissed'
-// Check if user has already seen the manual heads-up
-const dismissed = localStorage.getItem(MANUAL_HEADSUP_STORAGE_KEY)
-const hasSeenManualHeadsUp = ref(dismissed === 'true')
-
-const showManualHeadsUp = computed(() => {
-    return !hasSeenManualHeadsUp.value && !isEnlarged.value
-})
-
-function dismissManualHeadsUp() {
-    hasSeenManualHeadsUp.value = true
-    localStorage.setItem(MANUAL_HEADSUP_STORAGE_KEY, 'true')
-}
+const showManualHeadsUp = computed(() => headsUps.isDue('manual') && !isEnlarged.value)
 </script>
 
 <style lang="scss" scoped>
@@ -665,65 +676,6 @@ function dismissManualHeadsUp() {
         &.off {
             opacity: 0.45;
         }
-    }
-}
-
-// Hangs below the Manual tab button, its arrow pointing up at it
-.manual-heads-up {
-    position: absolute;
-    top: calc(100% + 8px);
-    right: 0;
-    z-index: 1002;
-    animation: headsUpAppear 0.5s ease-out;
-
-    .heads-up-content {
-        background: var(--ui-callout-bg);
-        padding: 12px 16px;
-        min-width: 260px;
-        max-width: 300px;
-        color: var(--ui-text-on-dark);
-        font-size: 14px;
-        line-height: 1.4;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-    }
-
-    .heads-up-message {
-        text-align: left;
-
-        strong {
-            color: #ffd700;
-        }
-    }
-
-    .heads-up-button {
-        @include button-grey;
-        align-self: flex-end;
-        color: var(--ui-text-on-dark);
-        padding: 6px 12px;
-    }
-
-    .heads-up-arrow {
-        position: absolute;
-        top: -8px;
-        right: 20px;
-        width: 0;
-        height: 0;
-        border-left: 8px solid transparent;
-        border-right: 8px solid transparent;
-        border-bottom: 8px solid var(--ui-callout-bg);
-    }
-}
-
-@keyframes headsUpAppear {
-    0% {
-        opacity: 0;
-        transform: translateY(10px);
-    }
-    100% {
-        opacity: 1;
-        transform: translateY(0);
     }
 }
 </style>

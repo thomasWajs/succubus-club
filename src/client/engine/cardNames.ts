@@ -1,37 +1,40 @@
-import { shallowRef } from 'vue'
+import { computed } from 'vue'
 import { Card, isCryptId } from '@/shared/model/Card.ts'
 import { KrcgId } from '@/shared/types/gateway.ts'
 import { gameResources } from '@/shared/registries.ts'
 import { DisciplineCode, DisciplineLevel } from '@/shared/const/model.ts'
+import { useEngineStore } from '@/client/store/engine.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { cardDisplayName } from '@/client/engine/labels.ts'
 import type { EngineTextSegment } from '@/client/engine/types.ts'
-
-const seen = new Map<string, KrcgId>()
-const matcher = shallowRef<RegExp | null>(null)
 
 function escape(text: string) {
     return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
+// What the names learnt are found by in a text : the longest first, so that a name that holds
+// another one wins
+const matcher = computed((): RegExp | null => {
+    const names = Object.keys(useEngineStore().cardNames)
+    if (names.length == 0) {
+        return null
+    }
+    const alternatives = names.sort((a, b) => b.length - a.length).map(escape)
+    return new RegExp(`(?<!\\w)(?:${alternatives.join('|')})(?!\\w)`, 'g')
+})
+
 export function learnCardNames() {
-    let changed = false
+    const engine = useEngineStore()
+    const learnt: Record<string, KrcgId> = {}
     for (const krcgId of Object.values(useGameStateStore().knownCards)) {
         const name = gameResources.cardbase[krcgId]?.name
-        if (name && !seen.has(name)) {
-            seen.set(name, krcgId)
-            changed = true
+        if (name && !(name in engine.cardNames) && !(name in learnt)) {
+            learnt[name] = krcgId
         }
     }
-    if (changed) {
-        const names = [...seen.keys()].sort((a, b) => b.length - a.length).map(escape)
-        matcher.value = new RegExp(`(?<!\\w)(?:${names.join('|')})(?!\\w)`, 'g')
+    if (Object.keys(learnt).length > 0) {
+        engine.cardNames = { ...engine.cardNames, ...learnt }
     }
-}
-
-export function forgetCardNames() {
-    seen.clear()
-    matcher.value = null
 }
 
 const DISCIPLINE_MARKER = /\[([A-Za-z]{3})\]/g
@@ -67,10 +70,11 @@ function nameSegments(text: string): EngineTextSegment[] {
     if (!regexp) {
         return [{ text }]
     }
+    const { cardNames } = useEngineStore()
     const segments: EngineTextSegment[] = []
     let last = 0
     for (const match of text.matchAll(regexp)) {
-        const krcgId = seen.get(match[0])
+        const krcgId = cardNames[match[0]]
         if (!krcgId || match.index === undefined) {
             continue
         }

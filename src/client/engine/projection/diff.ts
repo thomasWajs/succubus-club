@@ -26,6 +26,7 @@ import {
 } from '@/shared/types/state.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
 import { useHistoryStore } from '@/client/store/history.ts'
+import type { LogWindowKind, LogWindowMarker } from '@/shared/types/history.ts'
 import * as logging from '@/client/logging.ts'
 import { engineModeAsDisciplineUses } from '@/client/engine/labels.ts'
 import { Placement } from '@/client/engine/projection/placements.ts'
@@ -78,10 +79,16 @@ export class TableDiff {
 
     // What the engine says of a moment, in its own words : a line of the log, where no mutation tells
     // it. Not at the beginning, which logs nothing
-    say(text: string, seat: number) {
+    say(text: string, seat: number, window?: LogWindowMarker) {
         if (!this.beginning) {
-            useHistoryStore().addEngineText(text, this.lookup.player(seat))
+            useHistoryStore().addEngineText(text, this.lookup.player(seat), window)
         }
+    }
+
+    // Whether the log has a window of this kind in progress ( the engine does not tell a
+    // referendum begins )
+    isWindowOpen(kind: LogWindowKind): boolean {
+        return useHistoryStore().isWindowOpen(kind)
     }
 
     /**
@@ -357,8 +364,12 @@ export class TableDiff {
      */
     setAction(view: TableView) {
         const action = view.action
-        useEngineStore().bleed = action?.bleed ?? null
-        useEngineStore().transfers = view.transfers ?? null
+        const engine = useEngineStore()
+        engine.transfers = view.transfers ?? null
+        engine.transfersTotal =
+            engine.transfers === null ?
+                null
+            :   Math.max(engine.transfersTotal ?? 0, engine.transfers)
         const acting = action ? this.lookup.card(action.acting) : undefined
         if (!action || !acting?.isMinion()) {
             this.gameState.action = null
@@ -456,10 +467,30 @@ export class TableDiff {
 
     setReferendum(view: TableView) {
         const referendum = view.referendum
-        useEngineStore().terms = referendumTerms(view, this.lookup)
+        const engine = useEngineStore()
+        engine.terms = referendumTerms(view, this.lookup)
         // What passing does : the card's text
-        useEngineStore().referendumText =
-            referendum ? (referendumCard(view, this.lookup)?.text ?? '') : ''
+        engine.referendumText = referendum ? (referendumCard(view, this.lookup)?.text ?? '') : ''
+        engine.referendumStep = referendum?.step ?? null
+        engine.referendumSource =
+            referendum ?
+                ((this.lookup.card(referendum.calling) ?? referendumCard(view, this.lookup))?.oid ??
+                null)
+            :   null
+        engine.referendumTally =
+            referendum ?
+                {
+                    [VoteSide.InFavour]: referendum.votes_for,
+                    [VoteSide.Against]: referendum.votes_against,
+                }
+            :   null
+        engine.referendumBallots =
+            referendum ?
+                {
+                    [VoteSide.InFavour]: referendum.ballots_for ?? 0,
+                    [VoteSide.Against]: referendum.ballots_against ?? 0,
+                }
+            :   null
         if (!referendum) {
             this.gameState.referendum = null
             return

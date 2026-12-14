@@ -69,8 +69,8 @@ or with an authoritative central server ("Succubus Club Server" ==> SCS mode).
 - **Layout**: Use CSS Grid or Flexbox. Avoid floats.
 - **Organization**: Group styles by feature/component in the `src/client/styles` directory or within Vue SFCs.
 - **Constraints**:
-  - DO NOT use `border-radius` on rectangles (no round borders).
-  - DO NOT use `box-shadow`.
+  - DO NOT use `border-radius` on buttons (no round borders).
+  - Keep the pre-game screens (menus, lobby) flat: no decorative `box-shadow`. In the game, a `box-shadow` is fine when it carries a meaning (a halo that marks what the player can act on, like the glow of the cards), not as decoration.
   - Avoid `!important` declarations.
 
 ## 8. Testing

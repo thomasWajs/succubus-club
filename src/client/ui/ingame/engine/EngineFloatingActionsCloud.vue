@@ -1,5 +1,6 @@
 <template>
     <FloatingActionsList :actions="floatingActions" />
+    <EngineStagingBox />
 </template>
 
 <script setup lang="ts">
@@ -9,7 +10,8 @@
  * They are the buttons of SC's menu of actions : around the selected minion,
  * the same buttons as a regular game, each one narrowing down the engine
  * options of its entry ; under every minion able to block, the block attempt ;
- * and under the cards the engine offers a one-click option on.
+ * and under the cards the engine offers a one-click option on. The choice a click
+ * leaves to make is shown from where it started ( EngineStagingBox ).
  */
 import { computed } from 'vue'
 import FloatingActionsList from '@/client/ui/context/floating/FloatingActionsList.vue'
@@ -21,6 +23,7 @@ import {
 } from '@/client/ui/context/floating/floatingActionsLayout.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { useEngineStore } from '@/client/store/engine.ts'
+import { Colors, colorCss } from '@/client/colors.ts'
 import { getScreenScale } from '@/client/game/utils.ts'
 import { useSelection } from '@/client/game/composables/useSelection.ts'
 import { Minion } from '@/shared/model/Card.ts'
@@ -30,15 +33,24 @@ import {
     engineChooseOption,
     engineOptionCards,
 } from '@/client/engine/session.ts'
-import { engineMinionMenuOptions, engineNarrowStaging } from '@/client/engine/interaction.ts'
+import {
+    engineCardGlowColor,
+    engineMinionMenuOptions,
+    engineNarrowStaging,
+    engineSourceOf,
+} from '@/client/engine/interaction.ts'
+import EngineStagingBox from '@/client/ui/ingame/engine/EngineStagingBox.vue'
 import type { EngineMinionMenuEntry } from '@/client/engine/types.ts'
 import type { OptionView } from '@/client/engine/api.ts'
+import type { Card } from '@/shared/model/Card.ts'
 
 const gameBus = useGameBusStore()
 const engine = useEngineStore()
 const { primedMinion } = useSelection(() => gameBus.selectedCards)
 
-const ENGINE_ACTION_HEIGHT = 26
+// The height of a small action ( see FloatingAction ), and how much a decision adds to it
+const ENGINE_ACTION_HEIGHT = 32
+const SMALL_ACTION_HEIGHT = 26
 
 const floatingActions = computed<FloatingActionData[]>(() => [
     ...getMinionActions(),
@@ -66,7 +78,7 @@ function getMinionActions(): FloatingActionData[] {
         return {
             ...placement,
             disabled: options.length == 0,
-            onClick: () => engineNarrowStaging(options),
+            onClick: event => engineNarrowStaging(options, false, engineSourceOf(event)),
         }
     })
 
@@ -82,7 +94,7 @@ function getMinionActions(): FloatingActionData[] {
             left: positionning.x,
             translate: 'translateX(-50%)',
             top: positionning.southActionsTop,
-            onClick: () => engineNarrowStaging(other),
+            onClick: event => engineNarrowStaging(other, false, engineSourceOf(event)),
         })
     }
     return actions
@@ -109,13 +121,27 @@ function getBlockers(): { minion: Minion; options: OptionView[] }[] {
     return [...blockers.values()]
 }
 
+// The color of the glow of a card, which its action takes
+function glowCss(card: Card): string {
+    return colorCss(engineCardGlowColor(card) ?? Colors.CARD_GLOW.color)
+}
+
 function getBlockActions(): FloatingActionData[] {
     return getBlockers().flatMap(({ minion, options }) => {
         const placement = getBlockPlacement(minion, false)
         if (!placement) {
             return []
         }
-        return [{ ...placement, onClick: () => engineNarrowStaging(options) }]
+        return [
+            {
+                ...placement,
+                // The action is taller than the placement expects : keep its distance to the card
+                top:
+                    placement.top - (ENGINE_ACTION_HEIGHT - SMALL_ACTION_HEIGHT) * getScreenScale(),
+                decision: { color: glowCss(minion), stem: 'above' as const },
+                onClick: event => engineNarrowStaging(options, false, engineSourceOf(event)),
+            },
+        ]
     })
 }
 
@@ -142,6 +168,7 @@ function getCardOptionActions(): FloatingActionData[] {
                 southActionsTop +
                 rank * (ENGINE_ACTION_HEIGHT * getScreenScale() + cardActionGap / 2),
             small: true,
+            decision: { color: glowCss(card), stem: rank == 0 ? 'below' : undefined },
             onClick: () => engineChooseOption(option.index),
         })
     }

@@ -91,6 +91,21 @@ export const Snap = {
 
         return divide ? (start + value) / gap : start + value
     },
+
+    floor(value: number, gap: number, start?: number, divide?: boolean): number {
+        if (gap === 0) {
+            return value
+        }
+
+        if (start === undefined) {
+            start = 0
+        }
+
+        value -= start
+        value = gap * Math.floor(value / gap)
+
+        return divide ? (start + value) / gap : start + value
+    },
 }
 
 export function simpleEscapeHtml(value: string): string {

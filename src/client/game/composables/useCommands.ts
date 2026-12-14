@@ -3,6 +3,7 @@ import { gameMutations } from '@/shared/state/gameMutations.ts'
 import Phaser from 'phaser'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
+import { useEngineStore } from '@/client/store/engine.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { TurnSequence } from '@/shared/const/model.ts'
 import { Card, CounterColor, LibraryCard } from '@/shared/model/Card.ts'
@@ -14,12 +15,12 @@ import { startTargetDeclaration } from '@/client/game/declaration.ts'
 import { undoLastAction } from '@/client/state/gameMutations.ts'
 import { GRID_SIZE } from '@/shared/const/game.ts'
 import { t } from '@/client/i18n/index.ts'
-import { useEngineStore } from '@/client/store/engine.ts'
 import { engineCanDiscard, engineCanMoveToBottom } from '@/client/engine/dispatch.ts'
+import { engineHeldPassOption, engineHeldPending } from '@/client/engine/heldPending.ts'
+import { enginePassLabel } from '@/client/engine/labels.ts'
 import {
     engineCanChangeBlood,
-    engineCanInfluence,
-    engineGetPassOption,
+    engineContinue,
     enginePass,
     engineUndoStep,
 } from '@/client/engine/session.ts'
@@ -55,6 +56,7 @@ function createCommands(): Commands {
     const core = useCoreStore()
     const gameBus = useGameBusStore()
     const gameState = useGameStateStore()
+    const engine = useEngineStore()
     const players = usePlayersStore()
 
     // Initialize shortcuts object if it doesn't exist
@@ -350,10 +352,7 @@ function createCommands(): Commands {
             keyCodes: [KeyCodes.I],
             usedInEngine: true,
             isDisabled: () => {
-                return !gameBus.selectedCards.some(
-                    card =>
-                        card.isIn.uncontrolled && (!gameState.isEngine || engineCanInfluence(card)),
-                )
+                return gameBus.selectedCards.filter(card => card.isIn.uncontrolled).length == 0
             },
             cardAction: (card: Card) => {
                 if (card.canBeInfluenced() && card.controller == players.selfPlayer) {
@@ -567,7 +566,8 @@ function createCommands(): Commands {
             usedInEngine: true,
             isDisabled: () => {
                 if (gameState.isEngine) {
-                    return !useEngineStore().pending?.undo
+                    // At the wait after an action, what the next decision can undo
+                    return engine.holding ? !engine.holdUndo : !engineHeldPending()?.undo
                 } else {
                     return !useHistoryStore().nextCancellableMutation
                 }
@@ -687,17 +687,25 @@ function createCommands(): Commands {
             },
         }),
 
-        // The rules engine game : pass (or decline) the pending decision
+        // The rules engine game : pass (or decline) the pending decision, or go on when the game
+        // waits at the end of a bot's action ( the user asked for it )
         EnginePass: createCommand({
             name: 'EnginePass',
-            label: () => t('engine.pass'),
-            repr: 'Space',
+            label: () =>
+                engine.holding ?
+                    t('engine.continue')
+                :   enginePassLabel(engineHeldPending(), gameState.turnPhase),
+            repr: '␣',
             keyCodes: [KeyCodes.SPACE],
             group: 'engine',
             usedInEngine: true,
-            isDisabled: () => !gameState.isEngine || !engineGetPassOption(),
+            isDisabled: () => !gameState.isEngine || !(engine.holding || engineHeldPassOption()),
             trigger: () => {
-                enginePass()
+                if (engine.holding) {
+                    engineContinue()
+                } else {
+                    enginePass()
+                }
             },
         }),
 

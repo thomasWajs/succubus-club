@@ -624,6 +624,12 @@ export function useCardDragDrop(
     }
 
     function dispatchDragStart(pointer: Pointer) {
+        // A card dragged from outside the selection ( or its groups ) is dragged alone : the cards
+        // selected before would follow it otherwise
+        const card = cardRef.value
+        if (!gameBus.isCardSelected(card) && !gameBus.indirectSelectedCards.includes(card.oid)) {
+            gameBus.selectedCards = [card]
+        }
         dispatchDragEvent('onDragStart', pointer)
     }
 

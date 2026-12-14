@@ -30,7 +30,8 @@
         >
             <TurnControls />
 
-            <GameControlsBar />
+            <!-- An engine game has its undo and pass in the turn controls, and no table tools -->
+            <GameControlsBar v-if="!gameState.isEngine" />
 
             <CentralBox />
         </div>
@@ -41,24 +42,22 @@
 import { computed, ref } from 'vue'
 import { t } from '@/client/i18n/index.ts'
 import { useBusStore, useGameBusStore } from '@/client/store/bus.ts'
-import { TOP_AREA_HEIGHT, TOP_AREA_WIDTH, TOP_AREA_X, WORLD_WIDTH } from '@/shared/const/game.ts'
+import { TOP_AREA_HEIGHT, TOP_AREA_WIDTH, TOP_AREA_X } from '@/shared/const/game.ts'
 import { display } from '@/client/game/display.ts'
-import { useCoreStore } from '@/client/store/core.ts'
-import { WorldAlignment } from '@/client/gateway/db.ts'
-import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
+import { forwardPointerEvent } from '@/client/ui/composables/canvasPointer.ts'
+import { useWorldOrigin } from '@/client/game/composables/useWorldOrigin.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import TurnControls from '@/client/ui/ingame/topArea/TurnControls.vue'
 import GameControlsBar from '@/client/ui/ingame/topArea/GameControlsBar.vue'
 import CentralBox from '@/client/ui/ingame/topArea/CentralBox.vue'
 
-const core = useCoreStore()
 const bus = useBusStore()
 const gameBus = useGameBusStore()
 const gameState = useGameStateStore()
 
 const isCollapsed = ref(false)
 
-const { worldAlignment } = useUIFeatures()
+const worldOrigin = useWorldOrigin()
 
 const style = computed(() => {
     const baseStyle = {
@@ -73,94 +72,12 @@ const style = computed(() => {
         return baseStyle
     }
 
-    let offsetLeft, top
-    if (worldAlignment.value == WorldAlignment.TopRight) {
-        offsetLeft = display.actualWidth - (WORLD_WIDTH + display.horizontalPadding) * display.scale
-        top = 0
-    } else {
-        offsetLeft = display.horizontalSpaceAvailable / 2
-        top = display.verticalSpaceAvailable / 2
-    }
-
-    const left = TOP_AREA_X * display.scale + offsetLeft
-
     return {
         ...baseStyle,
-        top: `${top}px`,
-        left: `${left}px`,
+        top: `${worldOrigin.value.y}px`,
+        left: `${TOP_AREA_X * display.scale + worldOrigin.value.x}px`,
     }
 })
-
-/**
- * Dispatch pointer events to the game.
- * This is overly complicated because of a strange behaviour of Phaser
- * which won't capture some pointer events when some others occured outside the canvas.
- */
-
-let isTrackingMouse = false
-function startTrackPointerMove() {
-    if (!isTrackingMouse) {
-        isTrackingMouse = true
-        core.phaserGame.canvas.addEventListener('pointermove', onPointerMove)
-        window.addEventListener('pointerup', onPointerUp)
-    }
-}
-
-function stopTrackPointerMove() {
-    if (isTrackingMouse) {
-        isTrackingMouse = false
-        core.phaserGame.canvas.removeEventListener('pointermove', onPointerMove)
-        window.removeEventListener('pointerup', onPointerUp)
-    }
-}
-
-function transformEvent(event: PointerEvent) {
-    event.preventDefault()
-    const game = core.phaserGame
-    const newEvent = new PointerEvent(event.type, event)
-    // Override the target property to point to the canvas
-    Object.defineProperty(newEvent, 'target', {
-        value: game.canvas,
-        writable: false,
-        enumerable: true,
-    })
-    // game.canvas.dispatchEvent(newEvent) // Needed to get newEvent.target set to canvas
-    return { game, newEvent }
-}
-
-function onPointerDown(event: PointerEvent) {
-    const { game, newEvent } = transformEvent(event)
-    startTrackPointerMove()
-    // @ts-expect-error - Phaser internal method exists at runtime
-    game.input.onMouseDown(newEvent)
-}
-
-function onPointerUp(event: PointerEvent) {
-    const { game, newEvent } = transformEvent(event)
-    stopTrackPointerMove()
-    // @ts-expect-error - Phaser internal method exists at runtime
-    game.input.onMouseUp(newEvent)
-}
-
-function onPointerMove(event: PointerEvent) {
-    const { newEvent } = transformEvent(event)
-    // @ts-expect-error - Phaser internal method exists at runtime
-    core.phaserGame.input.onMouseMove(newEvent)
-}
-
-function forwardPointerEvent(event: PointerEvent) {
-    switch (event.type) {
-        case 'pointerdown':
-            onPointerDown(event)
-            break
-        case 'pointerup':
-            onPointerUp(event)
-            break
-        case 'pointermove':
-            onPointerMove(event)
-            break
-    }
-}
 </script>
 
 <style lang="scss">

@@ -143,6 +143,14 @@
     background: linear-gradient(135deg, $blood-red 0%, $dark-blood 100%);
 }
 
+// The pass of an engine game, the move it is played with : the only blue button. For a
+// `.game-button`, wherever a pass is offered
+@mixin engine-pass-button {
+    background: var(--ui-primary-bg);
+    border: solid 2px var(--ui-primary-border);
+    font-weight: bold;
+}
+
 @mixin input-base {
     flex: 1;
     border-radius: 0.25rem;
@@ -272,6 +280,31 @@ $column-tab-underline: 2px;
     }
 }
 
+// The icon button of a column tab bar while its menu is open : filled
+@mixin column-bar-button-open {
+    color: var(--ui-bar-text);
+    background-color: light-dark(rgba($vibrant-emerald, 0.3), $plum);
+}
+
+// The menu of such a button, opened under the button group of the bar ( the nearest positioned
+// ancestor ), right-aligned on it. Its rows are the buttons of the menu, one font for all
+@mixin column-bar-menu-panel {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    min-width: 150px;
+    white-space: nowrap;
+
+    .game-button {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        font-size: 12px;
+    }
+}
+
 @mixin active-gradient {
     background: linear-gradient(135deg, rgba($shadow-purple, 0.3) 0%, rgba($deep-purple, 0.5) 100%);
 }
@@ -320,6 +353,55 @@ $column-tab-underline: 2px;
     background: $shadow-grey;
     border: 1px solid $ash-grey;
     padding: 1.25rem;
+}
+
+// The panel on the right of a window of cards ( the library searched, the cards looked at ) : DOM,
+// laid over the window, its size and place set from the window's layout
+@mixin wield-actions-panel {
+    position: absolute;
+    transform-origin: top right;
+    background-color: transparent;
+    box-sizing: border-box;
+    padding: 5px;
+    border-left: solid 2px light-dark(black, $dusk-grey-7);
+    color: var(--ui-panel-text);
+
+    display: flex;
+    flex-direction: column;
+}
+
+// What the game is waiting on : a box in the color of `--decision-color` ( the glow of the card it
+// is about ), with a haze that slowly breathes around it like the glow of the cards. The box has
+// a 2px border.
+@mixin decision-frame {
+    border-color: var(--decision-color);
+    background: color-mix(in srgb, var(--decision-color) 28%, var(--ui-floating-bg));
+    animation: DecisionHaze 2.4s ease-in-out infinite;
+}
+
+// A triangle on the side of what the box is about, its base on the border of the box. The class
+// tells the side of the box it is on ( `stem-below` : the box is below, the triangle on its top
+// edge ), `--stem-x` where along the edge ( the middle by default ).
+@mixin decision-stem {
+    &.stem-above::before,
+    &.stem-below::before {
+        content: '';
+        position: absolute;
+        left: var(--stem-x, 50%);
+        margin-left: -7px;
+        border-left: solid 7px transparent;
+        border-right: solid 7px transparent;
+    }
+
+    &.stem-below::before {
+        top: -9px;
+        border-bottom: solid 7px var(--decision-color);
+    }
+
+    &.stem-above::before {
+        bottom: -9px;
+        border-top: solid 7px var(--decision-color);
+    }
 }
 
 @mixin list-item {
@@ -435,6 +517,26 @@ $column-tab-underline: 2px;
     letter-spacing: 0.06em;
     line-height: 15px;
     text-transform: uppercase;
+}
+
+// The color of a window ( an action, a combat, a referendum ) by its kind class, as `--window-color`
+@mixin window-kind-colors {
+    &.action {
+        --window-color: var(--ui-window-action);
+    }
+
+    &.combat {
+        --window-color: var(--ui-window-combat);
+    }
+
+    &.referendum {
+        --window-color: var(--ui-window-referendum);
+    }
+}
+
+// The light tint of a window's color : the bar on the left of the lines is the author's
+@mixin window-tint {
+    background: color-mix(in srgb, var(--window-color) 8%, transparent);
 }
 
 @mixin new-badge {

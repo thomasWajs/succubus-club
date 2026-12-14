@@ -1,16 +1,19 @@
 <template>
-    <template v-if="pending">
-        <CentralPanel
-            v-if="allocation"
-            class="engine-choices"
-            :title="t('engine.windows.referendumTerms')"
+    <!-- One decision, one panel : what the engine asks, whatever the kinds of its options -->
+    <EngineChoicesSection
+        v-if="pending && shown"
+        :class="{ 'is-held': !engine.pending }"
+        :embedded="embedded"
+        :title="engineWindowName(pending.window)"
+    >
+        <div
+            v-if="pending.prompt && asks"
+            class="engine-choices-prompt"
         >
-            <div
-                v-if="pending.prompt"
-                class="engine-choices-prompt"
-            >
-                <EngineText :text="pending.prompt" />
-            </div>
+            <EngineText :text="pending.prompt" />
+        </div>
+
+        <template v-if="allocation">
             <div class="engine-choices-hint">
                 {{
                     allocation.min_nonzero > 1 ?
@@ -52,268 +55,147 @@
             >
                 {{ allocationProblem || t('engine.choices.allocateButton') }}
             </button>
-        </CentralPanel>
+        </template>
 
-        <CentralPanel
-            v-if="pending.votes || methuselahVotes.length > 0"
-            class="engine-choices"
-        >
-            <div
-                v-if="pending.votes"
-                class="engine-choices-buttons"
-            >
-                <button
-                    v-if="pending.votes.favor > 0"
-                    class="game-button"
-                    @click="engineVoteAll(true)"
-                >
-                    {{ t('engine.choices.allVotesFor', { votes: pending.votes.favor }) }}
-                </button>
-                <button
-                    v-if="pending.votes.against > 0"
-                    class="game-button"
-                    @click="engineVoteAll(false)"
-                >
-                    {{ t('engine.choices.allVotesAgainst', { votes: pending.votes.against }) }}
-                </button>
-            </div>
-            <div
-                v-if="methuselahVotes.length > 0"
-                class="engine-choices-buttons"
-            >
-                <button
-                    v-for="option in methuselahVotes"
-                    :key="option.index"
-                    class="game-button"
-                    @click="choose(option)"
-                >
-                    <EngineText
-                        :text="option.text ?? ''"
-                        plain
-                    />
-                </button>
-            </div>
-            <div
-                v-if="pending.votes"
-                class="engine-choices-hint"
-            >
-                {{ t('engine.choices.playCardsFirst') }}
-            </div>
-        </CentralPanel>
-
-        <CentralPanel
+        <div
             v-if="xValues.length > 0"
-            class="engine-choices"
-            :title="pending.prompt ? engineWindowName(pending.window) : t('engine.choices.chooseX')"
+            class="engine-choices-row"
         >
-            <div
-                v-if="pending.prompt"
-                class="engine-choices-prompt"
+            <button
+                class="game-button small"
+                :disabled="xAt == 0"
+                @click="xAt--"
             >
-                <EngineText :text="pending.prompt" />
-            </div>
-            <div class="engine-choices-row">
-                <button
-                    class="game-button small"
-                    :disabled="xAt == 0"
-                    @click="xAt--"
-                >
-                    −
-                </button>
-                <strong class="engine-choices-amount">{{ xValues[xAt]?.amount }}</strong>
-                <button
-                    class="game-button small"
-                    :disabled="xAt >= xValues.length - 1"
-                    @click="xAt++"
-                >
-                    +
-                </button>
-                <button
-                    class="game-button"
-                    @click="choose(xValues[xAt])"
-                >
-                    <EngineText
-                        :text="xValues[xAt]?.text ?? ''"
-                        plain
-                    />
-                </button>
-            </div>
-        </CentralPanel>
-
-        <CentralPanel
-            v-if="combatOptions.length > 0 || pending.combat"
-            class="engine-choices"
-            :title="combatTitle"
-        >
-            <div
-                v-if="pending.combat && pending.combat.sides.length > 0"
-                class="engine-combat-sides"
+                −
+            </button>
+            <strong class="engine-choices-amount">{{ xValues[xAt]?.amount }}</strong>
+            <button
+                class="game-button small"
+                :disabled="xAt >= xValues.length - 1"
+                @click="xAt++"
             >
-                <div
-                    v-for="(side, i) in pending.combat.sides"
-                    :key="i"
-                    class="engine-combat-side"
-                    :class="{ own: side.own, opponent: pending.combat.involved && !side.own }"
-                >
-                    <span class="engine-combat-name">{{ side.name }}</span>
-                    <span
-                        v-if="side.strike"
-                        class="engine-combat-strike"
-                        >{{ side.strike }}</span
-                    >
-                    <span
-                        v-else
-                        class="engine-combat-choosing"
-                        >{{ t('engine.combat.choosing') }}</span
-                    >
-                    <span
-                        v-if="side.second"
-                        class="engine-combat-second"
-                    >
-                        {{ t('engine.combat.beside', { name: side.second }) }}
-                        <span
-                            v-if="side.secondStrike"
-                            class="engine-combat-strike"
-                            >{{ side.secondStrike }}</span
-                        >
-                        <span
-                            v-else
-                            class="engine-combat-choosing"
-                            >{{ t('engine.combat.choosing') }}</span
-                        >
-                    </span>
-                    <span
-                        v-if="side.maneuvers > 0 || side.presses > 0"
-                        class="engine-combat-banked"
-                    >
-                        {{ banked(side) }}
-                    </span>
-                </div>
-            </div>
-            <div class="engine-choices-buttons">
-                <button
-                    v-for="option in combatOptions"
-                    :key="option.index"
-                    class="game-button"
-                    @click="choose(option)"
-                    @mouseenter="hoverEngineCard(engineOptionCards(option)[0])"
-                    @mouseleave="hoverEngineCard(null)"
-                >
-                    <EngineText
-                        :text="option.text ?? ''"
-                        plain
-                    />
-                </button>
-                <button
-                    v-for="choice in pending.combat ? cards : []"
-                    :key="choice.key"
-                    class="game-button"
-                    @click="stage(choice)"
-                    @mouseenter="hoverEngineCard(choice.card)"
-                    @mouseleave="hoverEngineCard(null)"
-                >
-                    <EngineText
-                        :text="choice.label"
-                        plain
-                    />
-                </button>
-            </div>
-            <div
-                v-if="pending.combat && cards.length > 0"
-                class="engine-choices-hint"
-            >
-                {{ t('engine.choices.strikeHint') }}
-            </div>
-        </CentralPanel>
-
-        <CentralPanel
-            v-if="!pending.combat && cards.length > 0"
-            class="engine-choices"
-            :title="engineWindowName(pending.window)"
-        >
-            <div class="engine-choices-buttons">
-                <button
-                    v-for="choice in cards"
-                    :key="choice.key"
-                    class="game-button small"
-                    @click="stage(choice)"
-                    @mouseenter="hoverEngineCard(choice.card)"
-                    @mouseleave="hoverEngineCard(null)"
-                >
-                    <EngineText
-                        :text="choice.label"
-                        plain
-                    />
-                </button>
-            </div>
-        </CentralPanel>
-
-        <CentralPanel
-            v-if="leftovers.length > 0"
-            class="engine-choices"
-            :title="engineWindowName(pending.window)"
-        >
-            <div
-                v-if="pending.prompt"
-                class="engine-choices-prompt"
-            >
-                <EngineText :text="pending.prompt" />
-            </div>
-            <EngineNameCard
-                v-for="option in namings"
-                :key="option.index"
-                :option="option"
+                +
+            </button>
+            <EngineButton
+                :text="xValues[xAt] ? engineOptionText(xValues[xAt]) : ''"
+                @click="choose(xValues[xAt])"
+                @mouseenter="hoverX"
+                @mouseleave="hoverEngineCard(null)"
             />
-            <div class="engine-choices-buttons">
-                <button
-                    v-for="option in buttons"
-                    :key="option.index"
-                    class="game-button small"
-                    @click="choose(option)"
-                    @mouseenter="hoverEngineCard(engineOptionCards(option)[0])"
-                    @mouseleave="hoverEngineCard(null)"
-                >
-                    <EngineText
-                        :text="option.text ?? ''"
-                        plain
-                    />
-                </button>
-            </div>
-        </CentralPanel>
-    </template>
+        </div>
+
+        <!-- The cards or players to pick among : they glow on the table too -->
+        <div
+            v-if="shownPicks.length > 0"
+            class="engine-choices-hint"
+        >
+            {{ t('engine.staging.pickOrChoose') }}
+        </div>
+
+        <EngineNameCard
+            v-for="option in namings"
+            :key="option.index"
+            :option="option"
+        />
+
+        <EngineButtons>
+            <EngineButton
+                v-for="option in methuselahVotes"
+                :key="option.index"
+                :text="engineOptionText(option)"
+                @click="choose(option)"
+            />
+            <EngineButton
+                v-for="option in shownPicks"
+                :key="option.index"
+                class="small"
+                :text="engineOptionText(option)"
+                @click="choose(option)"
+                @mouseenter="hoverEngineCard(engineOptionCards(option)[0])"
+                @mouseleave="hoverEngineCard(null)"
+            />
+            <EngineButton
+                v-for="choice in shownCards"
+                :key="choice.key"
+                class="small"
+                :text="choice.label"
+                @click="stage(choice, $event)"
+                @mouseenter="hoverEngineCard(choice.card)"
+                @mouseleave="hoverEngineCard(null)"
+            />
+            <EngineButton
+                v-if="offersPaths"
+                class="small"
+                :text="t('engine.declinePaths')"
+                :title="t('engine.declinePathsTitle')"
+                @click="declinePaths"
+            />
+            <EngineButton
+                v-for="option in buttons"
+                :key="option.index"
+                class="small"
+                :text="engineOptionText(option)"
+                @click="choose(option)"
+                @mouseenter="hoverEngineCard(engineOptionCards(option)[0])"
+                @mouseleave="hoverEngineCard(null)"
+            />
+
+            <EngineOrPass
+                v-if="orPass"
+                :option="orPass"
+                :alone="!hasChoices"
+            />
+        </EngineButtons>
+    </EngineChoicesSection>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { t } from '@/client/i18n/index.ts'
-import { engineWindowName } from '@/client/engine/labels.ts'
+import { engineOptionText, engineWindowName } from '@/client/engine/labels.ts'
 import { hoverEngineCard } from '@/client/engine/cardCloseUp.ts'
+import { engineShownPending } from '@/client/engine/heldPending.ts'
 import EngineText from '@/client/ui/ingame/engine/EngineText.vue'
+import EngineButton from '@/client/ui/ingame/engine/EngineButton.vue'
+import EngineButtons from '@/client/ui/ingame/engine/EngineButtons.vue'
 import EngineNameCard from '@/client/ui/ingame/engine/EngineNameCard.vue'
-import CentralPanel from '@/client/ui/ingame/topArea/central/CentralPanel.vue'
+import EngineOrPass from '@/client/ui/ingame/engine/EngineOrPass.vue'
+import EngineChoicesSection from '@/client/ui/ingame/engine/EngineChoicesSection.vue'
 import { useEngineStore } from '@/client/store/engine.ts'
-import type { EngineCombatSideView, EngineStagingChoice } from '@/client/engine/types.ts'
+import type { EngineStagingChoice } from '@/client/engine/types.ts'
 import {
     engineAllocate,
     engineChooseOption,
+    engineDeclinePaths,
     engineOptionCards,
     engineTarget,
-    engineVoteAll,
 } from '@/client/engine/session.ts'
 import {
     engineCardChoices,
-    engineCombatOptions as combatOf,
+    engineChoicesPlace,
+    engineCombatMoves,
     engineLeftoverOptions,
     engineMethuselahVoteOptions,
     engineNarrowStaging,
+    enginePlainPass,
+    engineSourceOf,
+    engineStaging,
     engineXOptions,
+    isPick,
 } from '@/client/engine/interaction.ts'
 import type { OptionView, Target } from '@/client/engine/api.ts'
 import { Card } from '@/shared/model/Card.ts'
 
+defineProps<{
+    // Inside the panel of an action, a combat or a referendum, instead of panels of their own
+    embedded?: boolean
+}>()
+
 const engine = useEngineStore()
 
-const pending = computed(() => engine.pending)
+// The decision just answered stays up between two transfers ( engineShownPending ), the panel
+// would flash otherwise : while there is no pending decision it can't be clicked ( is-held )
+const pending = computed(() => engineShownPending())
 const leftovers = engineLeftoverOptions
 const namings = computed(() => leftovers.value.filter(option => option.kind == 'name_card'))
 const buttons = computed(() => leftovers.value.filter(option => option.kind != 'name_card'))
@@ -367,44 +249,68 @@ const xValues = computed(() => engineXOptions(pending.value?.options ?? []))
 const xAt = ref(0)
 watch(xValues, () => (xAt.value = 0))
 
-const combatOptions = computed(() => combatOf(pending.value?.options ?? []))
-
-function banked(side: EngineCombatSideView): string {
-    const parts = []
-    if (side.maneuvers > 0) {
-        parts.push(t('engine.combat.maneuvers', { count: side.maneuvers }))
-    }
-    if (side.presses > 0) {
-        parts.push(t('engine.combat.presses', { count: side.presses }))
-    }
-    return parts.join(', ')
+function hoverX() {
+    const option = xValues.value[xAt.value]
+    hoverEngineCard(option ? engineOptionCards(option)[0] : null)
 }
-
-function rangeName(range: string): string {
-    return (
-        range == 'close' ? t('engine.ranges.close')
-        : range == 'long' ? t('engine.ranges.long')
-        : t('engine.ranges.unknown')
-    )
-}
-
-const combatTitle = computed(() => {
-    const combat = pending.value?.combat
-    return combat ?
-            t('engine.choices.combatTitle', {
-                first: combat.minions[0],
-                second: combat.minions[1],
-                round: combat.round,
-                range: rangeName(combat.range),
-            })
-        :   t('engine.choices.afterBlock')
-})
 
 const cards = computed(() => engineCardChoices(pending.value?.options ?? []))
+const picks = computed(() => pending.value?.options.filter(isPick) ?? [])
 
-function stage(choice: EngineStagingChoice) {
+// The picks wait while a choice is staged ( it is the one answered ) ; in a combat, the combat's
+// own panel lists the cards
+const shownPicks = computed(() => (engineStaging.value ? [] : picks.value))
+const shownCards = computed(() => (pending.value?.combat ? [] : cards.value))
+
+// What the prompt asks about : a number, points to give, a pick, a button. Not the votes or the
+// cards alone, which the panel around them already explains
+const asks = computed(
+    () =>
+        !!allocation.value ||
+        xValues.value.length > 0 ||
+        shownPicks.value.length > 0 ||
+        leftovers.value.length > 0,
+)
+
+// The panel's own contents, and the votes the referendum's panel lists beside them
+const hasChoices = computed(
+    () =>
+        asks.value ||
+        methuselahVotes.value.length > 0 ||
+        shownCards.value.length > 0 ||
+        (engineChoicesPlace.value == 'referendum' && !!pending.value?.votes),
+)
+
+// A block may be attempted : the minions that can block have their buttons on the table, and not
+// blocking is a pass the player would not think of, so it is always in the panel
+const mayBlock = computed(() => !!pending.value?.decline)
+
+const shown = computed(() => hasChoices.value || mayBlock.value)
+
+// Passing is one of the choices : at the end of their buttons, where the player is looking, not
+// only in the fixed button at the top of the screen. The combat's panel holds it at the end of its
+// own moves, when it lists some.
+const orPass = computed(() =>
+    shown.value && !engineCombatMoves.value ? enginePlainPass.value : undefined,
+)
+
+// A Sabbat vampire may follow a path, which comes at every influence phase : the way to be done
+// with it until the end of the game is offered beside it ( it comes back from the engine settings )
+const offersPaths = computed(
+    () =>
+        !engineStaging.value &&
+        !pending.value?.combat &&
+        !!pending.value?.options.some(option => option.kind == 'follow_path'),
+)
+
+function declinePaths() {
     hoverEngineCard(null)
-    engineNarrowStaging(choice.options)
+    engineDeclinePaths(true)
+}
+
+function stage(choice: EngineStagingChoice, event: MouseEvent) {
+    hoverEngineCard(null)
+    engineNarrowStaging(choice.options, false, engineSourceOf(event))
 }
 
 function choose(option: OptionView) {
@@ -414,8 +320,21 @@ function choose(option: OptionView) {
 </script>
 
 <style lang="scss">
-.central-panel.engine-choices {
+.engine-choices {
     gap: 6px;
+
+    // The decision answered, held on screen until the next one comes
+    &.is-held {
+        pointer-events: none;
+    }
+
+    // In the panel that holds them : laid out like the panel's own content
+    &.embedded {
+        align-self: stretch;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
 
     .engine-choices-prompt {
         font-size: 15px;
@@ -440,44 +359,6 @@ function choose(option: OptionView) {
     .engine-choices-amount {
         min-width: 1.5em;
         text-align: center;
-    }
-
-    .engine-combat-sides {
-        align-self: stretch;
-        display: flex;
-        justify-content: center;
-        gap: 12px;
-        font-size: 14px;
-    }
-
-    .engine-combat-side {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        min-width: 0;
-        flex: 1 1 0;
-        padding: 3px 8px;
-        border: 1px solid var(--ui-divider);
-
-        .engine-combat-name {
-            font-weight: bold;
-        }
-
-        .engine-combat-choosing {
-            font-style: italic;
-            opacity: 0.7;
-        }
-
-        .engine-combat-banked,
-        .engine-combat-second {
-            font-size: 12px;
-        }
-
-        &.opponent .engine-combat-strike {
-            font-size: 16px;
-            font-weight: bold;
-            color: var(--ui-danger-text);
-        }
     }
 
     .engine-choices-buttons {

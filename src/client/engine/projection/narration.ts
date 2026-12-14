@@ -7,6 +7,7 @@
 
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import type { Card } from '@/shared/model/Card.ts'
+import type { LogWindowMarker } from '@/shared/types/history.ts'
 import type { Cause, Event, OptionView, TableView, Zone } from '@/client/engine/api.ts'
 import type { TableLookup } from '@/client/engine/types.ts'
 import type { Reason, TableDiff } from '@/client/engine/projection/diff.ts'
@@ -27,9 +28,48 @@ function resolvedEffects(event: EventOf<'resolved'>): string | undefined {
     return at < 0 ? undefined : event.text?.slice(at + RESOLVES.length)
 }
 
+// What the engine says of a blocked action ( "X's action is blocked by Y" ), which `action_blocked`
+// told as it happened
+const BLOCKED_BY = ' is blocked by '
+
+// What an event says, in the engine's words. The end of a blocked action says no more than that the
+// action ends : who blocked it was told by `action_blocked`, ahead of the combat. The other ends
+// keep their words ( the outcome, an oust ), and so does a block with no blocker named
+function wordsOf(event: Event): string | undefined {
+    const text = event.text ?? undefined
+    if (event.kind == 'action_ends' && event.outcome == 'blocked' && event.blocker != null) {
+        const at = text?.indexOf(BLOCKED_BY) ?? -1
+        if (text && at >= 0) {
+            return `${text.slice(0, at)} ends`
+        }
+    }
+    return text
+}
+
 // The seat an event is about, when it names one : whose line it is
 function seatOf(event: Event): number | undefined {
     return 'seat' in event && typeof event.seat == 'number' ? event.seat : undefined
+}
+
+// What an event opens or closes : an action, a combat, a referendum ( no event tells it begins : its
+// first state does )
+function windowOf(event: Event, isReferendumOpen: boolean): LogWindowMarker | undefined {
+    switch (event.kind) {
+        case 'action_starts':
+            return { kind: 'action', role: 'start' }
+        case 'action_ends':
+            return { kind: 'action', role: 'end' }
+        case 'combat_begins':
+            return { kind: 'combat', role: 'start' }
+        case 'combat_ends':
+            return { kind: 'combat', role: 'end' }
+        case 'referendum_state':
+            return isReferendumOpen ? undefined : { kind: 'referendum', role: 'start' }
+        case 'referendum_ends':
+            return { kind: 'referendum', role: 'end' }
+        default:
+            return undefined
+    }
 }
 
 export class TableNarration {
@@ -57,6 +97,8 @@ export class TableNarration {
         let active = activeSeat
         // The events another one told for ( the blood of a transfer, told with its pool )
         const told = new Set<Event>()
+        // A referendum in progress : its first state is its start
+        let isReferendumOpen = this.diff.isWindowOpen('referendum')
         events.forEach((event, index) => {
             if (told.has(event)) {
                 return
@@ -98,11 +140,22 @@ export class TableNarration {
                     this.moved(event, choice)
                     break
             }
-            // What no mutation told is the engine's own words
-            if (event.text && !TOLD_ELSEWHERE.has(event.kind)) {
-                this.diff.say(event.text, seatOf(event) ?? active)
-            }
+            // What no mutation told is the engine's own words. The line of an action, combat or
+            // referendum beginning or ending opens or closes its window
+            isReferendumOpen = this.tellWords(event, active, isReferendumOpen)
         })
+    }
+
+    // The engine's own words of an event, when no mutation told them. Whether a referendum is in
+    // progress after it
+    private tellWords(event: Event, active: number, isReferendumOpen: boolean): boolean {
+        const text = wordsOf(event)
+        if (!text || TOLD_ELSEWHERE.has(event.kind)) {
+            return isReferendumOpen
+        }
+        const window = windowOf(event, isReferendumOpen)
+        this.diff.say(text, seatOf(event) ?? active, window)
+        return window?.kind == 'referendum' ? window.role == 'start' : isReferendumOpen
     }
 
     // A withdrawal the view no longer shows : the engine's undo took it back

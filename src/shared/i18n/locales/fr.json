@@ -15,6 +15,7 @@
         "no": "Non",
         "close": "Fermer",
         "dontShowAgain": "Ne plus afficher",
+        "gotIt": "Compris",
         "hiddenCard": "Carte cachée"
     },
     "deck": {
@@ -392,9 +393,9 @@
     },
     "engineNotice": {
         "title": "Jouer contre des bots",
-        "intro": "Tirez une chaise, les bots vous attendent ! Le moteur zero-vtes arbitre la table : chaque coup respecte les règles. Jouez comme à une vraie table : déplacez vos cartes, le moteur s'occupe du reste.",
-        "recording": "Vos parties aident à améliorer le moteur : les decks et chaque décision sont {recorded}, jamais votre nom.",
-        "recorded": "enregistrés de façon anonyme et conservés 2 ans",
+        "welcome": "Tirez une chaise, les bots vous attendent !",
+        "rules": "Le moteur zero-vtes arbitre la table : chaque coup respecte les règles.",
+        "play": "Jouez comme à une vraie table : déplacez vos cartes, le moteur s'occupe du reste.",
         "understood": "Compris"
     },
     "engineResume": {
@@ -513,7 +514,6 @@
         "advanceTurn": "Avancer le tour",
         "nextPhase": "Phase suivante",
         "previousPhase": "Phase précédente",
-        "goToPhase": "Phase : {phase}",
         "moveCardUp": "Déplacer la carte vers le haut",
         "moveCardDown": "Déplacer la carte vers le bas",
         "moveCardLeft": "Déplacer la carte vers la gauche",
@@ -692,8 +692,10 @@
         "methuselahVotes": "Voix du Mathusalem",
         "inFavour": "Pour",
         "against": "Contre",
-        "allInFavour": "Tous pour",
-        "allAgainst": "Tous contre",
+        "allInFavour": "Tous pour ( {votes} )",
+        "allAgainst": "Tous contre ( {votes} )",
+        "allInFavourBallots": "Tous pour ( {votes} + {count} bulletin | {votes} + {count} bulletins )",
+        "allAgainstBallots": "Tous contre ( {votes} + {count} bulletin | {votes} + {count} bulletins )",
         "priscii": "Prisci",
         "subInFavour": "{count} pour",
         "subAgainst": "{count} contre",
@@ -786,7 +788,6 @@
         "connected": "Connectés ({count})",
         "manual": "Manuel",
         "manualHeadsUp": "Consultez l'onglet {manual} pour de l'aide et les commandes du jeu !",
-        "gotIt": "Compris",
         "hideTimes": "Masquer les heures du journal",
         "showTimes": "Afficher les heures du journal",
         "shrink": "Réduire",
@@ -1144,18 +1145,24 @@
                 "uncontrolled": "Votre région incontrôlée"
             },
             "other": {
-                "hand": "La main de P{seat}",
-                "library": "Le dessus de la bibliothèque de P{seat}",
-                "crypt": "Le dessus de la crypte de P{seat}",
-                "uncontrolled": "La région incontrôlée de P{seat}"
+                "hand": "La main de {player}",
+                "library": "Le dessus de la bibliothèque de {player}",
+                "crypt": "Le dessus de la crypte de {player}",
+                "uncontrolled": "La région incontrôlée de {player}"
             },
-            "title": "{zone} : ce que vous avez regardé",
-            "noCard": "Aucune carte",
-            "unknownCard": "une carte"
+            "title": "{zone} : ce que vous avez regardé"
         },
         "gameOver": "Partie terminée",
         "pass": "Passer",
-        "declineBlock": "Renoncer à bloquer",
+        "declineBlock": "Ne pas bloquer",
+        "passEnd": {
+            "unlock": "Fin : redressement",
+            "master": "Fin : maître",
+            "minion": "Fin : serviteur",
+            "influence": "Fin : influence",
+            "turn": "Fin du tour"
+        },
+        "continue": "Continuer",
         "errors": {
             "unreachable": "Le serveur du moteur est injoignable",
             "unreachableStatus": "Le serveur du moteur est injoignable : {status}",
@@ -1168,7 +1175,38 @@
         },
         "state": {
             "turn": "{player} : {window}",
-            "stopped": "Le moteur s'est arrêté : {reason}"
+            "stopped": "Le moteur s'est arrêté : {reason}",
+            "rejoining": "Connexion perdue : retour dans la partie…",
+            "paused": "La partie a été mise en pause après une longue inactivité",
+            "resume": "Reprendre la partie"
+        },
+        "status": {
+            "busy": "Les bots réfléchissent",
+            "decision": "À vous de décider",
+            "paused": "En attente de votre signal pour continuer",
+            "stopped": "La partie n'est pas en cours"
+        },
+        "settings": {
+            "title": "Réglages des bots",
+            "collapse": "Masquer les réglages des bots",
+            "expand": "Afficher les réglages des bots",
+            "speed": {
+                "title": "Vitesse des bots",
+                "instant": "Instantanée",
+                "fast": "Rapide",
+                "moderate": "Modérée",
+                "slow": "Lente"
+            },
+            "pause": "Pause après les actions",
+            "pauseTitle": "À la fin d'une action, d'un combat ou d'un référendum, le vôtre ou celui d'un bot, attendre que vous appuyiez sur Continuer",
+            "smart": "Ignorer demandes inutiles",
+            "smartTitle": "Activé, le jeu écarte les options qui n'ont d'intérêt qu'à leur propre moment, et passe à votre place quand vous n'avez pas d'autre choix. Désactivé, il vous interroge à chaque moment, avec toutes les options légales.",
+            "dontBlock": "Je ne bloque pas",
+            "dontBlockTitle": "Le jeu passe à votre place à chaque tentative de blocage, sans vous demander. Il écarte aussi les autres cartes que vous pourriez jouer à ce moment.",
+            "dontCancel": "Je n'annule pas",
+            "dontCancelTitle": "Le jeu passe à votre place chaque fois qu'une carte est jouée, sans vous proposer de l'annuler. Il écarte aussi les autres cartes que vous pourriez jouer à ce moment.",
+            "paths": "Ne pas proposer de voies",
+            "pathsTitle": "Un vampire du Sabbat peut suivre une voie : le jeu la propose à chaque phase d'influence. Activé, il cesse jusqu'à la fin de cette partie. Désactivé, les voies sont de nouveau proposées."
         },
         "notices": {
             "capacity": "Au-delà de sa capacité ( {capacity} ) : l'excédent se perd quand il est influencé",
@@ -1177,31 +1215,26 @@
         "playerPoints": "{player} : {points} PV",
         "ranges": {
             "close": "contact",
-            "long": "distance",
-            "unknown": "portée inconnue"
+            "long": "distance"
         },
         "levels": {
             "superior": "supérieur",
             "inferior": "inférieur"
         },
-        "header": {
-            "bleed": "Morsure {amount}",
+        "figures": {
             "transfersLeft": "{count} transfert restant | {count} transferts restants",
-            "mustHunt": "{minions} doit chasser d'abord | {minions} doivent chasser d'abord",
-            "rejoining": "Connexion perdue : retour dans la partie…",
-            "yourDecision": "Votre décision : {window}",
-            "yourDecisionNow": "Votre décision"
+            "mustHunt": "{minions} doit chasser d'abord | {minions} doivent chasser d'abord"
         },
-        "played": {
-            "title": "Joué pendant l'action",
-            "plays": "{who} joue {card}"
+        "cancel": {
+            "title": "L'annuler ?",
+            "plays": "{player} joue {card}",
+            "hint": "Jouez une carte lumineuse pour l'annuler, ou passez."
         },
         "nameCard": {
             "placeholder": "Nommer une carte",
             "failed": "Les cartes n'ont pas pu être récupérées"
         },
         "staging": {
-            "yourChoice": "Votre choix",
             "pickOrChoose": "Cliquez sur une carte lumineuse, ou :",
             "confirm": "Confirmer :",
             "askCard": "Quelle carte ? Cliquez dessus sur la table, ou :",
@@ -1221,20 +1254,28 @@
             "allocateButton": "Répartir",
             "pointsLeft": "{count} point restant | {count} points restants",
             "pointsMin": "Des points à {min} d'entre eux au moins",
-            "allVotesFor": "Tous mes votes pour ( {votes} )",
-            "allVotesAgainst": "Tous mes votes contre ( {votes} )",
-            "playCardsFirst": "Jouez d'abord vos cartes : les votes bonus d'un vampire ne comptent qu'avant son vote.",
-            "chooseX": "Choisir X",
             "afterBlock": "Après le blocage",
-            "combatTitle": "{first} contre {second} — round {round}, {range}",
-            "strikeHint": "Les cartes de frappe et les manœuvres de votre main sont lumineuses : cliquez dessus ou faites-les glisser."
+            "or": "ou"
         },
         "combat": {
             "choosing": "choisit…",
             "unknownMinion": "un serviteur",
             "beside": "{name} à côté :",
             "maneuvers": "{count} manœuvre | {count} manœuvres",
-            "presses": "{count} poursuite | {count} poursuites"
+            "presses": "{count} poursuite | {count} poursuites",
+            "round": "Round {round}",
+            "steps": {
+                "beforeRange": "Avant la portée",
+                "range": "Portée",
+                "beforeStrikes": "Avant les frappes",
+                "strike": "Frappe",
+                "beforeResolution": "Avant la résolution",
+                "prevention": "Prévention des dégâts",
+                "preventionAllocation": "Dégâts aggravés prévenus",
+                "additionalStrikes": "Frappes supplémentaires",
+                "press": "Poursuite",
+                "endOfRound": "Fin du round"
+            }
         },
         "terms": {
             "calledBy": "appelé par {card}",
@@ -1248,6 +1289,10 @@
         "yourMethuselah": "Votre Mathusalem",
         "playCard": "Jouer {card}",
         "useCard": "Utiliser {card}",
+        "followPath": "{card} suit une voie",
+        "declinePaths": "Plus de voies cette partie",
+        "declinePathsTitle": "Cesse de proposer les voies jusqu'à la fin de cette partie. Elles reviennent depuis les réglages des bots.",
+        "followThePath": "Suivre {path} (-1 sang)",
         "onCard": {
             "resolve": "Résoudre",
             "burnBlood": "Brûler 1 sang",
@@ -1278,6 +1323,16 @@
             "back": "Retour",
             "backTitle": "Retour à un tour précédent",
             "author": "{author} : {text}"
+        },
+        "window": {
+            "action": "Action",
+            "combat": "Combat",
+            "referendum": "Référendum",
+            "inProgress": "En cours",
+            "cut": "Interrompu",
+            "lines": "{count} ligne | {count} lignes",
+            "expand": "Voir ce qui s'est passé",
+            "collapse": "Masquer ce qui s'est passé"
         },
         "changeBlood": "{amount} {blood} sur {card}",
         "changeCounter": "{amount} {counter} sur {card}",

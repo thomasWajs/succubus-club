@@ -10,16 +10,16 @@
 
             <div class="modal-actions">
                 <button
-                    class="resume-button"
-                    @click="choose('resume')"
-                >
-                    {{ t('engineResume.continue') }}
-                </button>
-                <button
                     class="new-button"
                     @click="choose('new')"
                 >
                     {{ t('engineResume.startNew') }}
+                </button>
+                <button
+                    class="resume-button"
+                    @click="choose('resume')"
+                >
+                    {{ t('engineResume.continue') }}
                 </button>
                 <button
                     class="cancel-button"

@@ -8,6 +8,11 @@
         :texture="displayedTexture.textureName"
         :frame="displayedTexture.frameName"
         :alpha="dragAttrs.isDragging ? CARD_DRAGGING_ALPHA : 1"
+        :tint="
+            engineDimmedInHand && !dragAttrs.isDragging ?
+                Colors.ENGINE_DIMMED_TINT.color
+            :   Colors.WHITE.color
+        "
         :scale="dragAttrs.isDragging ? dragAttrs.cardScale : cardAttrs.scale"
         @create="onImageCreate"
         @pointerover="onPointerOverHand"
@@ -23,22 +28,23 @@
             v-if="showGlowEffect"
             :key="glowColor"
             :color="glowColor"
-            :outerStrength="DEFAULT_GLOW_OUTER_STRENGTH"
+            :outerStrength="DEFAULT_GLOW_OUTER_STRENGTH * strengthFactor"
             :innerStrength="DEFAULT_GLOW_INNER_STRENGTH"
+            v-bind="glowShape"
         />
     </Image>
 
     <Rectangle
         ref="cardOutline"
         :key="key + 'cardOutline'"
-        :visible="!dragAttrs.isDragging && !!getCardOutlineColor"
+        :visible="!dragAttrs.isDragging && !!outline.color"
         :origin="0"
         :x="cardAttrs.x"
         :y="cardAttrs.y"
         :width="image ? image.displayWidth : 0"
         :height="image ? image.displayHeight : 0"
-        :lineWidth="CARD_OUTLINE_THICKNESS"
-        :strokeColor="getCardOutlineColor"
+        :lineWidth="outline.thickness"
+        :strokeColor="outline.color"
     />
 
     <!-- Hovered buttons -->
@@ -101,7 +107,7 @@
 
 <script setup lang="ts">
 import { t } from '@/client/i18n/index.ts'
-import { computed, ref, toRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, toRef } from 'vue'
 import { GameObjects, Geom, Input } from 'phaser'
 import { FxGlow, Image, Rectangle, refObj } from 'phavuer'
 
@@ -110,7 +116,6 @@ import {
     CARD_DRAGGING_ALPHA,
     CARD_HEIGHT,
     CARD_IN_HAND_SCALE,
-    CARD_OUTLINE_THICKNESS,
     CARD_WIDTH,
     DEFAULT_GLOW_INNER_STRENGTH,
     DEFAULT_GLOW_OUTER_STRENGTH,
@@ -131,6 +136,7 @@ import { useCardOutline } from '@/client/game/composables/useCardOutline.ts'
 import {
     dilateRectangle,
     getCardScale,
+    getScreenBounds,
     getWorldPoint,
     reorderCardIndex,
 } from '@/client/game/utils.ts'
@@ -139,13 +145,16 @@ import { selfCanPlay } from '@/client/state/self.ts'
 import { useCardTexture } from '@/client/game/composables/useCardTexture.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import { useCardGlow } from '@/client/game/composables/useCardGlow.ts'
+import { engineDimmed } from '@/client/engine/interaction.ts'
 import { engineHandOffers } from '@/client/engine/session.ts'
 import { engineCanDiscard, engineCanMoveToBottom, engineCanPlay } from '@/client/engine/dispatch.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 
-const { card, handWidth, interactive } = defineProps<{
+const { card, handWidth, handCenterX, interactive } = defineProps<{
     card: LibraryCard
     handWidth: number
+    // Where the cards are centered, in the hand : its middle unless something takes room on a side
+    handCenterX?: number
     interactive: boolean
 }>()
 
@@ -154,7 +163,7 @@ const gameBus = useGameBusStore()
 const gameState = useGameStateStore()
 const commands = useCommands()
 const { glowInHandEnabled } = useUIFeatures()
-const { showGlow, glowColor } = useCardGlow(
+const { showGlow, glowColor, strengthFactor, glowShape } = useCardGlow(
     () => card,
     () => glowInHandEnabled.value && selfCanPlay(card),
 )
@@ -189,10 +198,14 @@ const cardAttrs = computed((): CardAttrs => {
         const totalWidth = spacing * (handLength - 1) + CARD_WIDTH * CARD_IN_HAND_SCALE
         // In the standard full-width 2p game, right-align cards to sit under the right play area.
         // For Puppeteer hand sections (narrower width), always center.
+        // Centered on the table while they fit there, pushed aside by what limits the hand otherwise
         const offsetX =
             handWidth === HAND_WIDTH && players.is2pGame ?
                 handWidth - totalWidth
-            :   (handWidth - totalWidth) / 2
+            :   Math.min(
+                    Math.max(0, (handCenterX ?? handWidth / 2) - totalWidth / 2),
+                    Math.max(0, handWidth - totalWidth),
+                )
         x = offsetX + spacing * cardIndex
     }
 
@@ -279,7 +292,7 @@ function playCardFromHand(card: Card) {
  * Outline and bring to top on pointer over / selection area
  */
 
-const { showOverlayButtons, onPointerOver, onPointerOut, getCardOutlineColor } = useCardOutline(
+const { showOverlayButtons, onPointerOver, onPointerOut, outline } = useCardOutline(
     toRef(() => card),
     image,
     false,
@@ -378,6 +391,16 @@ const showGlowEffect = computed(() => !dragAttrs.isDragging && showGlow.value)
 
 const engineOffered = computed(() => engineHandOffers(card))
 
+// A card the engine does not offer steps back, unless it has a button of its own ( burn, To Bottom,
+// discard : in the discard phase any card of the hand can go, none glows, none steps back )
+const engineDimmedInHand = computed(
+    () =>
+        engineDimmed(card) &&
+        !engineOffered.value.burnForVote &&
+        !engineOffered.value.bottom &&
+        !engineOffered.value.discard,
+)
+
 // A button is there only when the engine would take its move ( the Play one with the same minion
 // as the click's )
 const canPlay = computed(() => {
@@ -391,6 +414,24 @@ const canPlay = computed(() => {
 const canDiscard = computed(() => !gameState.isEngine || engineCanDiscard(card))
 
 const canMoveToBottom = computed(() => !gameState.isEngine || engineCanMoveToBottom(card))
+
+/**
+ * Where the card is on the screen, for what is shown from it ( the engine's choices )
+ */
+
+function getBounds() {
+    return image.value ? getScreenBounds(image.value) : null
+}
+
+onMounted(() => {
+    gameBus.handCardsBounds[card.oid] = getBounds
+})
+onBeforeUnmount(() => {
+    // The card may already be drawn again by a new component ( its index in the hand changed )
+    if (gameBus.handCardsBounds[card.oid] === getBounds) {
+        delete gameBus.handCardsBounds[card.oid]
+    }
+})
 
 /**
  * Expose/Emit

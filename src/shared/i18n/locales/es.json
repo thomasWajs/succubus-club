@@ -15,6 +15,7 @@
         "no": "No",
         "close": "Cerrar",
         "dontShowAgain": "No volver a mostrar",
+        "gotIt": "Entendido",
         "hiddenCard": "Carta oculta"
     },
     "deck": {
@@ -392,9 +393,9 @@
     },
     "engineNotice": {
         "title": "Jugar contra bots",
-        "intro": "¡Acércate a la mesa, los bots te esperan! El motor zero-vtes arbitra la mesa, así que cada jugada sigue las reglas. Juega como en una mesa real: mueve tus cartas y el motor se encarga del resto.",
-        "recording": "Tus partidas ayudan a mejorar el motor: los mazos y cada decisión {recorded}, nunca tu nombre.",
-        "recorded": "se guardan de forma anónima y se conservan 2 años",
+        "welcome": "¡Acércate a la mesa, los bots te esperan!",
+        "rules": "El motor zero-vtes arbitra la mesa, así que cada jugada sigue las reglas.",
+        "play": "Juega como en una mesa real: mueve tus cartas y el motor se encarga del resto.",
         "understood": "Entendido"
     },
     "engineResume": {
@@ -513,7 +514,6 @@
         "advanceTurn": "Avanzar de turno",
         "nextPhase": "Fase siguiente",
         "previousPhase": "Fase anterior",
-        "goToPhase": "Fase: {phase}",
         "moveCardUp": "Mover la carta hacia arriba",
         "moveCardDown": "Mover la carta hacia abajo",
         "moveCardLeft": "Mover la carta hacia la izquierda",
@@ -692,8 +692,10 @@
         "methuselahVotes": "Votos del Matusalén",
         "inFavour": "A favor",
         "against": "En contra",
-        "allInFavour": "Todos a favor",
-        "allAgainst": "Todos en contra",
+        "allInFavour": "Todos a favor ( {votes} )",
+        "allAgainst": "Todos en contra ( {votes} )",
+        "allInFavourBallots": "Todos a favor ( {votes} + {count} papeleta | {votes} + {count} papeletas )",
+        "allAgainstBallots": "Todos en contra ( {votes} + {count} papeleta | {votes} + {count} papeletas )",
         "priscii": "Prisci",
         "subInFavour": "{count} a favor",
         "subAgainst": "{count} en contra",
@@ -786,7 +788,6 @@
         "connected": "Conectados ({count})",
         "manual": "Manual",
         "manualHeadsUp": "¡Echa un vistazo a la pestaña {manual} para ver la ayuda y los comandos del juego!",
-        "gotIt": "Entendido",
         "hideTimes": "Ocultar las horas del registro",
         "showTimes": "Mostrar las horas del registro",
         "shrink": "Reducir",
@@ -1144,18 +1145,24 @@
                 "uncontrolled": "Tu zona incontrolada"
             },
             "other": {
-                "hand": "La mano de P{seat}",
-                "library": "La parte superior de la biblioteca de P{seat}",
-                "crypt": "La parte superior de la cripta de P{seat}",
-                "uncontrolled": "La zona incontrolada de P{seat}"
+                "hand": "La mano de {player}",
+                "library": "La parte superior de la biblioteca de {player}",
+                "crypt": "La parte superior de la cripta de {player}",
+                "uncontrolled": "La zona incontrolada de {player}"
             },
-            "title": "{zone}: lo que has mirado",
-            "noCard": "Ninguna carta",
-            "unknownCard": "una carta"
+            "title": "{zone}: lo que has mirado"
         },
         "gameOver": "Partida terminada",
         "pass": "Pasar",
-        "declineBlock": "Renunciar a bloquear",
+        "declineBlock": "No bloquear",
+        "passEnd": {
+            "unlock": "Fin: enderezamiento",
+            "master": "Fin: heril",
+            "minion": "Fin: servil",
+            "influence": "Fin: influencia",
+            "turn": "Fin del turno"
+        },
+        "continue": "Continuar",
         "errors": {
             "unreachable": "No se puede contactar con el servidor del motor",
             "unreachableStatus": "No se puede contactar con el servidor del motor: {status}",
@@ -1168,7 +1175,38 @@
         },
         "state": {
             "turn": "{player}: {window}",
-            "stopped": "El motor se ha detenido: {reason}"
+            "stopped": "El motor se ha detenido: {reason}",
+            "rejoining": "Conexión perdida: volviendo a la partida…",
+            "paused": "La partida se pausó tras una larga inactividad",
+            "resume": "Reanudar la partida"
+        },
+        "status": {
+            "busy": "Los bots están decidiendo",
+            "decision": "Te toca decidir",
+            "paused": "Esperando a que continúes",
+            "stopped": "La partida no está en marcha"
+        },
+        "settings": {
+            "title": "Ajustes de los bots",
+            "collapse": "Ocultar los ajustes de los bots",
+            "expand": "Mostrar los ajustes de los bots",
+            "speed": {
+                "title": "Velocidad de los bots",
+                "instant": "Instantánea",
+                "fast": "Rápida",
+                "moderate": "Moderada",
+                "slow": "Lenta"
+            },
+            "pause": "Pausa tras las acciones",
+            "pauseTitle": "Al final de una acción, un combate o un referéndum, tuyo o de un bot, esperar a que pulses Continuar",
+            "smart": "Omitir preguntas inútiles",
+            "smartTitle": "Activado, el juego omite las opciones que solo importan en su propio momento y pasa por ti cuando no tienes otra opción. Desactivado, te pregunta en cada momento, con todas las opciones legales.",
+            "dontBlock": "No bloqueo",
+            "dontBlockTitle": "El juego pasa por ti en cada intento de bloqueo, sin preguntarte. También omite las demás cartas que podrías jugar en ese momento.",
+            "dontCancel": "No cancelo",
+            "dontCancelTitle": "El juego pasa por ti cada vez que se juega una carta, sin ofrecerte cancelarla. También omite las demás cartas que podrías jugar en ese momento.",
+            "paths": "No ofrecer sendas",
+            "pathsTitle": "Un vampiro del Sabbat puede seguir una senda: el juego la ofrece en cada fase de influencia. Activado, deja de hacerlo hasta el final de esta partida. Desactivado, las sendas se ofrecen de nuevo."
         },
         "notices": {
             "capacity": "Por encima de su capacidad ( {capacity} ): el exceso se pierde al ser influenciado",
@@ -1177,31 +1215,26 @@
         "playerPoints": "{player}: {points} PV",
         "ranges": {
             "close": "cerca",
-            "long": "lejos",
-            "unknown": "alcance desconocido"
+            "long": "lejos"
         },
         "levels": {
             "superior": "superior",
             "inferior": "inferior"
         },
-        "header": {
-            "bleed": "Sangrado {amount}",
+        "figures": {
             "transfersLeft": "{count} transferencia restante | {count} transferencias restantes",
-            "mustHunt": "{minions} debe cazar primero | {minions} deben cazar primero",
-            "rejoining": "Conexión perdida: volviendo a la partida…",
-            "yourDecision": "Tu decisión: {window}",
-            "yourDecisionNow": "Tu decisión"
+            "mustHunt": "{minions} debe cazar primero | {minions} deben cazar primero"
         },
-        "played": {
-            "title": "Jugado durante la acción",
-            "plays": "{who} juega {card}"
+        "cancel": {
+            "title": "¿Cancelarla?",
+            "plays": "{player} juega {card}",
+            "hint": "Juega una carta resaltada para cancelarla, o pasa."
         },
         "nameCard": {
             "placeholder": "Nombra una carta",
             "failed": "No se han podido obtener las cartas"
         },
         "staging": {
-            "yourChoice": "Tu elección",
             "pickOrChoose": "Haz clic en una carta resaltada, o:",
             "confirm": "Confirmar:",
             "askCard": "¿Qué carta? Haz clic en ella en la mesa, o:",
@@ -1221,20 +1254,28 @@
             "allocateButton": "Repartir",
             "pointsLeft": "{count} punto restante | {count} puntos restantes",
             "pointsMin": "Puntos para {min} de ellos como mínimo",
-            "allVotesFor": "Todos mis votos a favor ( {votes} )",
-            "allVotesAgainst": "Todos mis votos en contra ( {votes} )",
-            "playCardsFirst": "Juega antes las cartas: los votos extra de un vampiro solo cuentan antes de que vote.",
-            "chooseX": "Elegir X",
             "afterBlock": "Después del bloqueo",
-            "combatTitle": "{first} contra {second} — ronda {round}, {range}",
-            "strikeHint": "Las cartas de golpe y las maniobras de tu mano brillan: haz clic o arrástralas."
+            "or": "o"
         },
         "combat": {
             "choosing": "eligiendo…",
             "unknownMinion": "un siervo",
             "beside": "{name} a su lado:",
             "maneuvers": "{count} maniobra | {count} maniobras",
-            "presses": "{count} acoso | {count} acosos"
+            "presses": "{count} acoso | {count} acosos",
+            "round": "Ronda {round}",
+            "steps": {
+                "beforeRange": "Antes del alcance",
+                "range": "Alcance",
+                "beforeStrikes": "Antes de los golpes",
+                "strike": "Golpe",
+                "beforeResolution": "Antes de la resolución",
+                "prevention": "Prevención de daño",
+                "preventionAllocation": "Daño agravado prevenido",
+                "additionalStrikes": "Golpes adicionales",
+                "press": "Acoso",
+                "endOfRound": "Fin de la ronda"
+            }
         },
         "terms": {
             "calledBy": "convocado por {card}",
@@ -1248,6 +1289,10 @@
         "yourMethuselah": "Tu Matusalén",
         "playCard": "Jugar {card}",
         "useCard": "Usar {card}",
+        "followPath": "{card} sigue una senda",
+        "declinePaths": "No más sendas esta partida",
+        "declinePathsTitle": "Deja de ofrecer las sendas hasta el final de esta partida. Vuelven desde los ajustes de los bots.",
+        "followThePath": "Seguir {path} (-1 sangre)",
         "onCard": {
             "resolve": "Resolver",
             "burnBlood": "Quemar 1 de sangre",
@@ -1278,6 +1323,16 @@
             "back": "Volver",
             "backTitle": "Volver a un turno anterior",
             "author": "{author}: {text}"
+        },
+        "window": {
+            "action": "Acción",
+            "combat": "Combate",
+            "referendum": "Referéndum",
+            "inProgress": "En curso",
+            "cut": "Interrumpido",
+            "lines": "{count} línea | {count} líneas",
+            "expand": "Ver lo que ocurrió",
+            "collapse": "Ocultar lo que ocurrió"
         },
         "changeBlood": "{amount} {blood} en {card}",
         "changeCounter": "{amount} {counter} en {card}",

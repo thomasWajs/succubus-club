@@ -71,6 +71,7 @@
         :y="y + (image ? image.displayWidth / 2 : 0) + 5"
         :scale="CARD_IN_STACK_SCALE"
         :rotation="Math.PI / 2"
+        :tint="engineDimmedTop ? Colors.ENGINE_DIMMED_TINT.color : Colors.WHITE.color"
         @create="topCardInteractions.onCreate"
         @pointermove="topCardInteractions.onPointerMove"
         @pointerover="topCardInteractions.onPointerOver"
@@ -124,7 +125,11 @@ import {
     DEFAULT_GLOW_OUTER_STRENGTH,
     NUMBER_FONT_FAMILY,
 } from '@/shared/const/game.ts'
-import { engineDrawnRegions, engineSearchedRegions } from '@/client/engine/interaction.ts'
+import {
+    engineDimmed,
+    engineDrawnRegions,
+    engineSearchedRegions,
+} from '@/client/engine/interaction.ts'
 import { isLightUi } from '@/client/gateway/uiTheme.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { useGameBusStore } from '@/client/store/bus.ts'
@@ -225,4 +230,9 @@ const engineSearched = computed(() => engineSearchedRegions.value.includes(cardR
 const engineDrawn = computed(() => engineDrawnRegions.value.includes(cardRegion))
 
 const shouldGlow = computed(() => engineSearched.value || engineDrawn.value)
+
+// The top card is darkened with the other cards the engine does not offer ( not while its region glows )
+const engineDimmedTop = computed(
+    () => !shouldGlow.value && topCard.value != null && engineDimmed(topCard.value),
+)
 </script>
