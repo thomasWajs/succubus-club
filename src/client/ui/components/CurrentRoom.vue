@@ -966,6 +966,17 @@ function getDeckWarnings(user: User) {
 
 const isStartingGame = ref(false)
 
+// In SCS mode the server may refuse the launch after launchGame() returned : the room is not
+// started after all, and the host can try again.
+watch(
+    () => multiplayer.currentGameRoom?.isStarted,
+    isStarted => {
+        if (!isStarted) {
+            isStartingGame.value = false
+        }
+    },
+)
+
 async function tryLaunchGame() {
     isStartingGame.value = true
     try {

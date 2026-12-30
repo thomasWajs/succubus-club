@@ -9,7 +9,7 @@ import {
     handleSetupGame,
     leaveRoom,
 } from './rooms'
-import { errorMessageOf, RoomNotFound, UserNotIdentified } from './errors.ts'
+import { errorMessageOf, reportError, reportRefusal, RoomNotFound } from './errors.ts'
 import { Message, msg } from '@/shared/i18n/message.ts'
 
 import {
@@ -242,14 +242,14 @@ wsServer.on('connection', (webSocket: WebSocket, request) => {
                     )
             }
         } catch (error) {
-            if (error instanceof RoomNotFound) {
-                sendError(webSocket, msg('serverError.notInRoom'))
-            } else if (error instanceof UserNotIdentified) {
-                sendError(webSocket, error.descriptor)
-            } else {
-                captureException(error)
-                sendError(webSocket, errorMessageOf(error))
-            }
+            reportError(error)
+            // For the client, an unknown room means it is not in one
+            sendError(
+                webSocket,
+                error instanceof RoomNotFound ?
+                    msg('serverError.notInRoom')
+                :   errorMessageOf(error),
+            )
         }
     })
 
@@ -385,7 +385,8 @@ export function send(webSocket: WebSocket, message: ScsServerMessage) {
 }
 
 /**
- * Utility: Send error to a client
+ * Utility: Send error to a client. It does not report anything : to refuse a client, use
+ * sendRefusal(), and report an exception caught with reportError().
  */
 export function sendError(webSocket: WebSocket, error: Message) {
     const message: ErrorMessage = {
@@ -393,6 +394,14 @@ export function sendError(webSocket: WebSocket, error: Message) {
         error,
     }
     send(webSocket, message)
+}
+
+/**
+ * Utility: Refuse a client request, explaining why, and report the refusal
+ */
+export function sendRefusal(webSocket: WebSocket, error: Message) {
+    reportRefusal(error)
+    sendError(webSocket, error)
 }
 
 /**

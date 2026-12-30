@@ -1,5 +1,7 @@
 import { englishText } from '@/shared/i18n/english.ts'
 import { Message, MessageError, MessageId, MessageParams, msg } from '@/shared/i18n/message.ts'
+import { captureException, captureMessage } from './capture.ts'
+import logger from './logger.ts'
 
 /**
  * A refusal the server explains to the client. The player reads it in their own language
@@ -21,6 +23,28 @@ export class UserNotIdentified extends ServerError {
 export class RoomNotFound extends ServerError {
     constructor(roomId: string | null) {
         super('serverError.roomNotFound', { roomId: roomId ?? '' })
+    }
+}
+
+/**
+ * Report a refusal : it is expected, but a client should not normally trigger one (a desync
+ * between the client and the server, a race...). The title only holds the id, so Sentry groups
+ * the refusals by cause whatever their parameters are. The English text goes to the logs.
+ */
+export function reportRefusal(message: Message) {
+    logger.warn(`Refusal : ${englishText(message)}`)
+    captureMessage(`Server refusal : ${message.id}`, 'warning')
+}
+
+/**
+ * Report an exception caught while handling a client message : a refusal is a warning,
+ * anything else is a bug.
+ */
+export function reportError(error: unknown) {
+    if (error instanceof MessageError) {
+        reportRefusal(error.descriptor)
+    } else {
+        captureException(error)
     }
 }
 

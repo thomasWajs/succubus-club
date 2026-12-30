@@ -1,4 +1,5 @@
 import { t, translate } from '@/client/i18n/index.ts'
+import * as logging from '@/client/logging.ts'
 import {
     CommunicationMode,
     ErrorMessage,
@@ -41,8 +42,32 @@ interface ScsCommunication extends Communication {
  * SCS Game Sync
  */
 
+// The host sent SetupGame, and waits for the server's answer : LaunchGame, or an error
+let launchPending = false
+
 export function onReceiveServerError(message: ErrorMessage) {
+    // The server refused something a client should not normally ask for. The title only holds
+    // the id, so Sentry groups the refusals by cause.
+    logging.captureMessage(`Server refusal received : ${message.error.id}`, 'warning')
+
+    cancelPendingLaunch()
     useBusStore().alertError(t('alerts.scsError', { detail: translate(message.error) }))
+}
+
+/**
+ * The launch was optimistic ( see launchGame ) : when the server answers with an error before
+ * the game starts, the room is not started after all, and the host can try again.
+ */
+function cancelPendingLaunch() {
+    if (!launchPending) {
+        return
+    }
+    launchPending = false
+
+    const gameRoom = useMultiplayerStore().currentGameRoom
+    if (gameRoom && !useCoreStore().gameIsStarted) {
+        gameRoom.isStarted = false
+    }
 }
 
 // The server only talks to clients of its own version, and closes right after this message.
@@ -137,6 +162,9 @@ export const scsCommunication: ScsCommunication = {
     },
 
     handleDisconnect() {
+        // The answer to a launch would be lost : do not wait for it
+        launchPending = false
+
         // If we're still in game and disconnected after 2 seconds, show an alert
         setTimeout(async () => {
             const multiplayer = useMultiplayerStore()
@@ -190,6 +218,7 @@ export const scsCommunication: ScsCommunication = {
     async leaveRoom() {
         getScsClient().send({ type: MultiplayerMessageType.LeaveRoom })
         currentRoomId = null
+        launchPending = false
     },
 
     isInRoom() {
@@ -231,11 +260,19 @@ export const scsCommunication: ScsCommunication = {
             roles: gameRoom.roles,
             isFreeTable: gameRoom.isFreeTable,
         })
+        // Optimistic : the room is started from now on, which also refuses a second launch.
+        // If the server refuses the launch, onReceiveServerError reverts it.
         gameRoom.isStarted = true
+        launchPending = true
         multiplayer.restoringSavedGame = null
     },
 
     async onReceiveLaunchGame(message: ScsLaunchGameMessage) {
+        // An error may have reverted the launch in the meantime : the server has the last word
+        if (launchPending) {
+            launchPending = false
+            ensureGameRoom().isStarted = true
+        }
         await receiveLaunchGame(message.serializedGame)
     },
 

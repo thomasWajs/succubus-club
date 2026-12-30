@@ -11,7 +11,7 @@ import {
     ScsSetupGameMessage,
 } from '@/shared/types/multiplayer.ts'
 import { MAX_PLAYERS } from '@/shared/const/model.ts'
-import { send, sendError } from './wsServer.ts'
+import { send, sendRefusal } from './wsServer.ts'
 import { RoomNotFound, ServerError } from './errors.ts'
 import { msg } from '@/shared/i18n/message.ts'
 import { ConnectionInfo, Room, SERVER_PERM_ID } from './types.ts'
@@ -219,7 +219,7 @@ export async function handleJoinRoom(connection: ConnectionInfo, message: JoinRo
 
     // Ensure players knows the password when there's one
     if (room.passwordHash && room.passwordHash != passwordHash) {
-        sendError(connection.webSocket, msg('serverError.incorrectPassword'))
+        sendRefusal(connection.webSocket, msg('serverError.incorrectPassword'))
         return
     }
 
@@ -287,7 +287,7 @@ export async function handleRollSeating(connection: ConnectionInfo, message: Rol
     // Only the room writer rolls the seating. The client checks this too, but the candidates
     // come from the client, so a peer could otherwise dictate who sits at the table.
     if (!isRoomWriter(room, connection.permId)) {
-        sendError(connection.webSocket, msg('serverError.onlyHostRoll'))
+        sendRefusal(connection.webSocket, msg('serverError.onlyHostRoll'))
         return
     }
 
@@ -297,7 +297,7 @@ export async function handleRollSeating(connection: ConnectionInfo, message: Rol
     const candidates = declared.filter(permId => room.players.has(permId))
 
     if (candidates.length == 0 || candidates.length > MAX_PLAYERS) {
-        sendError(connection.webSocket, msg('serverError.invalidSeating'))
+        sendRefusal(connection.webSocket, msg('serverError.invalidSeating'))
         return
     }
 
@@ -367,7 +367,7 @@ export async function handleSetupGame(connection: ConnectionInfo, message: ScsSe
     // Only the room writer launches the game, and so only the writer declares the roles.
     // Without this, any user in the room could grant themselves a judge's vision.
     if (!isRoomWriter(room, connection.permId)) {
-        sendError(connection.webSocket, msg('serverError.onlyHostLaunch'))
+        sendRefusal(connection.webSocket, msg('serverError.onlyHostLaunch'))
         return
     }
 
@@ -390,11 +390,11 @@ export async function handleNewTable(connection: ConnectionInfo) {
     const room = ensureRoom(connection.roomId)
 
     if (!isRoomWriter(room, connection.permId)) {
-        sendError(connection.webSocket, msg('serverError.onlyHostNewTable'))
+        sendRefusal(connection.webSocket, msg('serverError.onlyHostNewTable'))
         return
     }
     if (!room.gameState) {
-        sendError(connection.webSocket, msg('serverError.noGameToEnd'))
+        sendRefusal(connection.webSocket, msg('serverError.noGameToEnd'))
         return
     }
 

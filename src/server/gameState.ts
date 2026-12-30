@@ -1,7 +1,6 @@
-import { send, sendError } from './wsServer.ts'
-import { errorMessageOf, ServerError, UserNotIdentified } from './errors.ts'
+import { send, sendError, sendRefusal } from './wsServer.ts'
+import { errorMessageOf, reportError, ServerError, UserNotIdentified } from './errors.ts'
 import { msg } from '@/shared/i18n/message.ts'
-import { captureException } from './capture.ts'
 import logger from './logger.ts'
 import { broadcastTailored, ensureRoom } from './rooms.ts'
 import {
@@ -326,7 +325,7 @@ export async function handleGameMutation(
         })
     } catch (error) {
         logger.error(`Error applying mutation: ${error}`)
-        captureException(error)
+        reportError(error)
         sendError(connection.webSocket, errorMessageOf(error))
     }
 }
@@ -354,7 +353,7 @@ export function handleChat(connection: ConnectionInfo, message: ScsSendChatMessa
         if (room.gameState) {
             const role = room.roles[connection.permId]
             if (role != RoomRole.Player && role != RoomRole.Judge) {
-                sendError(connection.webSocket, msg('serverError.spectatorChat'))
+                sendRefusal(connection.webSocket, msg('serverError.spectatorChat'))
                 return
             }
         }
@@ -401,7 +400,7 @@ export function handleChat(connection: ConnectionInfo, message: ScsSendChatMessa
         )
     } catch (error) {
         logger.error(`Error handling chat: ${error}`)
-        captureException(error)
+        reportError(error)
         sendError(connection.webSocket, errorMessageOf(error))
     }
 }
@@ -430,7 +429,7 @@ export async function handleShuffleCardRegion(
         // Prevent multiple shuffle
         const lastMutation = room.history.getLastMutationForPlayer(player.oid)
         if (lastMutation && lastMutation.serializedMutation.name == 'shuffle') {
-            sendError(connection.webSocket, msg('alerts.alreadyShuffled'))
+            sendRefusal(connection.webSocket, msg('alerts.alreadyShuffled'))
             return
         }
 
@@ -518,7 +517,7 @@ export async function handleShuffleCardRegion(
         await handleGameMutation(connection, mutationMessage)
     } catch (error) {
         logger.error(`Error shuffling card region: ${error}`)
-        captureException(error)
+        reportError(error)
         sendError(connection.webSocket, errorMessageOf(error))
     }
 }
@@ -561,7 +560,7 @@ export async function handleRandomResultRequest(
         await handleGameMutation(connection, mutationMessage)
     } catch (error) {
         logger.error(`Error handling random result request: ${error}`)
-        captureException(error)
+        reportError(error)
         sendError(connection.webSocket, errorMessageOf(error))
     }
 }
@@ -585,7 +584,7 @@ export function handleRequestResync(connection: ConnectionInfo): void {
         logger.debug(`Resync sent for room ${room.id}, player ${connection.permId}`)
     } catch (error) {
         logger.error(`Resync failed: ${error}`)
-        captureException(error)
+        reportError(error)
         sendError(
             connection.webSocket,
             msg('serverError.resyncFailed', { reason: errorMessageOf(error) }),
