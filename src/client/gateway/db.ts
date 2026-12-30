@@ -29,6 +29,12 @@ export enum WorldAlignment {
     Center = 'Center',
 }
 
+// What hovering a card is for
+export enum CardHoverMode {
+    Buttons = 'Buttons', // Show the action buttons on the card
+    Shortcuts = 'Shortcuts', // The keyboard shortcuts apply to the card
+}
+
 export type UserPreferences = {
     worldAlignment?: WorldAlignment
     glowInHand?: number // We cannot index boolean with Dexie, so fallback on 0=false / 1=true
@@ -40,7 +46,7 @@ export type UserPreferences = {
     usageEditor?: number // We cannot index boolean with Dexie, so fallback on 0=false / 1=true
     turnNotification?: number // We cannot index boolean with Dexie, so fallback on 0=false / 1=true
     showBleedTarget?: number // We cannot index boolean with Dexie, so fallback on 0=false / 1=true
-    showHoverButtons?: number // We cannot index boolean with Dexie, so fallback on 0=false / 1=true
+    cardHoverMode?: CardHoverMode
     automaticCostPayment?: number // We cannot index boolean with Dexie, so fallback on 0=false / 1=true
     autoReplaceCards?: number // We cannot index boolean with Dexie, so fallback on 0=false / 1=true
     // CommandName ==> character

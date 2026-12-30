@@ -112,7 +112,7 @@ export function useStackTopCard(options: {
             }
         } else if (pointer.rightButtonDown()) {
             gameBus.selectedCards = [topCard]
-            gameBus.contextMenu.cards = [topCard]
+            gameBus.contextMenu.card = topCard
             gameBus.contextMenu.show = true
             gameBus.contextMenu.fromStackRegion = true
             const setXY = (x: number, y: number) => {

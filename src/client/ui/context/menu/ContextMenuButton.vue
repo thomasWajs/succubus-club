@@ -22,7 +22,7 @@ import { Card } from '@/shared/model/Card.ts'
 const gameBus = useGameBusStore()
 
 const { cardAction, closeOnClick } = defineProps<{
-    // The action to apply on all selected cards, generally a gameMutation
+    // The action to apply on the card of the context menu, generally a gameMutation
     cardAction?: (card: Card) => void
     // Should we close the menu after the action
     closeOnClick?: boolean
@@ -31,8 +31,8 @@ const { cardAction, closeOnClick } = defineProps<{
 const buttonElement = ref<HTMLElement>()
 
 function onClick() {
-    if (cardAction) {
-        gameBus.contextMenu.cards.forEach(cardAction)
+    if (cardAction && gameBus.contextMenu.card) {
+        cardAction(gameBus.contextMenu.card)
         if (closeOnClick) {
             gameBus.hideContextMenu()
         }

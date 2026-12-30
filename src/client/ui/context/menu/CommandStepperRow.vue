@@ -16,7 +16,7 @@
 <script setup lang="ts">
 /**
  * Context menu row stepping a card value with a pair of commands. A click
- * applies the matching command to every card of the context menu, and the
+ * applies the matching command to the card of the context menu, and the
  * shortcut of each command is printed in its button.
  *
  * The menu stays open so several nudges land in a row.
@@ -29,7 +29,7 @@ import { Command } from '@/client/game/composables/useCommands.ts'
 
 const { gain, burn } = defineProps<{
     label: string
-    value: number | string
+    value: number
     gain: Command
     burn: Command
     color?: string
@@ -39,6 +39,8 @@ const gameBus = useGameBusStore()
 
 function onChange(amount: number) {
     const command = amount > 0 ? gain : burn
-    gameBus.contextMenu.cards.forEach(command.cardAction)
+    if (gameBus.contextMenu.card) {
+        command.cardAction(gameBus.contextMenu.card)
+    }
 }
 </script>

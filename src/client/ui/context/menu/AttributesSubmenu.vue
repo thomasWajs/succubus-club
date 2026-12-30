@@ -15,7 +15,7 @@
 <script setup lang="ts">
 /**
  * Submenu counterpart of the floating attribute box : one stepper per numeric
- * attribute of the single minion / vampire the context menu targets. Stealth
+ * attribute of the minion / vampire the context menu targets. Stealth
  * and intercept show for any minion, votes and ballots only for vampires.
  *
  * The steppers keep the submenu open so several nudges land in a row, the same
@@ -23,14 +23,12 @@
  */
 import { computed } from 'vue'
 import { useGameBusStore } from '@/client/store/bus.ts'
-import { useSelection } from '@/client/game/composables/useSelection.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import { CardBaseAttribute } from '@/shared/types/state.ts'
 import { t } from '@/client/i18n/index.ts'
 import PropertyStepper from '@/client/ui/components/PropertyStepper.vue'
 
 const gameBus = useGameBusStore()
-const { singleCard } = useSelection(() => gameBus.contextMenu.cards)
 
 type AttributeRow = {
     attribute: CardBaseAttribute
@@ -39,7 +37,7 @@ type AttributeRow = {
 }
 
 const rows = computed<AttributeRow[]>(() => {
-    const card = singleCard.value
+    const card = gameBus.contextMenu.card
     if (!card) {
         return []
     }
@@ -91,7 +89,7 @@ const rows = computed<AttributeRow[]>(() => {
 })
 
 function changeAttribute(attribute: CardBaseAttribute, amount: number) {
-    const card = singleCard.value
+    const card = gameBus.contextMenu.card
     if (card) {
         gameMutations.changeCardAttribute.actSelf({ card, attribute, amount })
     }

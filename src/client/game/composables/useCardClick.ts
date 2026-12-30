@@ -10,7 +10,6 @@ import { useGameBusStore } from '@/client/store/bus.ts'
 import { gameMutations } from '@/shared/state/gameMutations.ts'
 import { positionContextMenu } from '@/client/game/utils.ts'
 import { Card } from '@/shared/model/Card.ts'
-import { useGameStateStore } from '@/client/store/gameState.ts'
 import { LONG_PRESS_DELAY, TOUCH_DRAG_DISTANCE_THRESHOLD } from '@/shared/const/game.ts'
 import {
     resetDeclaration,
@@ -25,7 +24,6 @@ let lastClickTime = 0
 export function useCardClick(cardRef: Ref<Card>, invertLockOnDoubleClick: boolean) {
     const scene = useScene()
     const gameBus = useGameBusStore()
-    const gameState = useGameStateStore()
 
     function onLeftClick(pointer: Pointer) {
         const card = cardRef.value
@@ -48,13 +46,10 @@ export function useCardClick(cardRef: Ref<Card>, invertLockOnDoubleClick: boolea
             const clickDelay = scene.time.now - lastClickTime
             lastClickTime = scene.time.now
             if (clickDelay < DOUBLE_CLICK_DELAY) {
-                for (const cardInGame of gameBus.selectedCardsInGame) {
-                    const card = gameState.cards[cardInGame.cardOid]
-                    gameMutations.setLock.actSelf({
-                        card,
-                        newValue: !card.isLocked,
-                    })
-                }
+                gameMutations.setLock.actSelf({
+                    card,
+                    newValue: !card.isLocked,
+                })
             }
         }
     }
@@ -62,14 +57,13 @@ export function useCardClick(cardRef: Ref<Card>, invertLockOnDoubleClick: boolea
     function onRightClick(pointer: Pointer) {
         const card = cardRef.value
 
-        // If this card is not already selected, the context menu apply only to this card
+        // A multiple selection including this card is kept, to be able to shuffle it
         if (!gameBus.isCardSelected(card)) {
             gameBus.selectedCards = [card]
         }
-        // else, the context menu apply to all the selection, including this card
 
-        // In both cases, set the context menu cards
-        gameBus.contextMenu.cards = [...gameBus.selectedCards]
+        // In both cases, the context menu applies only to this card
+        gameBus.contextMenu.card = card
 
         gameBus.contextMenu.show = true
         const setXY = (x: number, y: number) => {

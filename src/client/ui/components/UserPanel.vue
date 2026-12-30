@@ -268,7 +268,12 @@ import { useCoreStore } from '@/client/store/core.ts'
 import { computed, ref } from 'vue'
 import UserAvatar from '@/client/ui/components/UserAvatar.vue'
 import { storeAvatar } from '@/client/gateway/user.ts'
-import { DbUserProfile, UserPreferences, WorldAlignment } from '@/client/gateway/db.ts'
+import {
+    CardHoverMode,
+    DbUserProfile,
+    UserPreferences,
+    WorldAlignment,
+} from '@/client/gateway/db.ts'
 import { updateCommands, useCommands } from '@/client/game/composables/useCommands.ts'
 import { setupKeyboardHandlers } from '@/client/game/input.ts'
 import {
@@ -556,7 +561,6 @@ const checkboxGroups: Array<{ titleId?: MessageId; preferences: CheckboxPreferen
             createCheckboxPreference('glowInPlay', 'preferences.glowInPlay'),
             createCheckboxPreference('turnNotification', 'preferences.turnNotification'),
             createCheckboxPreference('showBleedTarget', 'preferences.showBleedTarget'),
-            createCheckboxPreference('showHoverButtons', 'preferences.showHoverButtons'),
         ],
     },
     {
@@ -579,6 +583,10 @@ const selectPreferences: SelectPreference[] = [
     createSelectPreference('worldAlignment', 'preferences.worldAlignment', [
         { value: WorldAlignment.Center, labelId: 'preferences.alignment.center' },
         { value: WorldAlignment.TopRight, labelId: 'preferences.alignment.topRight' },
+    ]),
+    createSelectPreference('cardHoverMode', 'preferences.cardHover', [
+        { value: CardHoverMode.Buttons, labelId: 'preferences.cardHoverMode.buttons' },
+        { value: CardHoverMode.Shortcuts, labelId: 'preferences.cardHoverMode.shortcuts' },
     ]),
 ]
 
@@ -778,7 +786,7 @@ $max-width: 1200px;
 }
 
 .preference-select {
-    width: 170px;
+    width: 200px;
 }
 
 /** Shortcuts **/

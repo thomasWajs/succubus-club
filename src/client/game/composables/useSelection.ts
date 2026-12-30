@@ -5,10 +5,8 @@ import { usePlayersStore } from '@/client/state/players.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 
 /**
- * Selection-derived helpers over a source set of cards ( the table selection,
- * the context-menu target, ... ). Broadening the former context-only helper lets
- * the same "single card / single minion / acting minion" logic be shared across
- * the context menu, floating actions, the hand, and more later.
+ * Selection-derived helpers over a source set of cards, so the same "single
+ * card / acting minion" logic is shared across the floating actions and the hand.
  *
  * `cards` is a getter so the derived computeds stay reactive to the source.
  */
@@ -17,20 +15,16 @@ export function useSelection(cards: () => Card[]) {
     const players = usePlayersStore()
     const { actionDeclarationEnabled } = useUIFeatures()
 
-    const firstCard = computed(() => cards()[0])
-    const singleCard = computed<Card | null>(() => (cards().length == 1 ? firstCard.value : null))
-    const singleMinion = computed<Minion | null>(() =>
-        singleCard.value && singleCard.value.isMinion() ? singleCard.value : null,
-    )
+    const singleCard = computed<Card | null>(() => (cards().length == 1 ? cards()[0] : null))
     // The single selected minion capable of performing an action right now :
     // a controlled unlocked minion, on our turn, with action declaration
     // enabled and nothing else in progress. On the shared Free Table there is
     // no separate Torpor region, so a flipped ( torpor'd ) minion is excluded
     // here instead - only the ready-equivalent case is supported for now.
     const primedMinion = computed<Minion | null>(() => {
-        const minion = singleMinion.value
+        const minion = singleCard.value
         if (
-            minion &&
+            minion?.isMinion() &&
             actionDeclarationEnabled.value &&
             !gameState.action &&
             !gameState.combat &&
@@ -45,5 +39,5 @@ export function useSelection(cards: () => Card[]) {
         return null
     })
 
-    return { firstCard, singleCard, singleMinion, primedMinion }
+    return { singleCard, primedMinion }
 }

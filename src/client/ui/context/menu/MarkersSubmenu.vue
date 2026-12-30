@@ -15,7 +15,7 @@
             >
                 {{ markerName(markerType, marker) }}
                 <template
-                    v-if="gameBus.contextMenu.cards.some(card => card.hasMarker(marker))"
+                    v-if="gameBus.contextMenu.card?.hasMarker(marker)"
                     #right
                 >
                     <Icon
@@ -106,26 +106,17 @@ function markerName(group: MarkerGroup, marker: Marker): string {
 
 const markerText = ref('')
 function createCustomMarker() {
-    if (!markerText.value) {
+    if (!markerText.value || !gameBus.contextMenu.card) {
         return
     }
-    gameBus.contextMenu.cards.forEach((card: Card) => {
-        toggleMarker(card, markerText.value)
-    })
+    toggleMarker(gameBus.contextMenu.card, markerText.value)
     gameBus.hideContextMenu()
 }
 
 const customMarkers = computed(() => {
-    const markers = new Set<string>()
     const mainMarkers = Object.values(MainMarkers).flat() as string[]
-    gameBus.contextMenu.cards.forEach((card: Card) => {
-        card.markers.forEach(marker => {
-            if (!mainMarkers.includes(marker)) {
-                markers.add(marker)
-            }
-        })
-    })
-    return Array.from(markers).toSorted()
+    const markers = gameBus.contextMenu.card?.markers ?? []
+    return markers.filter(marker => !mainMarkers.includes(marker)).toSorted()
 })
 </script>
 

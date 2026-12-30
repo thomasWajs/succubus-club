@@ -15,6 +15,8 @@ import { undoLastAction } from '@/client/state/gameMutations.ts'
 import { GRID_SIZE } from '@/shared/const/game.ts'
 import { t } from '@/client/i18n/index.ts'
 import { term } from '@/client/i18n/terms.ts'
+import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
+import { CardHoverMode } from '@/client/gateway/db.ts'
 import KeyCodes = Phaser.Input.Keyboard.KeyCodes
 
 const KEYCODE_EQUALS_PLUS_FIREFOX = 61
@@ -43,6 +45,7 @@ function createCommands(): Commands {
     const gameBus = useGameBusStore()
     const gameState = useGameStateStore()
     const players = usePlayersStore()
+    const { cardHoverMode } = useUIFeatures()
 
     // Initialize shortcuts object if it doesn't exist
     if (!core.userProfile.preferences.keyBindings) {
@@ -78,15 +81,48 @@ function createCommands(): Commands {
         }
     }
 
-    function createCardCommand(
-        command: Partial<Command> & { cardAction: (card: Card) => void },
-    ): Command {
+    // The single card a card command applies to :
+    // the card of the open context menu, else the hovered card ( if the user prefers
+    // so ), else the selected card. A multiple selection is only for moving cards
+    // around, it has no target.
+    function getTargetCard(): Card | null {
+        if (gameBus.contextMenu.show && gameBus.contextMenu.card) {
+            return gameBus.contextMenu.card
+        }
+
+        const selectedCard = gameBus.selectedCards.length == 1 ? gameBus.selectedCards[0] : null
+        if (cardHoverMode.value != CardHoverMode.Shortcuts) {
+            return selectedCard
+        }
+
+        if (gameBus.hoveredCard) {
+            return gameBus.hoveredCard
+        }
+        // The hovered card just vanished : pressing the key again must not reach another card
+        if (gameBus.lostHoveredCard && gameBus.lostHoveredCard != selectedCard?.oid) {
+            return null
+        }
+        return selectedCard
+    }
+
+    // canTarget restricts the cards the command is enabled for
+    function createCardCommand({
+        canTarget = () => true,
+        ...command
+    }: Partial<Command> & {
+        cardAction: (card: Card) => void
+        canTarget?: (card: Card) => boolean
+    }): Command {
         return createCommand({
             isDisabled: () => {
-                return !gameBus.selectedCards.length
+                const card = getTargetCard()
+                return !card || !canTarget(card)
             },
             trigger: () => {
-                gameBus.selectedCards.forEach(card => command.cardAction(card))
+                const card = getTargetCard()
+                if (card) {
+                    command.cardAction(card)
+                }
             },
             ...command,
         })
@@ -356,9 +392,7 @@ function createCommands(): Commands {
             label: () => t('commands.influence'),
             repr: 'I',
             keyCodes: [KeyCodes.I],
-            isDisabled: () => {
-                return gameBus.selectedCards.filter(card => card.isIn.uncontrolled).length == 0
-            },
+            canTarget: card => card.isIn.uncontrolled,
             cardAction: (card: Card) => {
                 if (card.canBeInfluenced() && card.controller == players.selfPlayer) {
                     gameMutations.influence.actSelf({
@@ -372,12 +406,7 @@ function createCommands(): Commands {
         Retro: createCardCommand({
             name: 'Retro',
             label: () => t('commands.retro'),
-            isDisabled: () => {
-                return (
-                    gameBus.selectedCards.filter(card => card.isIn.uncontrolled && card.blood > 0)
-                        .length == 0
-                )
-            },
+            canTarget: card => card.isIn.uncontrolled && card.blood > 0,
             cardAction: (card: Card) => {
                 if (
                     card.canBeInfluenced() &&
@@ -395,12 +424,7 @@ function createCommands(): Commands {
         TakeControl: createCardCommand({
             name: 'TakeControl',
             label: () => t('commands.takeControl'),
-            isDisabled: () => {
-                return (
-                    gameBus.selectedCards.filter(card => card.controller != players.selfPlayer)
-                        .length == 0
-                )
-            },
+            canTarget: card => card.controller != players.selfPlayer,
             cardAction: (card: Card) => {
                 if (players.selfPlayer && card.controller != players.selfPlayer) {
                     gameMutations.takeControl.actSelf({
@@ -562,9 +586,6 @@ function createCommands(): Commands {
             label: () => t('commands.declareTarget'),
             repr: 'T',
             keyCodes: [KeyCodes.T],
-            isDisabled: () => {
-                return gameBus.selectedCards.length > 1
-            },
             cardAction: startTargetDeclaration,
         }),
 

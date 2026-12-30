@@ -1,4 +1,4 @@
-import { computed, Ref, ref } from 'vue'
+import { computed, onBeforeUnmount, Ref, ref } from 'vue'
 import Phaser, { GameObjects } from 'phaser'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
@@ -7,6 +7,7 @@ import { Card } from '@/shared/model/Card.ts'
 import { useScene } from 'phavuer'
 import { getScreenBounds } from '@/client/game/utils.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
+import { CardHoverMode } from '@/client/gateway/db.ts'
 import RectangleToRectangle = Phaser.Geom.Intersects.RectangleToRectangle
 
 export type StackSelectionOptions = {
@@ -29,7 +30,7 @@ export function useCardOutline(
     const scene = useScene()
     const gameBus = useGameBusStore()
     const gameState = useGameStateStore()
-    const { showHoverButtonsEnabled } = useUIFeatures()
+    const { cardHoverMode } = useUIFeatures()
 
     const isHovered = ref(false)
 
@@ -84,11 +85,22 @@ export function useCardOutline(
         gameBus.hoveredCard = null
     })
 
+    // Phaser emits no pointerout for a destroyed image
+    onBeforeUnmount(() => {
+        if (isHovered.value && gameBus.hoveredCard?.oid == cardRef.value.oid) {
+            gameBus.hoveredCard = null
+            gameBus.lostHoveredCard = cardRef.value.oid
+        }
+    })
+
     const isInCardGroupCandidate = computed(() => {
         return gameBus.cardGroupCandidate && gameBus.cardGroupCandidate.has(cardRef.value.oid)
     })
     const isActingMinionCandidate = computed(() => {
         return gameBus.dropMinionCandidate?.oid == cardRef.value.oid
+    })
+    const isContextMenuCard = computed(() => {
+        return gameBus.contextMenu.show && gameBus.contextMenu.card?.oid == cardRef.value.oid
     })
     const isLogHovered = computed(() => gameBus.logHoveredCard === cardRef.value.oid)
     const isIndirectHovered = computed(() => {
@@ -101,7 +113,12 @@ export function useCardOutline(
             return Colors.ACTION_DECLARATION_OUTLINE.color
         } else if (isInCardGroupCandidate.value) {
             return Colors.CARD_GROUP_OUTLINE.color
-        } else if (isHovered.value || isLogHovered.value || isUnderSelectionArea()) {
+        } else if (
+            isHovered.value ||
+            isContextMenuCard.value ||
+            isLogHovered.value ||
+            isUnderSelectionArea()
+        ) {
             return Colors.CARD_OUTLINE_HOVER.color
         } else if (isIndirectHovered.value) {
             return Colors.CARD_OUTLINE_INDIRECT_HOVER.color
@@ -117,8 +134,8 @@ export function useCardOutline(
         if (gameBus.touchInput) {
             return gameBus.isCardSelected(cardRef.value)
         }
-        // User disabled buttons on hover : always false
-        if (!showHoverButtonsEnabled.value) {
+        // Hovering is for the keyboard shortcuts : no buttons
+        if (cardHoverMode.value != CardHoverMode.Buttons) {
             return false
         }
         return isHovered.value

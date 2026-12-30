@@ -1,7 +1,7 @@
 <template>
     <!-- prevent mouse events to reach the canvas with mousedown.stop -->
     <div
-        v-if="gameBus.contextMenu.show && gameBus.contextMenu.cards.length"
+        v-if="gameBus.contextMenu.show && menuCard"
         class="context-menu card-context-menu"
         :style="{
             left: gameBus.contextMenu.x + 20 + 'px',
@@ -12,99 +12,89 @@
         @touchstart.stop
     >
         <CommandContextMenuButton
-            v-if="firstCard.isIn.controlled"
+            v-if="menuCard.isIn.controlled"
             :closeOnClick="true"
             :command="commands.DeclareTarget"
         />
 
         <CommandContextMenuButton
-            v-if="firstCard.isIn.uncontrolled"
+            v-if="menuCard.isIn.uncontrolled"
             :command="commands.Influence"
         />
 
         <CommandStepperRow
-            v-if="firstCard.isIn.play"
+            v-if="menuCard.isIn.play"
             :label="bloodLabel"
-            :value="singleCard ? singleCard.blood : '-'"
+            :value="menuCard.blood"
             :gain="commands.GainBlood"
             :burn="commands.BurnBlood"
         />
 
         <CommandContextMenuButton
-            v-if="firstCard.isIn.controlled"
+            v-if="menuCard.isIn.controlled"
             :command="commands.InvertLock"
             :closeOnClick="true"
         />
 
         <ContextMenuButton
-            v-if="firstCard.isIn.controlled"
+            v-if="menuCard.isIn.controlled"
             :closeOnClick="true"
-            :disabled="!singleMinion || !minionCanAttemptBlock(gameState, singleMinion)"
-            :cardAction="
-                () =>
-                    singleMinion ?
-                        gameMutations.ACTION_declareBlock.actSelf({
-                            block: singleMinion,
-                        })
-                    :   null
-            "
+            :disabled="!menuCard.isMinion() || !minionCanAttemptBlock(gameState, menuCard)"
+            :cardAction="attemptBlock"
         >
             {{ t('contextMenu.attemptBlock') }}
         </ContextMenuButton>
 
         <CommandContextMenuButton
-            v-if="firstCard.isIn.controlled"
+            v-if="menuCard.isIn.controlled"
             :closeOnClick="true"
             :command="commands.TakeControl"
         />
 
         <ContextMenuButton
-            v-if="firstCard.isIn.library || firstCard.isIn.crypt"
+            v-if="menuCard.isIn.library || menuCard.isIn.crypt"
             :closeOnClick="true"
-            :cardAction="
-                (card: Card) => (card == firstCard ? shuffleCardRegion(card.region) : undefined)
-            "
+            :cardAction="(card: Card) => shuffleCardRegion(card.region)"
         >
             {{ shuffleLabel }}
         </ContextMenuButton>
 
         <CommandContextMenuButton
-            v-if="firstCard.isIn.library || firstCard.isIn.crypt"
+            v-if="menuCard.isIn.library || menuCard.isIn.crypt"
             :closeOnClick="true"
             :command="commands.QuickReveal"
         >
             {{
-                firstCard == firstCard.region.firstCard ?
+                menuCard == menuCard.region.firstCard ?
                     t('contextMenu.quickRevealTop')
                 :   t('contextMenu.quickReveal')
             }}
         </CommandContextMenuButton>
 
         <SubmenuContextMenuButton
-            v-if="firstCard.isIn.controlled"
+            v-if="menuCard.isIn.controlled"
             :submenuComponent="CountersSubmenu"
         >
             {{ t('contextMenu.counters') }}
         </SubmenuContextMenuButton>
 
         <SubmenuContextMenuButton
-            v-if="firstCard.isIn.controlled"
-            :disabled="!singleCard"
+            v-if="menuCard.isIn.controlled"
             :submenuComponent="MarkersSubmenu"
         >
             {{ t('contextMenu.markers') }}
         </SubmenuContextMenuButton>
 
         <SubmenuContextMenuButton
-            v-if="firstCard.isIn.controlled"
-            :disabled="!singleMinion"
+            v-if="menuCard.isIn.controlled"
+            :disabled="!menuCard.isMinion()"
             :submenuComponent="AttributesSubmenu"
         >
             {{ t('contextMenu.baseAttributes') }}
         </SubmenuContextMenuButton>
 
         <SubmenuContextMenuButton
-            v-if="firstCard.isIn.controlled"
+            v-if="menuCard.isIn.controlled"
             :submenuComponent="InfrequentMenuButtons"
         >
             {{ t('contextMenu.more') }}
@@ -130,7 +120,6 @@ import { shuffleCardRegion } from '@/client/state/gameMutations.ts'
 import { computed } from 'vue'
 import { useGameBusStore } from '@/client/store/bus.ts'
 import { useCommands } from '@/client/game/composables/useCommands.ts'
-import { useSelection } from '@/client/game/composables/useSelection.ts'
 import { getShuffleSelection } from '@/client/utils.ts'
 import { t } from '@/client/i18n/index.ts'
 import { term } from '@/client/i18n/terms.ts'
@@ -141,26 +130,29 @@ const { onMouseDown, onMouseUp } = useCanvasShield()
 const gameState = useGameStateStore()
 const gameBus = useGameBusStore()
 const commands = useCommands()
-const { firstCard, singleCard, singleMinion } = useSelection(() => gameBus.contextMenu.cards)
+const menuCard = computed(() => gameBus.contextMenu.card)
 
-// "Blood" for vampires, "Life" for allies, "Blood / Life" for a mixed selection
-const bloodLabel = computed(() => {
-    const names = new Set(gameBus.contextMenu.cards.map(card => card.bloodName))
-    if (names.size > 1) {
-        return t('contextMenu.bloodOrLife')
+// "Blood" for vampires, "Life" for allies
+const bloodLabel = computed(() =>
+    menuCard.value?.bloodName == 'life' ? t('contextMenu.life') : t('contextMenu.blood'),
+)
+
+function attemptBlock(card: Card) {
+    if (card.isMinion()) {
+        gameMutations.ACTION_declareBlock.actSelf({ block: card })
     }
-    return names.has('life') ? t('contextMenu.life') : t('contextMenu.blood')
-})
+}
 
+// The only entry reaching the whole selection : a shuffle is about the region, not the card
 const shuffleSelectionSize = computed(() =>
-    firstCard.value ? getShuffleSelection(firstCard.value.region).length : 0,
+    menuCard.value ? getShuffleSelection(menuCard.value.region).length : 0,
 )
 
 const shuffleLabel = computed(() =>
     shuffleSelectionSize.value ?
         t('contextMenu.shuffleSelection', { count: shuffleSelectionSize.value })
-    : firstCard.value ?
-        t('contextMenu.shuffle', { region: term('region', firstCard.value.region.name) })
+    : menuCard.value ?
+        t('contextMenu.shuffle', { region: term('region', menuCard.value.region.name) })
     :   '',
 )
 </script>

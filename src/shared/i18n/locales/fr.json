@@ -461,10 +461,14 @@
         "usageEditor": "Activer la déclaration d'utilisation des cartes",
         "turnNotification": "Afficher la notification de nouveau tour",
         "showBleedTarget": "Afficher la cible de la morsure",
-        "showHoverButtons": "Afficher les boutons au survol des cartes",
+        "cardHover": "Au survol d'une carte",
         "worldAlignment": "Alignement de la table",
         "automaticCostPayment": "Paiement automatique des coûts",
         "autoReplaceCards": "Remplacement automatique des cartes",
+        "cardHoverMode": {
+            "buttons": "Afficher les boutons",
+            "shortcuts": "Appliquer les raccourcis"
+        },
         "alignment": {
             "center": "Centre",
             "topRight": "Haut droite"
@@ -534,7 +538,6 @@
         "more": "Plus...",
         "blood": "Sang",
         "life": "Vie",
-        "bloodOrLife": "Sang / Vie",
         "markerGroup": {
             "sect": "Secte",
             "trait": "Trait",

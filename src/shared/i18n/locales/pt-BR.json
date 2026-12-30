@@ -461,10 +461,14 @@
         "usageEditor": "Ativar a declaração de uso das cartas",
         "turnNotification": "Mostrar a notificação de novo turno",
         "showBleedTarget": "Mostrar o alvo do sangrar",
-        "showHoverButtons": "Mostrar os botões ao passar o cursor sobre as cartas",
+        "cardHover": "Cursor sobre uma carta",
         "worldAlignment": "Alinhamento da mesa",
         "automaticCostPayment": "Pagamento automático de custos",
         "autoReplaceCards": "Reposição automática de cartas",
+        "cardHoverMode": {
+            "buttons": "Mostrar os botões",
+            "shortcuts": "Aplicar os atalhos"
+        },
         "alignment": {
             "center": "Centro",
             "topRight": "Superior direito"
@@ -534,7 +538,6 @@
         "more": "Mais...",
         "blood": "Sangue",
         "life": "Vida",
-        "bloodOrLife": "Sangue / Vida",
         "markerGroup": {
             "sect": "Seita",
             "trait": "Característica",

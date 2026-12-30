@@ -130,7 +130,7 @@ function onPointerDown(
         // Here it's a click outside a card :
         // clear card selection, context menu, declaring target,
         gameBus.selectedCards = []
-        gameBus.contextMenu.cards = []
+        gameBus.contextMenu.card = null
         gameBus.contextMenu.fromStackRegion = false
         gameBus.hideContextMenu()
         gameBus.cardGroupCandidate = null
@@ -185,6 +185,7 @@ function onPointerMove(pointer: Pointer, {}) {
     const gameBus = useGameBusStore()
 
     gameBus.touchInput = pointer.wasTouch
+    gameBus.lostHoveredCard = null
     // Expressed in world coordinates
     gameBus.pointerPosition = getWorldPoint(pointer.x, pointer.y)
 

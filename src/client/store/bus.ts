@@ -89,6 +89,9 @@ export const useGameBusStore = defineStore('gameBus', {
         pointerPosition: null as Point2D | null, // Expressed in world coordinates
         dragAttrs: null as DragAttrs | null,
         hoveredCard: null as Card | null,
+        // A card that vanished from under the pointer ( burned, discarded... ), until the
+        // pointer moves again. See getTargetCard() in useCommands.ts
+        lostHoveredCard: null as CardOid | null,
         zoomHoveredCard: false,
         // The card under the pointer in the log : outlined on the table
         logHoveredCard: null as CardOid | null,
@@ -177,7 +180,7 @@ export const useGameBusStore = defineStore('gameBus', {
         /** Menus **/
         contextMenu: {
             show: false,
-            cards: [] as Card[],
+            card: null as Card | null,
             x: 0,
             y: 0,
             fromStackRegion: false,

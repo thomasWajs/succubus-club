@@ -303,7 +303,7 @@
         "tabs": {
             "userProfile": "User Profile",
             "preferences": "Preferences",
-            "keyBindings": "Keyboard bindings",
+            "keyBindings": "Keyboard shortcuts",
             "tabletopBackground": "Tabletop background"
         },
         "username": "My username",
@@ -461,10 +461,14 @@
         "usageEditor": "Enable card usage declaration",
         "turnNotification": "Show new turn notification",
         "showBleedTarget": "Show bleed target",
-        "showHoverButtons": "Show buttons when hovering cards",
+        "cardHover": "When hovering a card",
         "worldAlignment": "Tabletop Alignment",
         "automaticCostPayment": "Automatic cost payment",
         "autoReplaceCards": "Auto-replace cards",
+        "cardHoverMode": {
+            "buttons": "Show buttons",
+            "shortcuts": "Apply shortcuts"
+        },
         "alignment": {
             "center": "Center",
             "topRight": "Top Right"
@@ -534,7 +538,6 @@
         "more": "More...",
         "blood": "Blood",
         "life": "Life",
-        "bloodOrLife": "Blood / Life",
         "markerGroup": {
             "sect": "Sect",
             "trait": "Trait",
