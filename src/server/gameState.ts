@@ -1,5 +1,5 @@
 import { send, sendError, sendRefusal } from './wsServer.ts'
-import { errorMessageOf, reportError, ServerError, UserNotIdentified } from './errors.ts'
+import { errorMessageOf, reasonId, reportError, ServerError, UserNotIdentified } from './errors.ts'
 import { msg } from '@/shared/i18n/message.ts'
 import logger from './logger.ts'
 import { broadcastTailored, ensureRoom } from './rooms.ts'
@@ -25,7 +25,7 @@ import { ConnectionInfo, RateLimitInfo, Room, SERVER_PERM_ID, StartedRoom } from
 import { GameState } from '@/shared/state/gameState.ts'
 import { setupMultiplayerGameState } from '@/shared/state/setup.ts'
 import { getUser } from './users.ts'
-import { KnownCards } from '@/shared/types/state.ts'
+import { KnownCards, NO_BLOCK } from '@/shared/types/state.ts'
 import { anyoneCanSee, canSeeOrPeek } from '@/shared/state/cards/cardVisibility.ts'
 import { UNKNOWN_MINION_ATTRS, UNKNOWN_VAMPIRE_ATTRS } from '@/shared/model/Card.ts'
 import {
@@ -42,7 +42,7 @@ import { ChatMessage } from '@/shared/types/history.ts'
 import * as persistence from './persistence.ts'
 import { generateCardOid } from '@/shared/state/ids.ts'
 import { CardOid } from '@/shared/types/model.ts'
-import { gameMutations } from '@/shared/state/gameMutations.ts'
+import { AnyGameMutation, GameMutationId, gameMutations } from '@/shared/state/gameMutations.ts'
 import { GAME_STATE_VERSION } from '@/shared/const/multiplayer.ts'
 import { ClockCompare, VectorClock } from '@/shared/multiplayer/clock.ts'
 
@@ -247,6 +247,73 @@ function validateBeforeGameMessage(connection: ConnectionInfo): StartedRoom {
 }
 
 /**
+ * Is this invalid mutation only late, with nothing to tell its author ?
+ *
+ * Several players can click the same button at the same time, or act on something another
+ * player just ended. The author already applied the mutation, so it is harmless only when
+ * their state ends up the same as ours. It must also not lose anything they announced ( a
+ * vote, a block... ), and never be an Ordered mutation : those need a rollback.
+ */
+function isHarmlessRace(mutation: AnyGameMutation, gameState: GameState): boolean {
+    // Ending an action also clears the target arrows. Other ways to end it do not ( an undo, a
+    // change of phase ), and would leave the author with a different state.
+    const isActionCleared = !gameState.action && gameState.targetDeclarations.length == 0
+
+    switch (mutation.name) {
+        case 'ACTION_endAction':
+            return isActionCleared
+
+        // Closing the referendum ends its action too
+        case 'REFERENDUM_close':
+            return !gameState.referendum && isActionCleared
+
+        // A referendum is always called empty, whoever calls it
+        case 'REFERENDUM_call':
+            return gameState.referendum !== null
+
+        // The countdown is gone with the referendum
+        case 'REFERENDUM_startLastCall':
+        case 'REFERENDUM_interruptLastCall':
+            return !gameState.referendum
+
+        // Not blocking an action that is over. A real block attempt is still refused.
+        case 'ACTION_declareBlock':
+            return (
+                !gameState.action &&
+                (mutation.params.block === null || mutation.params.block === NO_BLOCK)
+            )
+
+        // Changes nothing in the game state
+        case 'UI_pingCard':
+            return true
+
+        default:
+            return false
+    }
+}
+
+/**
+ * Tell the sender to roll back an Ordered mutation it already applied.
+ */
+function rejectMutation(
+    connection: ConnectionInfo,
+    room: StartedRoom,
+    mutation: AnyGameMutation,
+    gameMutationId: GameMutationId,
+) {
+    const rejectionMessage: ScsMutationRejectedMessage = {
+        type: MultiplayerMessageType.MutationRejected,
+        // The id of the sender : recomputed here, it could differ
+        gameMutationId,
+        // Hand the sender our authoritative clock so it can reconcile and converge,
+        // instead of endlessly resending mutations that stay concurrent.
+        versioningId: mutation.versioningId,
+        version: room.objectClocks[mutation.versioningId]?.version ?? {},
+    }
+    send(connection.webSocket, rejectionMessage)
+}
+
+/**
  * Handle game mutation from client
  */
 export async function handleGameMutation(
@@ -268,10 +335,23 @@ export async function handleGameMutation(
         // Validate mutation
         const validity = mutation.canApply()
         if (!validity.isValid) {
-            logger.warn(`Invalid mutation: ${validity.reason}`)
-            throw new ServerError('serverError.invalidMutation', {
-                reason: validity.message ?? msg('log.raw', { text: validity.reason }),
-            })
+            if (isHarmlessRace(mutation, room.gameState)) {
+                logger.debug(`Ignoring late mutation ${mutation.name} in room ${room.id}`)
+                return
+            }
+
+            // The sender already applied it and advanced its clock : without a rollback, the
+            // other clients would wait forever for the tick that was refused.
+            if (mutation.syncMode == MutationSyncMode.Ordered) {
+                rejectMutation(connection, room, mutation, message.gameMutationId)
+            }
+
+            logger.warn(`Invalid mutation ${mutation.name}: ${validity.reason}`)
+            throw new ServerError(
+                'serverError.invalidMutation',
+                { reason: validity.message ?? msg('log.raw', { text: validity.reason }) },
+                `${mutation.name}, ${reasonId(validity.message)}`,
+            )
         }
 
         room.globalClock.update(message.globalVersion)
@@ -288,15 +368,7 @@ export async function handleGameMutation(
                 logger.info(
                     `Conflict detected for mutation ${mutation.name} (${message.gameMutationId}) in room ${room.id}, rejecting`,
                 )
-                const rejectionMessage: ScsMutationRejectedMessage = {
-                    type: MultiplayerMessageType.MutationRejected,
-                    gameMutationId: message.gameMutationId,
-                    // Hand the sender our authoritative clock so it can reconcile and converge,
-                    // instead of endlessly resending mutations that stay concurrent.
-                    versioningId: mutation.versioningId,
-                    version: clock.version,
-                }
-                send(connection.webSocket, rejectionMessage)
+                rejectMutation(connection, room, mutation, message.gameMutationId)
                 return
             }
 
