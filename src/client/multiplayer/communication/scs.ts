@@ -2,6 +2,7 @@ import { t, translate } from '@/client/i18n/index.ts'
 import * as logging from '@/client/logging.ts'
 import {
     CommunicationMode,
+    EMPTY_SEATING,
     ErrorMessage,
     GameMutationMessage,
     GameRoom,
@@ -253,11 +254,13 @@ export const scsCommunication: ScsCommunication = {
 
     async launchGame(gameRoom: GameRoom) {
         const multiplayer = useMultiplayerStore()
-        // The server only tracks connected websockets, so hand it the roles.
-        // They are frozen from now on, the server needs them to know who is a judge.
+        // The server only tracks connected websockets, so hand it the roles and the seating.
+        // They are frozen from now on, the server needs the roles to know who is a judge, and
+        // the seating because seats are picked without it.
         getScsClient().send({
             type: MultiplayerMessageType.SetupGame,
             roles: gameRoom.roles,
+            seating: gameRoom.seating ?? EMPTY_SEATING,
             isFreeTable: gameRoom.isFreeTable,
         })
         // Optimistic : the room is started from now on, which also refuses a second launch.

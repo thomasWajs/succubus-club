@@ -337,26 +337,38 @@ function setupSavedGame(room: Room): GameState {
     return gameState
 }
 
-function setupNewGame(room: Room, isFreeTable: boolean): GameState {
+function setupNewGame(room: Room, message: ScsSetupGameMessage): GameState {
+    const { seating, isFreeTable } = message
+
     // Enforce seating: only allow launching if seating is set and matches current players
-    if (!room.seating || room.seating === EMPTY_SEATING) {
+    if (!Array.isArray(seating) || seating.length == 0) {
         throw new ServerError('serverError.seatingRequired')
+    }
+    if (seating.length > MAX_PLAYERS) {
+        throw new ServerError('serverError.invalidSeating')
     }
 
     // Validate that all seated players are in the room
-    for (const permId of room.seating) {
+    for (const permId of seating) {
         if (!room.players.has(permId)) {
             throw new ServerError('serverError.playerAbsent', { player: permId })
         }
     }
 
-    // The declared roles must agree with the seating, else the host is desynced
+    // The declared roles must agree with the seating, else the host is desynced.
+    // This also refuses a player seated twice, as there is only one role per user.
     const seatedPlayers = Object.entries(room.roles)
         .filter(([, role]) => role == RoomRole.Player)
         .map(([permId]) => permId)
-    if (seatedPlayers.toSorted().join() != [...room.seating].toSorted().join()) {
+    if (seatedPlayers.toSorted().join() != seating.toSorted().join()) {
         throw new ServerError('serverError.rolesMismatch')
     }
+
+    // Keep a trace of the seatings that do not come from the server's own roll
+    if (room.seating == EMPTY_SEATING || room.seating.join() != seating.join()) {
+        logger.info(`Seating picked by the players in room ${room.id}`)
+    }
+    room.seating = seating
 
     return createGameState(room, isFreeTable)
 }
@@ -374,8 +386,7 @@ export async function handleSetupGame(connection: ConnectionInfo, message: ScsSe
     room.roles = message.roles
     // Relaunching a saved game ignores message.isFreeTable : the restored gameState
     // already carries the mode it was originally created with.
-    const gameState =
-        room.isSavedGame ? setupSavedGame(room) : setupNewGame(room, message.isFreeTable)
+    const gameState = room.isSavedGame ? setupSavedGame(room) : setupNewGame(room, message)
 
     broadcastTailored(room.id, permId => ({
         type: MultiplayerMessageType.LaunchGame,

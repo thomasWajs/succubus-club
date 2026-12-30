@@ -382,6 +382,11 @@ export type ScsSetupGameMessage = {
     // The roles, as held by the host. Seats are frozen once the game is started,
     // so this launch-time map stays true for the whole game.
     roles: RoomRoles
+    // The seating, rolled or picked, as displayed in the room. Seats are picked between
+    // clients, so the server only learns about them here. The host could tamper with it, but
+    // the players would notice that the table is not the one they agreed on.
+    // Ignored when relaunching a saved game.
+    seating: Seating
     // Ignored when relaunching a saved game : its own gameState already carries
     // the mode it was created with.
     isFreeTable: boolean
