@@ -461,6 +461,7 @@
         "usageEditor": "Activer la déclaration d'utilisation des cartes",
         "turnNotification": "Afficher la notification de nouveau tour",
         "showBleedTarget": "Afficher la cible de la morsure",
+        "showHoverButtons": "Afficher les boutons au survol des cartes",
         "worldAlignment": "Alignement de la table",
         "automaticCostPayment": "Paiement automatique des coûts",
         "autoReplaceCards": "Remplacement automatique des cartes",

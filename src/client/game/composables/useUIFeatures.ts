@@ -30,6 +30,7 @@ export function useUIFeatures() {
         usageEditorEnabled: computed(() => (preferences.value.usageEditor ?? 1) === 1),
         turnNotificationEnabled: computed(() => (preferences.value.turnNotification ?? 1) === 1),
         showBleedTargetEnabled: computed(() => (preferences.value.showBleedTarget ?? 1) === 1),
+        showHoverButtonsEnabled: computed(() => (preferences.value.showHoverButtons ?? 1) === 1),
         automaticCostPaymentEnabled: computed(
             () => (preferences.value.automaticCostPayment ?? 0) === 1,
         ),

@@ -6,6 +6,7 @@ import { Colors } from '@/client/colors.ts'
 import { Card } from '@/shared/model/Card.ts'
 import { useScene } from 'phavuer'
 import { getScreenBounds } from '@/client/game/utils.ts'
+import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import RectangleToRectangle = Phaser.Geom.Intersects.RectangleToRectangle
 
 export type StackSelectionOptions = {
@@ -28,6 +29,7 @@ export function useCardOutline(
     const scene = useScene()
     const gameBus = useGameBusStore()
     const gameState = useGameStateStore()
+    const { showHoverButtonsEnabled } = useUIFeatures()
 
     const isHovered = ref(false)
 
@@ -110,9 +112,17 @@ export function useCardOutline(
     })
 
     // A touch has no hover : the buttons then follow the selection
-    const showOverlayButtons = computed(() =>
-        gameBus.touchInput ? gameBus.isCardSelected(cardRef.value) : isHovered.value,
-    )
+    const showOverlayButtons = computed(() => {
+        // In touch mode, ignore the user preference
+        if (gameBus.touchInput) {
+            return gameBus.isCardSelected(cardRef.value)
+        }
+        // User disabled buttons on hover : always false
+        if (!showHoverButtonsEnabled.value) {
+            return false
+        }
+        return isHovered.value
+    })
 
     return {
         isHovered,

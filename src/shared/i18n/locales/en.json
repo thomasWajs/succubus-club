@@ -461,6 +461,7 @@
         "usageEditor": "Enable card usage declaration",
         "turnNotification": "Show new turn notification",
         "showBleedTarget": "Show bleed target",
+        "showHoverButtons": "Show buttons when hovering cards",
         "worldAlignment": "Tabletop Alignment",
         "automaticCostPayment": "Automatic cost payment",
         "autoReplaceCards": "Auto-replace cards",

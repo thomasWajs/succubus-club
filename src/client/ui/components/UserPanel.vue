@@ -556,6 +556,7 @@ const checkboxGroups: Array<{ titleId?: MessageId; preferences: CheckboxPreferen
             createCheckboxPreference('glowInPlay', 'preferences.glowInPlay'),
             createCheckboxPreference('turnNotification', 'preferences.turnNotification'),
             createCheckboxPreference('showBleedTarget', 'preferences.showBleedTarget'),
+            createCheckboxPreference('showHoverButtons', 'preferences.showHoverButtons'),
         ],
     },
     {

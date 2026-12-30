@@ -461,6 +461,7 @@
         "usageEditor": "Activar la declaración de uso de las cartas",
         "turnNotification": "Mostrar la notificación de nuevo turno",
         "showBleedTarget": "Mostrar el objetivo del sangrado",
+        "showHoverButtons": "Mostrar los botones al pasar el cursor sobre las cartas",
         "worldAlignment": "Alineación de la mesa",
         "automaticCostPayment": "Pago automático de costes",
         "autoReplaceCards": "Sustitución automática de cartas",
