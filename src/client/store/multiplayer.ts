@@ -269,6 +269,12 @@ export const useMultiplayerStore = defineStore('multiplayer', {
             this.roomMembers.clear()
         },
 
+        // Forget the decks known from a previous room : in SCS mode they only hold card
+        // counts, which can't be used to set up an Ably game.
+        resetUserDecks() {
+            this.userDecks = this.selfDeck ? { [this.selfUser.permId]: this.selfDeck } : {}
+        },
+
         upsertGameRoom(room: GameRoom) {
             this.gameRooms[room.id] = room
         },

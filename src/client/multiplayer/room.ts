@@ -163,6 +163,7 @@ export async function joinGameRoom(gameRoom: GameRoom, key?: Key) {
         // Leave any previous room
         await leaveGameRoom()
 
+        multiplayer.resetUserDecks()
         multiplayer.selfIsReady = false
         multiplayer.currentGameRoomId = gameRoom.id
         multiplayer.snapshotCurrentGameRoom()
@@ -428,6 +429,11 @@ function onMemberLeave(presence: PresenceMessage) {
 
 function receiveDeck(deckMessage: DeckMessage) {
     const multiplayer = useMultiplayerStore()
+    // Our own deck is authoritative locally. SCS echoes it back to us reduced to card
+    // counts, which must not replace the full list.
+    if (deckMessage.permId == multiplayer.selfUser.permId) {
+        return
+    }
     multiplayer.userDecks[deckMessage.permId] = deckMessage.deckList
 }
 
