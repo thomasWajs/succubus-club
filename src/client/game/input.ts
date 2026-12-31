@@ -4,6 +4,7 @@ import Phaser, { GameObjects } from 'phaser'
 import { DRAG_DISTANCE_THRESHOLD, TOUCH_DRAG_DISTANCE_THRESHOLD } from '@/shared/const/game.ts'
 import { Point2D } from '@/shared/types/model.ts'
 import { useCommands } from '@/client/game/composables/useCommands.ts'
+import { getKeyModifiers, hasSameModifiers } from '@/client/game/keyModifiers.ts'
 import { useGameStateStore } from '@/client/store/gameState.ts'
 import { usePlayersStore } from '@/client/state/players.ts'
 import { PhaserDataKey, RegionCategory } from '@/client/game/types.ts'
@@ -332,15 +333,17 @@ export function setupKeyboardHandlers(scene: Phaser.Scene) {
 
     for (const command of Object.values(commands)) {
         for (const keyCode of command.keyCodes) {
-            const key = scene.input.keyboard.addKey(keyCode, true)
+            // The repeats of a held key are listened to only to keep them from the browser
+            const key = scene.input.keyboard.addKey(keyCode, true, true)
             key.on('down', (_key: Phaser.Input.Keyboard.Key, event: KeyboardEvent) => {
-                // Alt-modified commands share their keys with the plain ones
-                // (AltGr, the right Alt on many layouts, is reported as AltGraph by some browsers)
-                const altHeld = event.altKey || event.getModifierState('AltGraph')
-                if (altHeld !== (command.alt ?? false)) {
+                // A command only triggers with the exact modifiers it asks for, so the
+                // shortcuts of the browser ( Ctrl+C to copy... ) never play a command
+                if (event.metaKey || !hasSameModifiers(command.modifiers, getKeyModifiers(event))) {
                     return
                 }
-                if (!command.isDisabled()) {
+                // Phaser never captures a modified key ( Ctrl+S would also save the page )
+                event.preventDefault()
+                if (!event.repeat && !command.isDisabled()) {
                     command.onKeyDown()
                 }
             })

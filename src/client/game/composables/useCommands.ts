@@ -17,6 +17,7 @@ import { t } from '@/client/i18n/index.ts'
 import { term } from '@/client/i18n/terms.ts'
 import { useUIFeatures } from '@/client/game/composables/useUIFeatures.ts'
 import { CardHoverMode } from '@/client/gateway/db.ts'
+import { type KeyModifiers, shortcutText } from '@/client/game/keyModifiers.ts'
 import KeyCodes = Phaser.Input.Keyboard.KeyCodes
 
 const KEYCODE_EQUALS_PLUS_FIREFOX = 61
@@ -26,10 +27,10 @@ const KEYCODE_MINUS_FIREFOX = 173
 export type Command = {
     name: string // The technical name
     label?: () => string // Verbose label for users, in the language of the interface
-    repr: string // The string to represent this key in the UI
+    repr: string // The string to represent this shortcut in the UI, modifiers included
     defaultRepr: string // The default repr
     keyCodes: number[] // Array of Phaser.Input.Keyboard.KeyCodes
-    alt?: boolean // Only triggers while Alt is held (and never triggers with Alt otherwise)
+    modifiers: KeyModifiers // Only triggers with exactly these modifiers held
     isDisabled: () => boolean
     trigger: VoidFunction
     cardAction: (card: Card) => void
@@ -53,19 +54,16 @@ function createCommands(): Commands {
     }
     const keyBindings = core.userProfile.preferences.keyBindings
 
+    // Here `repr` names the key alone : the modifiers are added to it
     function createCommand(command: Partial<Command>): Command {
         const keyBinding = keyBindings[command.name ?? '']
-        const custom: Partial<Command> = {}
-        if (keyBinding) {
-            custom.repr = keyBinding.repr
-            custom.keyCodes = [keyBinding.keyCode]
-        }
+        const defaultKey = command.repr ?? ''
+        const defaultModifiers = command.modifiers ?? {}
+        const key = keyBinding ? keyBinding.repr : defaultKey
+        const modifiers = keyBinding ? (keyBinding.modifiers ?? {}) : defaultModifiers
 
         return {
             name: '',
-            repr: '',
-            defaultRepr: command.repr ?? '',
-            keyCodes: [],
             isDisabled: () => false,
             trigger: () => {
                 throw new Error('trigger must be overridden')
@@ -77,7 +75,15 @@ function createCommands(): Commands {
                 command.trigger?.()
             },
             ...command,
-            ...custom,
+            keyCodes: keyBinding ? [keyBinding.keyCode] : (command.keyCodes ?? []),
+            modifiers,
+            // Getters, to follow the language of the interface
+            get repr() {
+                return shortcutText(key, modifiers)
+            },
+            get defaultRepr() {
+                return shortcutText(defaultKey, defaultModifiers)
+            },
         }
     }
 
@@ -180,7 +186,7 @@ function createCommands(): Commands {
         return createCommand({
             name: `GoToPhase-${TurnSequence[index]}`,
             label: () => t('commands.goToPhase', { phase: term('phase', TurnSequence[index]) }),
-            repr: index.toString(),
+            repr: (index + 1).toString(),
             keyCodes,
             isDisabled: () => {
                 return gameState.turnPhaseIndex == index
@@ -345,8 +351,8 @@ function createCommands(): Commands {
         GainPool: createCommand({
             name: 'GainPool',
             label: () => t('commands.gainPool'),
-            repr: 'Alt +',
-            alt: true,
+            repr: '+',
+            modifiers: { alt: true },
             keyCodes: [
                 KeyCodes.PLUS,
                 KeyCodes.NUMPAD_ADD,
@@ -363,8 +369,8 @@ function createCommands(): Commands {
         BurnPool: createCommand({
             name: 'BurnPool',
             label: () => t('commands.burnPool'),
-            repr: 'Alt -',
-            alt: true,
+            repr: '-',
+            modifiers: { alt: true },
             keyCodes: [
                 KeyCodes.NUMPAD_SUBTRACT,
                 KeyCodes.MINUS,

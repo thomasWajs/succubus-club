@@ -310,7 +310,9 @@
         "experimental": "EXPERIMENTAL",
         "keyBindings": {
             "default": "Padrão",
-            "custom": "Personalizados"
+            "custom": "Personalizados",
+            "reserved": "☓ Reservado",
+            "hint": "Pode ser combinado com Ctrl, Alt e Shift. Backspace para redefinir."
         },
         "background": {
             "customize": "Personalize o fundo da mesa:",

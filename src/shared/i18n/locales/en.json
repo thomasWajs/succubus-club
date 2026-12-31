@@ -310,7 +310,9 @@
         "experimental": "EXPERIMENTAL",
         "keyBindings": {
             "default": "Default",
-            "custom": "Custom"
+            "custom": "Custom",
+            "reserved": "☓ Reserved",
+            "hint": "Can be combined with Ctrl, Alt and Shift. Backspace to reset."
         },
         "background": {
             "customize": "Customize tabletop background :",

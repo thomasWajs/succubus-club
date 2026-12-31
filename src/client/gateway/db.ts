@@ -11,6 +11,7 @@ import {
 } from '@/shared/types/multiplayer.ts'
 import { AvatarId, Deck, DeckList } from '@/shared/types/gateway.ts'
 import { ConductorState } from '@/client/bot/conductor.ts'
+import type { KeyModifiers } from '@/client/game/keyModifiers.ts'
 import { GameId } from '@/shared/types/model.ts' // If you know, you know ;-)
 
 // If you know, you know ;-)
@@ -49,8 +50,8 @@ export type UserPreferences = {
     cardHoverMode?: CardHoverMode
     automaticCostPayment?: number // We cannot index boolean with Dexie, so fallback on 0=false / 1=true
     autoReplaceCards?: number // We cannot index boolean with Dexie, so fallback on 0=false / 1=true
-    // CommandName ==> character
-    keyBindings?: Record<string, { repr: string; keyCode: number }>
+    // CommandName ==> key ( `repr` names the key alone, without its modifiers )
+    keyBindings?: Record<string, { repr: string; keyCode: number; modifiers?: KeyModifiers }>
 }
 
 export class DbUserProfile extends Entity<SuccubusDb> {

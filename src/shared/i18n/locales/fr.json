@@ -310,7 +310,9 @@
         "experimental": "EXPÉRIMENTAL",
         "keyBindings": {
             "default": "Par défaut",
-            "custom": "Personnalisé"
+            "custom": "Personnalisé",
+            "reserved": "☓ Réservé",
+            "hint": "Combinable avec Ctrl, Alt et Maj. Retour arrière pour réinitialiser."
         },
         "background": {
             "customize": "Personnaliser le fond de la table :",

@@ -152,6 +152,8 @@
                     class="tab-content"
                 >
                     <div class="key-binding-list">
+                        <p class="key-binding-hint">{{ t('userPanel.keyBindings.hint') }}</p>
+
                         <div class="key-binding-header">
                             <span>{{ t('userPanel.keyBindings.default') }}</span>
                             <span>{{ t('userPanel.keyBindings.custom') }}</span>
@@ -170,10 +172,7 @@
                                 <kbd>{{ keyBinding.defaultRepr }}</kbd>
                                 <input
                                     class="input-field"
-                                    :value="
-                                        core.userProfile.preferences.keyBindings?.[keyBinding.name]
-                                            ?.repr ?? ''
-                                    "
+                                    :value="customShortcutText(keyBinding.name)"
                                     maxlength="1"
                                     @keydown="handleShortcutKeydown($event, keyBinding.name)"
                                     @paste.prevent
@@ -186,6 +185,13 @@
                                     class="save-feedback alert"
                                 >
                                     {{ t('common.conflict') }}
+                                </span>
+
+                                <span
+                                    v-if="savedFeedbacks.reservedKeyBindings[keyBinding.name]"
+                                    class="save-feedback alert"
+                                >
+                                    {{ t('userPanel.keyBindings.reserved') }}
                                 </span>
 
                                 <span
@@ -277,6 +283,12 @@ import {
 import { updateCommands, useCommands } from '@/client/game/composables/useCommands.ts'
 import { setupKeyboardHandlers } from '@/client/game/input.ts'
 import {
+    getKeyModifiers,
+    getKeyName,
+    isTextEditingShortcut,
+    shortcutText,
+} from '@/client/game/keyModifiers.ts'
+import {
     activeBuiltinBackground,
     BUILTIN_BACKGROUNDS,
     BuiltinBackground,
@@ -321,6 +333,7 @@ const savedFeedbacks = ref({
     userProfile: {} as Record<string, boolean>,
     preferences: {} as Record<string, boolean>,
     keyBindings: {} as Record<string, boolean>,
+    reservedKeyBindings: {} as Record<string, boolean>,
     tabletopBackground: {} as Record<string, boolean>,
 })
 
@@ -599,19 +612,21 @@ const assignableKeyBindings = computed(() => {
     )
 })
 
+function customShortcutText(commandName: string): string {
+    const keyBinding = core.userProfile.preferences.keyBindings?.[commandName]
+    return keyBinding ? shortcutText(keyBinding.repr, keyBinding.modifiers) : ''
+}
+
 // Track conflicting key bindings
 const conflictingKeyBindings = computed(() => {
     const conflicts: Record<string, boolean> = {}
-    const keyBindings = core.userProfile.preferences.keyBindings ?? {}
 
     // Create a map of key representations to command names
     const keyToCommands: Record<string, string[]> = {}
 
     // Check all assignable key bindings
     assignableKeyBindings.value.forEach(command => {
-        // Use custom binding if exists, otherwise use default
-        const customBinding = keyBindings[command.name]
-        const key = customBinding ? customBinding.repr.toUpperCase() : command.repr.toUpperCase()
+        const key = command.repr.toUpperCase()
 
         if (!keyToCommands[key]) {
             keyToCommands[key] = []
@@ -637,8 +652,15 @@ async function handleShortcutKeydown(event: KeyboardEvent, keyBindingName: strin
     // Get the key that was pressed
     const key = event.key
 
-    // Ignore modifier keys
-    if (['Shift', 'Control', 'Alt', 'Meta', 'Tab', 'Escape'].includes(key)) {
+    // Ignore modifier keys pressed alone, and the shortcuts left to the browser and the system
+    if (
+        event.metaKey ||
+        ['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'Tab', 'Escape'].includes(key)
+    ) {
+        return
+    }
+    if (isTextEditingShortcut(event)) {
+        showSaveFeedback('reservedKeyBindings', keyBindingName)
         return
     }
 
@@ -651,8 +673,8 @@ async function handleShortcutKeydown(event: KeyboardEvent, keyBindingName: strin
     } else {
         keyBindings[keyBindingName] = {
             keyCode: event.keyCode,
-            // Store the new key in uppercase
-            repr: key.toUpperCase(),
+            repr: getKeyName(event),
+            modifiers: getKeyModifiers(event),
         }
     }
 
@@ -791,20 +813,33 @@ $max-width: 1200px;
 
 /** Shortcuts **/
 
+$custom-key-width: 150px;
+
 .key-binding-list {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    max-width: 500px;
+    max-width: 600px;
     margin: auto;
+}
+
+.key-binding-hint {
+    margin: 0;
+    font-size: 15px;
+    font-style: italic;
+    text-align: center;
+    color: $silver-grey;
 }
 
 .key-binding-header {
     text-align: right;
-    padding: 0.5rem 0.35rem;
+    padding: 0.5rem;
 
     span:last-child {
-        margin-left: 30px;
+        display: inline-block;
+        width: $custom-key-width;
+        text-align: center;
+        margin-left: 50px;
     }
 }
 
@@ -823,10 +858,11 @@ $max-width: 1200px;
 
     input {
         @include input-base;
-        font-size: 18px;
+        font-size: 16px;
         padding: 0.25rem;
-        width: 40px;
-        text-transform: uppercase;
+        // Fits a key with several modifiers
+        width: $custom-key-width;
+        box-sizing: border-box;
         text-align: center;
         margin-left: 50px;
     }
