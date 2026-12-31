@@ -21,6 +21,7 @@ import {
     PickSeatMessage,
     RoomId,
     RoomRole,
+    RoomSettings,
     ScsRollSeatingMessage,
     SerializedChatMessage,
     SerializedMultiplayerGame,
@@ -627,6 +628,24 @@ export async function setSelfRoomRole(role: RoomRole) {
     }
 
     await commitRoomRole(gameRoom.id, permId, role)
+}
+
+/** Room settings */
+
+export function updateRoomSettings(settings: Partial<RoomSettings>) {
+    const multiplayer = useMultiplayerStore()
+    const gameRoom = ensureGameRoom()
+
+    // The settings are frozen on a game that's already started
+    if (gameRoom.isStarted) {
+        throw new Error(`Game already started`)
+    }
+    if (!multiplayer.selfIsRoomWriter) {
+        throw new Error(`You are not the room host`)
+    }
+
+    // Will be propagated through the gameRoom watcher
+    Object.assign(gameRoom, settings)
 }
 
 /** Game launching */

@@ -41,6 +41,7 @@
         "savedGameMessage": "Ceci est une partie sauvegardée. Tous les joueurs non éliminés doivent la rejoindre pour la démarrer.",
         "allSeated": "Tous les joueurs sont assis",
         "leave": "Quitter la salle",
+        "settings": "Réglages de la salle",
         "inviteLink": "Invitez des joueurs avec ce lien",
         "passwordAsked": "Le mot de passe leur sera demandé",
         "pick": "Choisir",

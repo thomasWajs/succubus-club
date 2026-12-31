@@ -326,6 +326,7 @@ import {
     warmUpChatAuth,
 } from '@/client/gateway/lobbyChat.ts'
 import ToggleSwitch, { type ToggleOption } from '@/client/ui/components/ToggleSwitch.vue'
+import { useRoomSettingOptions } from '@/client/ui/composables/roomSettingOptions.ts'
 import { t, tWithError } from '@/client/i18n/index.ts'
 import type { MessageId } from '@/shared/i18n/message.ts'
 import Icon from '@/client/ui/components/Icon.vue'
@@ -498,20 +499,7 @@ const roomMode = computed({
     },
 })
 
-const roomModeOptions = computed<ToggleOption[]>(() => [
-    {
-        value: 'casual',
-        label: t('lobby.casual'),
-        description: t('lobby.casualDescription'),
-        tooltip: t('lobby.casualTooltip'),
-    },
-    {
-        value: 'competitive',
-        label: t('lobby.competitive'),
-        description: t('lobby.competitiveDescription'),
-        tooltip: t('lobby.competitiveTooltip'),
-    },
-])
+const { roomModeOptions, tableModeOptions } = useRoomSettingOptions()
 
 const communicationOptions = computed<ToggleOption[]>(() => [
     {
@@ -525,21 +513,6 @@ const communicationOptions = computed<ToggleOption[]>(() => [
         label: t('lobby.scsServer'),
         description: t('lobby.scsDescription'),
         tooltip: t('lobby.scsTooltip'),
-    },
-])
-
-const tableModeOptions = computed<ToggleOption[]>(() => [
-    {
-        value: 'structured',
-        label: t('lobby.structured'),
-        description: t('lobby.structuredDescription'),
-        tooltip: t('lobby.structuredTooltip'),
-    },
-    {
-        value: 'free',
-        label: t('lobby.freeFormTable'),
-        description: t('lobby.freeFormDescription'),
-        tooltip: t('lobby.freeFormTooltip'),
     },
 ])
 

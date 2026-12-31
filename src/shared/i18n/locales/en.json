@@ -41,6 +41,7 @@
         "savedGameMessage": "This is a saved game. All non-ousted players must join to start.",
         "allSeated": "All players seated",
         "leave": "Leave Room",
+        "settings": "Room settings",
         "inviteLink": "Invite players with this link",
         "passwordAsked": "They will be asked for the password",
         "pick": "Pick",

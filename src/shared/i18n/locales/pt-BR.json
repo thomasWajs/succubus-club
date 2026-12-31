@@ -41,6 +41,7 @@
         "savedGameMessage": "Esta é uma partida salva. Todos os jogadores não eliminados devem entrar para começar.",
         "allSeated": "Todos os jogadores estão sentados",
         "leave": "Sair da sala",
+        "settings": "Configurações da sala",
         "inviteLink": "Convide jogadores com este link",
         "passwordAsked": "A senha será solicitada a eles",
         "pick": "Escolher",

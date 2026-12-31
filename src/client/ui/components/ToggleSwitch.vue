@@ -24,7 +24,12 @@
                         <Icon name="info" />
                     </span>
                 </div>
-                <div class="option-description">{{ option.description }}</div>
+                <div
+                    v-if="option.description && !compact"
+                    class="option-description"
+                >
+                    {{ option.description }}
+                </div>
             </div>
         </div>
     </div>
@@ -45,6 +50,7 @@ interface Props {
     options: ToggleOption[]
     modelValue: string
     disabled?: boolean
+    compact?: boolean // Labels only, without the descriptions
 }
 
 const props = defineProps<Props>()
@@ -108,7 +114,6 @@ function handleSelect(value: string) {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 0.25rem;
 }
 
 .option-label {
@@ -133,6 +138,7 @@ function handleSelect(value: string) {
 }
 
 .option-description {
+    margin-top: 0.25rem;
     font-size: 0.75rem;
     color: $silver-grey;
     opacity: 0.7;

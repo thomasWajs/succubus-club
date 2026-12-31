@@ -84,6 +84,9 @@ export type GameRoom = {
     createdAt: number
 }
 
+// The settings the host can still change once the room is created, until the game starts
+export type RoomSettings = Pick<GameRoom, 'isCasual' | 'isFreeTable' | 'allowSpectators'>
+
 /**
  * Game State Sync
  */

@@ -13,6 +13,19 @@
                             )
                         }}
                     </span>
+                    <!-- The table mode of a saved game comes from its game state, not from the room -->
+                    <span
+                        v-if="!isSavedGame"
+                        class="teal-badge"
+                    >
+                        {{
+                            t(
+                                multiplayer.currentGameRoom.isFreeTable ?
+                                    'lobby.freeForm'
+                                :   'lobby.structured',
+                            )
+                        }}
+                    </span>
                     <span class="teal-badge">
                         {{
                             t(
@@ -51,6 +64,17 @@
                                 max: MAX_PLAYERS,
                             })
                         }}
+                        <button
+                            v-if="canEditRoomSettings"
+                            class="room-settings-btn"
+                            :class="{ active: isRoomSettingsOpen }"
+                            :title="t('room.settings')"
+                            :aria-label="t('room.settings')"
+                            :aria-expanded="isRoomSettingsOpen"
+                            @click="isRoomSettingsOpen = !isRoomSettingsOpen"
+                        >
+                            <Icon name="preferences" />
+                        </button>
                     </h3>
                 </div>
 
@@ -98,6 +122,34 @@
                 >
                     {{ t('room.leave') }}
                 </button>
+            </div>
+
+            <!-- Room settings : the host can change them until the game starts -->
+            <div
+                v-if="canEditRoomSettings && isRoomSettingsOpen"
+                class="room-settings"
+            >
+                <ToggleSwitch
+                    v-model="roomMode"
+                    compact
+                    :disabled="isStartingGame"
+                    :options="roomModeOptions"
+                />
+                <ToggleSwitch
+                    v-if="!isSavedGame"
+                    v-model="tableMode"
+                    compact
+                    :disabled="isStartingGame"
+                    :options="tableModeOptions"
+                />
+                <label class="checkbox-label">
+                    <input
+                        v-model="allowSpectators"
+                        type="checkbox"
+                        :disabled="isStartingGame"
+                    />
+                    <span>{{ t('lobby.allowSpectators') }}</span>
+                </label>
             </div>
 
             <div class="invite-link">
@@ -443,7 +495,7 @@
                         v-if="multiplayer.currentGameRoom.isStarted && !multiplayer.selfIsReady"
                     >
                         <div
-                            v-if="!isSeatedPlayer && !multiplayer.currentGameRoom?.allowSpectators"
+                            v-if="!isPartOfGame && !multiplayer.currentGameRoom?.allowSpectators"
                             class="spectate-disallowed"
                         >
                             {{ t('room.spectatorsNotAllowed') }}
@@ -459,7 +511,7 @@
                                 <span class="reconnect-spinner" />
                                 {{ t('room.connecting') }}
                             </template>
-                            <template v-else-if="isSeatedPlayer">
+                            <template v-else-if="isPartOfGame">
                                 {{ t('room.reconnect') }}
                             </template>
                             <template v-else>{{ t('room.spectate') }}</template>
@@ -636,6 +688,7 @@ import {
     sendChat,
     setSelfRoomRole,
     startPickSeating,
+    updateRoomSettings,
 } from '@/client/multiplayer/room.ts'
 import router, { ROUTES } from '@/client/ui/router.ts'
 import { useCoreStore } from '@/client/store/core.ts'
@@ -645,6 +698,7 @@ import { isSeated, ROOM_ROLES } from '@/shared/multiplayer/roles.ts'
 import UserAvatar from '@/client/ui/components/UserAvatar.vue'
 import LobbyChat from '@/client/ui/components/LobbyChat.vue'
 import Icon from '@/client/ui/components/Icon.vue'
+import ToggleSwitch from '@/client/ui/components/ToggleSwitch.vue'
 import * as logging from '@/client/logging.ts'
 import { useBusStore } from '@/client/store/bus.ts'
 import { countCards } from '@/client/gateway/deck.ts'
@@ -660,6 +714,7 @@ import {
     warmUpChatAuth,
 } from '@/client/gateway/lobbyChat.ts'
 import { useCopyToClipboard } from '@/client/ui/composables/copyToClipboard.ts'
+import { useRoomSettingOptions } from '@/client/ui/composables/roomSettingOptions.ts'
 import { t, tWithError, translate } from '@/client/i18n/index.ts'
 import { type Message, type MessageId, msg } from '@/shared/i18n/message.ts'
 
@@ -841,6 +896,34 @@ const orderedUsers = computed<User[]>(() => {
 })
 
 /**
+ *  Room settings
+ */
+
+const { roomModeOptions, tableModeOptions } = useRoomSettingOptions()
+
+const isRoomSettingsOpen = ref(false)
+
+const canEditRoomSettings = computed(
+    () => multiplayer.selfIsRoomWriter && !multiplayer.currentGameRoom?.isStarted,
+)
+
+const roomMode = computed({
+    get: () => (multiplayer.currentGameRoom?.isCasual ? 'casual' : 'competitive'),
+    set: mode => updateRoomSettings({ isCasual: mode === 'casual' }),
+})
+
+const tableMode = computed({
+    get: () => (multiplayer.currentGameRoom?.isFreeTable ? 'free' : 'structured'),
+    set: mode => updateRoomSettings({ isFreeTable: mode === 'free' }),
+})
+
+// Only closes the door to new spectators : the ones already in the room keep their role
+const allowSpectators = computed({
+    get: () => !!multiplayer.currentGameRoom?.allowSpectators,
+    set: allowed => updateRoomSettings({ allowSpectators: allowed }),
+})
+
+/**
  *  Room roles
  */
 
@@ -994,12 +1077,10 @@ async function tryLaunchGame() {
 
 const isConnecting = ref(false)
 
-// Do we hold a turn order position in the started game ? ( as opposed to selfIsPlayer,
-// which is about the room seat )
-const isSeatedPlayer = computed(() => {
-    const gameRoom = multiplayer.currentGameRoom
-    return gameRoom ? isSeated(gameRoom, multiplayer.selfUser.permId) : false
-})
+// Do we belong in the started game, whether or not spectators are allowed ? Either by holding
+// a turn order position ( as opposed to selfIsPlayer, which is about the room seat ), or as a
+// judge : that role can't be taken once the game is started.
+const isPartOfGame = computed(() => isSelfSeated.value || multiplayer.selfIsJudge)
 
 async function startConnectIntoGame(gameRoom?: any) {
     isConnecting.value = true
@@ -1117,6 +1198,30 @@ async function startConnectIntoGame(gameRoom?: any) {
     color: $silver-grey;
     font-size: 0.85rem;
     font-style: italic;
+}
+
+.room-settings {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 0.75rem;
+
+    .toggle-switch-container {
+        width: 340px;
+    }
+}
+
+.room-settings-btn {
+    @include icon-button;
+    display: inline-block;
+    margin-left: 0.25rem;
+    font-size: inherit;
+    color: $silver-grey;
+
+    &:hover,
+    &.active {
+        color: white;
+    }
 }
 
 .room-header-left {
