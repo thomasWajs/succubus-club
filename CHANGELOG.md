@@ -1,3 +1,15 @@
+## [1.3.1] - 2026-12-31
+
+Features:
+- Handle modifiers on shortcuts ( ctrl alt shift )
+- New user preference to use shortcuts on hover instead of buttons
+- Change GameRoom config from within the room
+
+Bugfix:
+- Fix incorrect french cards
+- Handle picked seating in SCS
+- Show the correct count of votes casted in the logs
+
 ## [1.3.0] - 2026-12-03
 
 Features:
